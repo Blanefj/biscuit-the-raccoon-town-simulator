@@ -1,4 +1,5 @@
 import { activity } from '../sim/activities';
+import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
 import { NEEDS, type FoodId, type Need, type SimState } from '../sim/state';
 import { place, type PlaceId } from '../sim/town';
@@ -12,7 +13,7 @@ const cap = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 export function doingNow(s: SimState): string {
   const d = s.doing;
   if (!d) return 'between things';
-  const act = activity(d.id);
+  const act = d.id === 'shelter' ? activity(d.id) : actOf(s, d.id, d.thing);
   const label = d.who ? `chatting with ${villager(d.who).name}` : act.label;
   if (s.butterfly && d.id !== 'butterfly') return 'distracted by a butterfly';
   if (s.aside) return s.aside.pose === 'wave' ? 'saying hello' : 'stopping to smell a flower';
@@ -42,6 +43,47 @@ function item(text: string, note: string): HTMLLIElement {
   b.textContent = note;
   li.append(a, b);
   return li;
+}
+
+const heat = (v: number): string => (v > 0.75 ? 'Can’t stop thinking about it' : v > 0.4 ? 'Very interested' : v > 0.2 ? 'Interested' : 'Losing interest');
+const used = (c: Creation): string => (c.uses === 0 ? 'Not used yet.' : `Used ${c.uses === 1 ? 'once' : c.uses === 2 ? 'twice' : `${c.uses} times`}.`);
+const state = (c: Creation): string => (c.wear > 0.75 ? 'Falling apart.' : c.wear > 0.45 ? 'Needs mending.' : c.quality < 0.4 ? 'Wobbly.' : 'In good shape.');
+/** What he found out, with the page it came from. Only ever shown as text, and the link opens on its own. */
+function fact(f: Fact): HTMLLIElement {
+  const li = item(f.text, '');
+  if (/^https:\/\//.test(f.url)) {
+    const a = document.createElement('a');
+    a.href = f.url;
+    a.rel = 'noopener noreferrer nofollow';
+    a.target = '_blank';
+    a.textContent = f.title;
+    li.lastElementChild!.replaceChildren('From ', a);
+  }
+  return li;
+}
+
+/** A label for something he made, when you tap it. */
+export class Label {
+  private el = $('note');
+  private at: Creation | null = null;
+  private left = 0;
+  show(c: Creation, s: SimState): void {
+    this.at = c;
+    this.left = 7;
+    this.el.hidden = false;
+    const fans = c.fans.map((id) => villager(id).name);
+    this.el.children[0]!.textContent = c.design.name;
+    this.el.children[1]!.textContent = c.design.purpose;
+    this.el.children[2]!.textContent = `${when(s, c.made)}. ${used(c)} ${state(c)}${fans.length ? ` ${fans.join(', ').replace(/, (?=[^,]*$)/, ' and ')} ${fans.length === 1 ? 'likes' : 'like'} it too.` : ''}`;
+  }
+  update(dt: number, world: { x: number; y: number }, zoom: number): void {
+    if (!this.at) return;
+    this.left -= dt;
+    if (this.left <= 0) { this.at = null; this.el.hidden = true; return; }
+    const half = this.el.offsetWidth / 2 + 8;
+    const x = Math.max(half, Math.min(innerWidth - half, world.x + this.at.x * zoom));
+    this.el.style.translate = `calc(${x}px - 50%) calc(${Math.max(140, world.y + (this.at.y + 12) * zoom)}px)`;
+  }
 }
 
 /** The card that opens when you click him. */
@@ -77,7 +119,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -94,6 +136,16 @@ export class Card {
     const spot = top<PlaceId>(s.placeLove);
     const food = top<FoodId>(s.foodLove);
     $('favourites').replaceChildren(item('Place', spot ? place(spot).name : 'Still deciding'), item('Food', food ? cap(foodName(food)) : 'Still tasting'));
+    const g = s.growth;
+    const keen = [...g.interests].sort((a, b) => b.heat - a.heat);
+    $('interests').replaceChildren(...(keen.length ? keen.map((i) => item(cap(i.name), heat(i.heat))) : [item('Nothing in particular yet', '')]));
+    $('facts').replaceChildren(...keen.flatMap((i) => i.facts.slice(-1)).slice(0, 3).map(fact));
+    const made = [...g.creations].reverse();
+    $('creations').replaceChildren(
+      ...(g.project ? [item(g.project.design.name, 'Still building it')] : []),
+      ...(made.length ? made.slice(0, 6).map((c) => item(c.design.name, `${used(c)} ${state(c)}`)) : g.project ? [] : [item('Nothing yet. He’s thinking.', '')]));
+    const best = SKILLS.map((k) => ({ k, v: g.skills[k] })).sort((a, b) => b.v - a.v).slice(0, 3);
+    $('skills').replaceChildren(...best.map(({ k, v }) => item(cap(k), v < 0.2 ? 'Beginner' : v < 0.45 ? 'Getting there' : v < 0.7 ? 'Good' : 'Very good')));
     const recent = s.memories.slice(-4).reverse();
     $('memories').replaceChildren(...(recent.length ? recent.map((m) => item(m.text, when(s, m.hours))) : [item('Nothing remarkable yet.', '')]));
   }

@@ -1,3 +1,5 @@
+import type { SimState } from '../sim/state';
+import { Creations } from './creations';
 import { Container, Graphics, RenderTexture, Sprite, Texture, type Application } from 'pixi.js';
 import { CONFIG } from '../config';
 import { Rng } from '../sim/rng';
@@ -50,6 +52,7 @@ export class TownView {
   private beyond = new Graphics();
   private lightMap = RenderTexture.create({ width: WORLD.w / LIGHT_SCALE, height: WORLD.h / LIGHT_SCALE });
   readonly glowTexture = radialTexture();
+  private readonly made = new Creations(this.objects, this.lights, this.glowTexture);
   private rooms = {} as Record<Building, { node: Graphics; glow: Sprite; open: number }>;
 
   constructor() {
@@ -204,7 +207,8 @@ export class TownView {
     }
   }
 
-  update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt): void {
+  update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
+    this.made.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);
     this.moon.alpha = 0.55 * lampsOn(hour);
     for (const [id, r] of Object.entries(this.rooms)) {

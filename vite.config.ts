@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 
 /** Writes the service worker with the exact list of files in this build. */
 const offline = (): Plugin => ({
@@ -19,16 +18,8 @@ const offline = (): Plugin => ({
     this.emitFile({ type: 'asset', fileName: 'sw.js', source });
   },
 });
-/** The single file has nothing beside it, so it can't point at icons or a manifest. */
-const alone = (): Plugin => ({
-  name: 'alone',
-  transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/<!-- app -->[\s\S]*?<!-- \/app -->/, '<meta name="viewport" content="width=device-width, initial-scale=1">') },
-});
-
 // `base: './'` keeps every asset path relative, so dist/ works from any static host or subfolder.
-export default defineConfig(({ mode }) => ({
-  base: './',
-  publicDir: mode === 'single' ? false : 'public',
-  plugins: mode === 'single' ? [alone(), viteSingleFile()] : [offline()],
-  build: { outDir: mode === 'single' ? 'dist-single' : 'dist', chunkSizeWarningLimit: 1200 },
-}));
+export default defineConfig(({ mode }) => mode === 'server'
+  // The server is bundled whole, so running it needs Node and nothing else.
+  ? { publicDir: false, build: { ssr: 'server/main.ts', outDir: 'dist-server', target: 'node22' }, ssr: { noExternal: true } }
+  : { base: './', plugins: [offline()], build: { chunkSizeWarningLimit: 1200 }, server: { proxy: { '/api': 'http://localhost:8787' } } });

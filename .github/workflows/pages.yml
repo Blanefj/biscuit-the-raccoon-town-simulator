@@ -22,9 +22,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The page only shows what the town's server sends. Without an address it would be an empty village,
+      # so stop here and leave the site that is already up alone.
+      - name: Check that the town has a server
+        env:
+          TOWN_SERVER: ${{ vars.TOWN_SERVER }}
+        run: |
+          case "$TOWN_SERVER" in
+            https://*) curl --fail --silent --show-error --max-time 60 "${TOWN_SERVER%/}/api/health" ;;
+            *) echo "::error::Set the repository variable TOWN_SERVER to the server's https address first. See README."; exit 1 ;;
+          esac
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - run: npm run build:page
+        env:
+          VITE_TOWN_SERVER: ${{ vars.TOWN_SERVER }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

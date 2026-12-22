@@ -8,8 +8,8 @@ type Trait = keyof typeof CONFIG.animal.personality;
 type Range = readonly [number, number];
 
 export interface Step {
-  /** A named spot, or: `who` beside the villager, `woods` a random edge of the forest, `near` a short dash away, `here` on the spot. */
-  at: SpotId | 'who' | 'woods' | 'near' | 'here';
+  /** A named spot, or: `who` beside the villager, `woods` a random edge of the forest, `near` a short dash away, `here` on the spot, `thing` one of his own creations, `site` whatever he is building. */
+  at: SpotId | 'who' | 'woods' | 'near' | 'here' | 'thing' | 'site';
   pose: Pose;
   /** Real seconds at 1x. A minute is one in-game hour. */
   secs: Range;
@@ -55,6 +55,8 @@ export interface Activity {
   reflex?: true;
 }
 
+/** One-off jokes from before he could make his own surprises. Their places are kept so older lives still add up. */
+const retired = (pose: Pose): Outcome => ({ weight: 0, pose, joy: 0, think: ['Hm.'] });
 const ok = (pose: Pose, joy: number, ...think: string[]): Outcome => ({ weight: 1, pose, joy, think });
 
 export const ACTIVITIES: readonly Activity[] = [
@@ -65,7 +67,7 @@ export const ACTIVITIES: readonly Activity[] = [
     outcomes: [ok('peer', 0.15, 'Morning! Probably.', 'I dreamed about toast.'), ok('idle', 0.05, 'Who put the sun on?')] },
   { id: 'nap', why: 'the shade looks inviting', label: 'napping under the oak', idea: ['Just resting my eyes. Lying down. For a while.', 'The oak has good napping roots.'], hours: [11, 18], weather: ['sun', 'cloud'], traits: { lazy: 1 }, rest: 9,
     steps: [{ at: 'oakShade', pose: 'sleep', secs: [60, 95], think: ['…mmf…', '…leaves…'] }], gain: { energy: 0.24, comfort: 0.2 },
-    outcomes: [ok('peer', 0.1, 'Is it still today?'), { weight: 0.25, pose: 'cheer', joy: 0.3, think: ['An acorn landed on me. A gift!'], note: 'The oak dropped an acorn on his head and he took it as a present.' }] },
+    outcomes: [ok('peer', 0.1, 'Is it still today?'), retired('cheer')] },
   { id: 'doze', label: 'dozing off somewhere odd', idea: ['So… heavy…'], reflex: true, rainproof: true,
     steps: [{ at: 'here', pose: 'sleep', secs: [70, 110], think: ['…zzz…', '…this is fine…'] }], gain: { energy: 0.3 },
     outcomes: [{ weight: 1, pose: 'peer', joy: 0, think: ['How did I get here?'], note: 'He fell asleep where he stood and woke up confused.' }] },
@@ -73,16 +75,16 @@ export const ACTIVITIES: readonly Activity[] = [
   // ---- Food
   { id: 'bun', label: 'having a warm bun', idea: ['I smell butter.', 'Bun. Definitely bun.'], shop: 'bakery', food: 'bun', traits: { foodie: 1 }, rest: 5,
     steps: [{ at: 'bakeryCounter', pose: 'peer', secs: [5, 8], think: ['That one. No, THAT one.', 'The biggest one, please.'] }, { at: 'laneBench', pose: 'eat', secs: [16, 24], think: ['Still warm!', 'Flaky. So flaky.'] }],
-    gain: { hunger: 0.5, comfort: 0.1 }, outcomes: [ok('cheer', 0.2, 'A triumph of a bun.'), { weight: 0.3, pose: 'cheer', joy: 0.4, think: ['There was jam INSIDE.'], note: 'His bun had secret jam in it.', gain: { fun: 0.1 } }] },
+    gain: { hunger: 0.5, comfort: 0.1 }, outcomes: [ok('cheer', 0.2, 'A triumph of a bun.'), retired('cheer')] },
   { id: 'toast', label: 'raiding his own pantry', idea: ['There might be toast. I might have left toast.', 'Kitchen patrol.'], food: 'toast', traits: { lazy: 0.4 }, rainproof: true, rest: 4,
     steps: [{ at: 'pantry', pose: 'dig', secs: [5, 8], think: ['Not that. Not that. Definitely not that.'] }, { at: 'homeWindow', pose: 'eat', secs: [12, 18], think: ['Crumbs are tomorrow’s problem.', 'Crunch.'] }],
-    gain: { hunger: 0.36, comfort: 0.1 }, outcomes: [ok('idle', 0.05, 'Toast: achieved.'), { weight: 0.2, pose: 'cheer', joy: 0.3, think: ['Emergency biscuits! I forgot about you!'], note: 'He found the emergency biscuits behind the flour.', gain: { hunger: 0.12 } }] },
+    gain: { hunger: 0.36, comfort: 0.1 }, outcomes: [ok('idle', 0.05, 'Toast: achieved.'), retired('cheer')] },
   { id: 'cocoa', label: 'drinking cocoa at the café', idea: ['Cocoa weather. It is always cocoa weather.', 'I require something with foam.'], shop: 'cafe', food: 'cocoa', traits: { foodie: 0.3, social: 0.3 }, rainproof: true, rest: 11,
     steps: [{ at: 'cafeTable', pose: 'sip', secs: [28, 45], think: ['Foam moustache. Distinguished.', 'Ahh.', 'Hot. HOT. Good.'] }],
     gain: { hunger: 0.1, comfort: 0.4, social: 0.12 }, outcomes: [ok('idle', 0.2, 'I am warm all the way to the tail.')] },
   { id: 'cheese', label: 'sampling cheese at the market', idea: ['Free samples are a kind of lunch.', 'The cheese stall doesn’t recognise me yet. Today, maybe.'], shop: 'market', food: 'cheese', traits: { foodie: 0.9 }, rest: 5,
     steps: [{ at: 'stallCheese', pose: 'peer', secs: [6, 9], think: ['One sample. For research.'] }, { at: 'plaza', pose: 'eat', secs: [12, 18], think: ['Nutty. With hints of more cheese.', 'And one more. For balance.'] }],
-    gain: { hunger: 0.36, fun: 0.08 }, outcomes: [ok('cheer', 0.15, 'My compliments to the cheese.'), { weight: 0.2, pose: 'idle', joy: -0.2, think: ['That was soap.'], note: 'He sampled the soap by mistake.' }] },
+    gain: { hunger: 0.36, fun: 0.08 }, outcomes: [ok('cheer', 0.15, 'My compliments to the cheese.'), retired('idle')] },
   { id: 'berries', label: 'eating berries on the park bench', idea: ['Berries would be sensible.', 'Something small and squishy.'], shop: 'market', food: 'berries', traits: { foodie: 0.6 }, rest: 5, weather: ['sun', 'cloud', 'fog'],
     steps: [{ at: 'stallFruit', pose: 'peer', secs: [5, 8], think: ['The squishy ones, please.'] }, { at: 'parkBench', pose: 'eat', secs: [16, 24], think: ['One for me. One for me.', 'Purple paws.'] }],
     gain: { hunger: 0.36, comfort: 0.14 }, outcomes: [ok('idle', 0.15, 'My paws are purple now. This is who I am.')] },
@@ -103,7 +105,7 @@ export const ACTIVITIES: readonly Activity[] = [
       { weight: 1, pose: 'idle', joy: -0.12, think: ['Nothing. He’s laughing at me.', 'Not today, then.'] },
       { weight: 0.9, pose: 'cheer', joy: 0.4, gain: { hunger: 0.35 }, think: ['GOT ONE! Got one got one!'], note: 'He caught a silver fish off the dock and ate it before anyone could see.' },
       { weight: 0.18, pose: 'peer', joy: 0.1, think: ['A boot. Left foot.'], note: 'He fished up an old left boot.' },
-      { weight: 0.06, pose: 'cheer', joy: 0.9, think: ['THE CLEVER FISH! …You may go. We are equals.'], note: 'He caught the clever fish at last, looked it in the eye, and let it go.' }] },
+      retired('cheer')] },
   { id: 'stones', label: 'skipping stones on the river', idea: ['I bet I can do four skips.', 'This is an excellent flat stone.'], hours: [7, 20], weather: ['sun', 'cloud'], rest: 10, lively: true,
     steps: [{ at: 'riverbank', pose: 'toss', secs: [22, 34], think: ['Two! That was two.', 'Plop. Practice plop.', 'It’s all in the wrist.'] }],
     gain: { fun: 0.34 }, outcomes: [ok('idle', 0.05, 'The river wins this round.'), { weight: 0.4, pose: 'cheer', joy: 0.45, think: ['FIVE SKIPS! Did anyone see?'], note: 'He skipped a stone five times and nobody saw.' }] },
@@ -117,7 +119,7 @@ export const ACTIVITIES: readonly Activity[] = [
   // ---- Library
   { id: 'read', label: 'reading in the library', idea: ['I left the detective in a cupboard. I must go back.', 'A quiet chair and a loud book.'], shop: 'library', traits: { curious: 0.6, lazy: 0.3 }, rainproof: true, rest: 8,
     steps: [{ at: 'armchair', pose: 'read', secs: [50, 85], think: ['It was the duke. It’s always the duke.', 'One more page.', 'I don’t know that word. I like it.'] }],
-    gain: { curiosity: 0.45, comfort: 0.25, fun: 0.12 }, outcomes: [ok('idle', 0.15, 'I am now slightly wiser.'), { weight: 0.25, pose: 'cheer', joy: 0.35, think: ['It WASN’T the duke!'], note: 'He finished a mystery, and it wasn’t the duke.' }] },
+    gain: { curiosity: 0.45, comfort: 0.25, fun: 0.12 }, outcomes: [ok('idle', 0.15, 'I am now slightly wiser.'), retired('cheer')] },
   { id: 'atlas', label: 'studying the big atlas', idea: ['What’s past the hill? The atlas knows.'], shop: 'library', traits: { curious: 1 }, rainproof: true, rest: 20,
     steps: [{ at: 'atlas', pose: 'peer', secs: [26, 40], think: ['We are this dot. Hello, us.', 'The sea is ENORMOUS.', 'Here be… crumbs. Sorry.'] }],
     gain: { curiosity: 0.5 }, outcomes: [ok('idle', 0.15, 'Someday. After lunch.')] },
@@ -137,7 +139,7 @@ export const ACTIVITIES: readonly Activity[] = [
     gain: { fun: 0.5, energy: -0.05 }, outcomes: [ok('idle', 0.2, 'It’ll be back. It likes me.'), { weight: 0.25, pose: 'cheer', joy: 0.5, think: ['It’s on my EAR.'], note: 'He gave up chasing a butterfly, and then it landed on his ear.' }] },
   { id: 'explore', label: 'exploring the edge of the woods', idea: ['What’s behind that tree? And the one behind that?', 'I have not looked there yet.'], hours: [8, 18.5], weather: ['sun', 'cloud', 'fog'], traits: { curious: 1 }, rest: 9,
     steps: [{ at: 'woods', pose: 'peer', secs: [14, 20], think: ['Trees. More trees. Suspicious.', 'Something rustled. It was me.'] }, { at: 'near', pose: 'sniff', secs: [7, 11], think: ['Aha. A smell.'] }, { at: 'near', pose: 'peer', secs: [7, 11], think: ['And what are YOU?'] }],
-    gain: { curiosity: 0.5, fun: 0.14 }, outcomes: [ok('idle', 0.1, 'Explored it. Mostly.'), { weight: 0.35, pose: 'cheer', joy: 0.35, think: ['A mushroom shaped like Otto!'], note: 'He found a mushroom that looks exactly like Otto.' }, { weight: 0.12, pose: 'peer', joy: 0.5, think: ['…an owl. It nodded at me.'], note: 'An owl in the woods nodded at him. He nodded back.' }] },
+    gain: { curiosity: 0.5, fun: 0.14 }, outcomes: [ok('idle', 0.1, 'Explored it. Mostly.'), retired('cheer'), retired('peer')] },
   { id: 'ghosts', why: 'the fog is perfectly spooky', label: 'looking for ghosts in the fog', idea: ['Ghost weather.'], weather: ['fog'], rare: 0.5, traits: { curious: 1 }, rest: 40,
     steps: [{ at: 'plaza', pose: 'peer', secs: [10, 15], think: ['Ghost? Helloo?'] }, { at: 'near', pose: 'peer', secs: [8, 12], think: ['Something is standing there. It’s a lamp.'] }],
     gain: { curiosity: 0.45, fun: 0.2, comfort: -0.08 }, outcomes: [{ weight: 1, pose: 'scurry', joy: 0.1, think: ['It was my own tail.'], note: 'He was frightened in the fog by his own tail.' }] },
@@ -180,6 +182,24 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'tidy', label: 'tidying up (a little)', idea: ['I should tidy. I should. I might.'], traits: { tidy: 2.2 }, rainproof: true, rest: 40, hours: [8, 20], rare: 0.5,
     steps: [{ at: 'pantry', pose: 'dig', secs: [10, 15], think: ['This goes… under the bed.'] }, { at: 'bed', pose: 'idle', secs: [5, 8], think: ['There. Basically new.'] }], gain: { comfort: 0.35 },
     outcomes: [{ weight: 1, pose: 'cheer', joy: 0.2, think: ['I moved one sock. Enough.'], note: 'He tidied his house by moving one sock.' }] },
+
+  // ---- Growing: what he does about these depends on his own interests, pockets and creations
+  { id: 'gather', label: 'gathering bits and pieces', idea: ['I could use some sticks. And some not-sticks.', 'My pockets are too empty for my plans.'], hours: [6.5, 19], weather: ['sun', 'cloud', 'fog'], traits: { curious: 0.4 }, rest: 5,
+    steps: [{ at: 'woods', pose: 'peer', secs: [9, 14], think: ['Stick. Good stick. BETTER stick.'] }, { at: 'near', pose: 'dig', secs: [10, 16], think: ['This is useful. I don’t know for what.', 'Into the pocket.'] }],
+    gain: { fun: 0.2, curiosity: 0.2 }, outcomes: [ok('peer', 0.12, 'My pockets rattle now.')] },
+  { id: 'study', label: 'looking something up', idea: ['I have a question and it won’t sit down.', 'Somebody must have written this down.'], shop: 'library', rainproof: true, traits: { curious: 1 }, rest: 6,
+    steps: [{ at: 'armchair', pose: 'read', secs: [60, 85], think: ['Hm. Hmm. HMM.', 'Where was I? Oh yes. Everything.', 'This leads to another question.'] }],
+    gain: { curiosity: 0.55, comfort: 0.15 }, outcomes: [ok('peer', 0.2, 'My head is fuller than before.')] },
+  { id: 'plan', label: 'drawing up a plan', idea: ['I’ve had an idea. It has corners.', 'What if I MADE one?'], rainproof: true, traits: { curious: 0.6 }, rest: 10,
+    steps: [{ at: 'homeWindow', pose: 'read', secs: [55, 75], think: ['This bit holds up that bit.', 'What if it was bigger?', 'No. Yes. No. YES.'] }],
+    gain: { curiosity: 0.35, fun: 0.3 }, outcomes: [ok('cheer', 0.35, 'It’s going to be SO good.')] },
+  { id: 'build', label: 'building something', idea: ['Back to work. Important work.', 'It won’t build itself. I checked.'], hours: [6.5, 20], weather: ['sun', 'cloud', 'fog'], rest: 2.5,
+    steps: [{ at: 'site', pose: 'dig', secs: [30, 46], think: ['Hold… still…', 'This goes there. Or there goes this.', 'Tap tap tap.'] }],
+    gain: { fun: 0.34, curiosity: 0.14, energy: -0.03 }, outcomes: [ok('peer', 0.18, 'Coming along.'), { weight: 0.45, pose: 'shelter', joy: -0.12, think: ['Ow. That was my paw.', 'That bit fell off. It’s fine.'] }] },
+  { id: 'mend', label: 'mending something', idea: ['That’s looking wobbly. More than before.'], hours: [7, 20], weather: ['sun', 'cloud', 'fog'], rest: 5,
+    steps: [{ at: 'thing', pose: 'dig', secs: [20, 32], think: ['There, there.', 'A bit more string.'] }], gain: { fun: 0.12, comfort: 0.12 }, outcomes: [ok('peer', 0.15, 'Good as nearly new.')] },
+  { id: 'use', label: 'enjoying something he made', idea: ['I should check on the thing I made.', 'I built that for exactly this.'], rest: 7, rainproof: true,
+    steps: [{ at: 'thing', pose: 'peer', secs: [20, 34], think: ['I made this.'] }], gain: {}, outcomes: [ok('idle', 0.2, 'Still works.')] },
 ];
 
 const byId = new Map(ACTIVITIES.map((a) => [a.id, a]));

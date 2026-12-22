@@ -36,13 +36,33 @@
   <p id="card-why"></p>
   <p id="card-tempted"></p>
   <div id="needs"></div>
+  <h3>On his mind</h3>
+  <ul id="interests"></ul>
+  <ul id="facts"></ul>
+  <h3>Things he has made</h3>
+  <ul id="creations"></ul>
+  <h3>Getting good at</h3>
+  <ul id="skills"></ul>
   <h3>Friends</h3>
   <ul id="friends"></ul>
   <h3>Favourites</h3>
   <ul id="favourites"></ul>
   <h3>He remembers</h3>
   <ul id="memories"></ul>
+  <button type="button" id="move-open" hidden>Move my Biscuit here</button>
 </aside>
+<div id="note" role="status" hidden><b></b><span></span><small></small></div>
+<section id="move" role="dialog" aria-labelledby="move-title" hidden>
+  <button type="button" id="move-close" aria-label="Close">×</button>
+  <h2 id="move-title">Move my Biscuit here</h2>
+  <p id="move-day"></p>
+  <form id="move-form">
+    <label for="move-code">Your private move code</label>
+    <input id="move-code" type="password" autocomplete="off" required>
+    <button type="submit" id="move-go">Move him in</button>
+  </form>
+  <p id="move-said" role="status"></p>
+</section>
 <section id="diary" aria-label="Biscuit's diary" hidden>
   <button type="button" id="diary-close" aria-label="Close diary">×</button>
   <h2 id="diary-day"></h2>
@@ -69,8 +89,6 @@
 </section>
 <div id="bar">
   <div class="row" id="town-tools">
-    <button type="button" id="pause" aria-label="Pause"></button>
-    <div class="set" id="speeds" role="group" aria-label="Speed"></div>
     <span id="clock"></span>
     <div class="set">
       <button type="button" id="out" aria-label="Zoom out">−</button>
@@ -79,7 +97,6 @@
     <button type="button" id="follow">Follow him</button>
     <button type="button" id="open-card" aria-expanded="false" aria-controls="card">About Biscuit</button>
     <button type="button" id="open-diary" aria-expanded="false" aria-controls="diary">Diary</button>
-    <button type="button" id="restart">Start over</button>
   </div>
   <div class="row" id="sheet-tools" hidden>
     <button type="button" id="left" aria-label="Turn him left">↺</button>

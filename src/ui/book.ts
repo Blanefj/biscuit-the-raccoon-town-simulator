@@ -38,10 +38,7 @@ export class Book {
     $('open-diary').setAttribute('aria-expanded', String(open));
     if (open) { this.draw(); $('diary-close').focus({ preventScroll: true }); }
   }
-  /** After starting over there is nothing left to have read. */
-  forget(): void { this.markRead(0); this.toggle(false); }
-
-  update(s: SimState): void {
+  update(s: Pick<SimState, 'diary'>): void {
     const grew = s.diary.length !== this.pages.length || s.diary.at(-1)?.day !== this.pages.at(-1)?.day;
     // Stay on the page being read when old ones fall out of the back.
     if (grew && this.index >= 0) {
@@ -49,24 +46,30 @@ export class Book {
       this.index = Math.max(0, s.diary.findIndex((p) => p.day === day));
     }
     this.pages = s.diary;
-    const fresh = this.pages.some((p) => p.day > this.read);
-    $('open-diary').classList.toggle('fresh', fresh);
-    $('open-diary').ariaLabel = fresh ? 'Diary, new page' : 'Diary';
+    // The town he lives in may have a younger Biscuit than the one this device last read about.
+    if (this.read > (this.pages.at(-1)?.day ?? 0) && this.pages.length > 0) this.read = 0;
+    this.dot();
     if (!this.el.hidden) this.draw();
   }
 
+  private dot(): void {
+    const fresh = this.pages.some((p) => p.day > this.read);
+    $('open-diary').classList.toggle('fresh', fresh);
+    $('open-diary').ariaLabel = fresh ? 'Diary, new page' : 'Diary';
+  }
   private go(by: number): void {
     this.index = Math.max(0, Math.min(this.pages.length - 1, this.index + by));
     this.draw();
   }
   private markRead(day: number): void {
     this.read = day;
+    this.dot();
     try { localStorage.setItem('mossbell.read', String(day)); } catch { /* only affects the dot */ }
   }
   private draw(): void {
     if (this.index < 0) this.index = this.pages.length - 1;
     const page = this.pages[this.index];
-    const key = `${page?.day}/${this.pages.length}`;
+    const key = `${page?.day}/${this.pages.length}/${page?.text[0]}`;
     if (key === this.shown) return;
     this.shown = key;
     $<HTMLButtonElement>('older').disabled = this.index <= 0;
@@ -102,23 +105,22 @@ export class Return {
   }
   close(): void { if (!this.el.classList.contains('busy')) this.el.hidden = true; }
 
-  progress(done: number): void {
+  waiting(title: string): void {
     this.el.hidden = false;
     this.el.classList.add('busy');
-    $('away-title').textContent = 'Catching up with Biscuit';
-    $('away-fill').style.width = `${Math.round(done * 100)}%`;
+    $('away-title').textContent = title;
+    $('away-bar').hidden = true;
   }
+  get isWaiting(): boolean { return this.el.classList.contains('busy'); }
   done(): void { this.el.classList.remove('busy'); this.el.hidden = true; }
 
-  show(r: Recap, gone: string, now: string, firstNew: number, capped: boolean): void {
+  show(r: Recap, gone: string, now: string, firstNew: number): void {
     this.firstNew = firstNew;
     this.el.classList.remove('busy');
     this.el.hidden = false;
     $('away-title').textContent = 'While you were away';
     const span = r.days < 0.95 ? `${Math.max(1, Math.round(r.days * 24))} hours` : r.days < 1.5 ? 'a whole day' : `${Math.round(r.days)} days`;
-    $('away-span').textContent = capped
-      ? `You were gone ${gone}. He got through ${span} of his own, then waited for you.`
-      : `You were gone ${gone}. For Biscuit, that was ${span}.`;
+    $('away-span').textContent = `You were gone ${gone}. For Biscuit, that was ${span}.`;
     $('away-lines').replaceChildren(...r.lines.map((l) => {
       const li = document.createElement('li');
       const when = document.createElement('small');
