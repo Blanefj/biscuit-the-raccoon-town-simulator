@@ -225,3 +225,8 @@ async function start(): Promise<void> {
 }
 
 void start();
+
+// Installed on a phone, he should open without a connection too. The single-file build has no worker to register.
+if (import.meta.env.MODE === 'production' && 'serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* works online only */ }); });
+}

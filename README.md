@@ -17,3 +17,7 @@ A test checks that this faster life matches the one you watch.
 
 His diary: `src/sim/diary.ts` holds his phrasings, keyed by activity and outcome, so a line can only appear when that
 exact thing happened. It has its own random numbers, so writing never changes what he does.
+
+On a phone: `npm run build` makes an installable app in `dist/` with an icon and offline support. Put it on any static
+host with https, open it in Safari, then Share → Add to Home Screen. `src/sw.js` keeps the files on the device, and
+`public/` holds the icons and manifest. Each browser, and the Home Screen app, keeps its own Biscuit.

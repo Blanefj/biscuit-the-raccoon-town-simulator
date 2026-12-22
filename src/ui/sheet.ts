@@ -51,8 +51,8 @@ export class CharacterSheet {
 
   layout(): void {
     const { width: w, height: h } = this.app.screen;
-    const top = 64;
-    const bottom = document.querySelector<HTMLElement>('#bar')!.offsetHeight + 24;
+    const top = document.querySelector('#views')!.getBoundingClientRect().bottom + 6;
+    const bottom = h - document.querySelector('#bar')!.getBoundingClientRect().top + 10;
     const room = h - top - bottom;
     const wide = w > 760;
     this.heroBox = wide ? { x: 0, y: top, w: w * 0.34, h: room } : { x: 0, y: top - 14, w, h: room * 0.27 };

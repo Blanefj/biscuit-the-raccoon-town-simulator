@@ -1,6 +1,8 @@
 :root { --ink: #3a2f45; --paper: #faedd2; --edge: #dcbf93; --red: #c6483a; color-scheme: light; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
+/* Room for the notch and home bar when it runs full screen on a phone. */
+:root { --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body { background: #a3b86c; color: var(--ink); font: 500 16px/1.35 'Grandstander Variable', 'Trebuchet MS', sans-serif; }
 #stage, #cells { position: fixed; inset: 0; }
@@ -8,7 +10,7 @@ body { background: #a3b86c; color: var(--ink); font: 500 16px/1.35 'Grandstander
 #stage canvas:active { cursor: grabbing; }
 #cells { pointer-events: none; }
 
-header { position: fixed; left: 16px; top: 12px; pointer-events: none; max-width: calc(100vw - 210px); }
+header { position: fixed; left: calc(16px + var(--l)); top: calc(12px + var(--t)); pointer-events: none; max-width: calc(100vw - 210px); }
 h1, #status { width: fit-content; max-width: 100%; margin: 0; background: var(--paper); border-radius: 12px; }
 h1 { font-size: 22px; line-height: 1; font-weight: 750; padding: 9px 13px 6px; }
 #status { font-size: 14px; padding: 6px 13px 5px; margin-top: 5px; }
@@ -19,8 +21,8 @@ button:hover { background: #f1dcae; }
 button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
 
-#views { position: fixed; right: 16px; top: 12px; display: flex; background: var(--paper); border-radius: 13px; padding: 3px; }
-#bar { position: fixed; left: 50%; bottom: 14px; translate: -50%; width: max-content; max-width: calc(100vw - 20px); background: var(--paper); border-radius: 16px; padding: 5px; }
+#views { position: fixed; right: calc(16px + var(--r)); top: calc(12px + var(--t)); display: flex; background: var(--paper); border-radius: 13px; padding: 3px; }
+#bar { position: fixed; left: 50%; bottom: max(14px, var(--b)); translate: -50%; width: max-content; max-width: calc(100vw - 20px); background: var(--paper); border-radius: 16px; padding: 5px; }
 .row { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .set { display: flex; }
 .moods { flex-wrap: wrap; gap: 0; }
@@ -40,7 +42,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 @media (max-width: 700px) {
   #bar { width: calc(100vw - 20px); }
   .row { flex-wrap: wrap; }
-  #bar { bottom: 10px; }
+  #bar { bottom: max(10px, calc(var(--b) - 8px)); }
+  /* Pinching zooms, and this keeps the bar to two rows. */
+  #in, #out { display: none; }
+  #town-tools button { padding-inline: 10px; }
   .moods button { padding-inline: 9px; min-width: 0; font-size: 14px; }
   .cell span { font-size: 13px; }
 }
@@ -51,7 +56,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #thought::before { width: 11px; height: 11px; bottom: -9px; translate: -8px; }
 #thought::after { width: 6px; height: 6px; bottom: -17px; translate: -3px; }
 
-#card { position: fixed; right: 16px; top: 74px; width: 318px; max-height: calc(100vh - 160px); overflow-y: auto; background: var(--paper); border-radius: 18px; padding: 16px 18px 14px; }
+#card { position: fixed; right: calc(16px + var(--r)); top: calc(74px + var(--t)); width: 318px; max-height: calc(100dvh - 160px - var(--t) - var(--b)); overflow-y: auto; background: var(--paper); border-radius: 18px; padding: 16px 18px 14px; }
 #card h2 { margin: 0; font-size: 24px; line-height: 1.1; font-weight: 750; }
 #card-mood { font-size: 14px; font-weight: 600; background: var(--ink); color: var(--paper); border-radius: 8px; padding: 4px 9px 2px; margin-left: 4px; vertical-align: 3px; }
 #card p { margin: 6px 0 0; }
@@ -69,14 +74,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 .need b { display: block; height: 100%; border-radius: 5px; background: #6d9159; transition: width 0.4s; }
 .need i.low b { background: var(--red); }
 @media (max-width: 700px) {
-  #card { left: 10px; right: 10px; width: auto; top: auto; bottom: 118px; max-height: 46vh; }
+  #card { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(108px + max(10px, var(--b) - 8px)); max-height: 46vh; }
 }
 
 #open-diary { position: relative; }
 #open-diary.fresh::after { content: ''; position: absolute; right: 3px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
 
 /* A page of lined paper. Every line of writing sits on a ruled one. */
-#diary { --rule: 30px; position: fixed; z-index: 3; left: 50%; top: 50%; translate: -50% -54%; width: min(480px, calc(100vw - 20px)); height: min(540px, calc(100vh - 150px)); display: flex; flex-direction: column; background: #fffaf0; border-radius: 8px 18px 18px 8px; padding: 20px 24px 10px 58px; box-shadow: -10px 0 0 var(--red), 0 0 0 100vmax #3a2f4538; font-family: 'Gochi Hand', 'Grandstander Variable', cursive; }
+#diary { --rule: 30px; position: fixed; z-index: 3; left: 50%; top: 50%; translate: -50% -54%; width: min(480px, calc(100vw - 20px)); height: min(540px, calc(100dvh - 150px - var(--t) - var(--b))); display: flex; flex-direction: column; background: #fffaf0; border-radius: 8px 18px 18px 8px; padding: 20px 24px 10px 58px; box-shadow: -10px 0 0 var(--red), 0 0 0 100vmax #3a2f4538; font-family: 'Gochi Hand', 'Grandstander Variable', cursive; }
 #diary::before { content: ''; position: absolute; left: 42px; top: 0; bottom: 0; width: 2px; background: #e9998d; }
 #diary h2 { margin: 0; font-size: 34px; line-height: 40px; font-weight: 400; }
 #diary-sketch { position: absolute; right: 58px; top: 14px; width: 92px; rotate: 4deg; }
@@ -88,7 +93,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #diary-turn button:disabled { visibility: hidden; }
 #diary-close { position: absolute; right: 8px; top: 8px; font: 600 22px 'Grandstander Variable', sans-serif; padding: 0; }
 
-#away { position: fixed; z-index: 4; left: 50%; top: 50%; translate: -50% -52%; width: min(500px, calc(100vw - 20px)); max-height: calc(100vh - 40px); overflow-y: auto; background: var(--paper); border-radius: 22px; padding: 24px 26px 18px; box-shadow: 0 0 0 100vmax #3a2f4566; }
+#away { position: fixed; z-index: 4; left: 50%; top: 50%; translate: -50% -52%; width: min(500px, calc(100vw - 20px)); max-height: calc(100dvh - 40px - var(--t) - var(--b)); overflow-y: auto; background: var(--paper); border-radius: 22px; padding: 24px 26px 18px; box-shadow: 0 0 0 100vmax #3a2f4566; }
 #away h2 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 750; }
 #away p { margin: 8px 0 0; }
 #away ul { list-style: none; margin: 14px 0; padding: 0; }
@@ -104,5 +109,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #away.busy { box-shadow: 0 0 0 100vmax #a3b86c; }
 #away.busy #away-bar { display: block; }
 #away.busy #away-body { display: none; }
-@media (max-width: 700px) { #away { padding: 18px 18px 14px; translate: -50% -50%; } #away ul { margin: 10px 0; } #away-actions button { flex: 1 1 auto; padding-inline: 12px; } #diary { height: min(640px, calc(100vh - 150px)); padding-left: 46px; padding-right: 16px; } #diary::before { left: 34px; } #diary-text { font-size: 21px; } }
+@media (max-width: 700px) { #away { padding: 18px 18px 14px; translate: -50% -50%; } #away ul { margin: 10px 0; } #away-actions button { flex: 1 1 auto; padding-inline: 12px; } #diary { height: min(640px, calc(100dvh - 150px - var(--t) - var(--b))); padding-left: 46px; padding-right: 16px; } #diary::before { left: 34px; } #diary-text { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { #thought, .need b { transition: none; } }
+
+button { touch-action: manipulation; }
+button, header, #thought, #bar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
