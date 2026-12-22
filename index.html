@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mossbell</title>
+<meta name="claude:search" content="A small storybook village seen from above, where a raccoon named Biscuit lives his own life: he gets hungry, curious or lonely, weighs what to do, and visits the bakery, pond, library and neighbours. A digital pet crossed with an ant farm. Watch him, click him to see why he is doing what he is doing, read the diary he writes each night, come back later to a recap of what he did while you were away, or open a character sheet of his poses and moods.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a3b86c">
+</head>
+<body>
+<div id="stage"></div>
+<div id="cells" hidden></div>
+<header>
+  <h1>Mossbell</h1>
+  <p id="status" role="status"></p>
+</header>
+<div id="views" role="group" aria-label="View">
+  <button type="button" id="view-town" aria-pressed="true">Town</button>
+  <button type="button" id="view-sheet" aria-pressed="false">Character</button>
+</div>
+<div id="thought" aria-live="polite"></div>
+<aside id="card" aria-label="About Biscuit" hidden>
+  <button type="button" id="card-close" aria-label="Close">×</button>
+  <h2>Biscuit <span id="card-mood"></span></h2>
+  <p id="card-now"></p>
+  <p id="card-why"></p>
+  <p id="card-tempted"></p>
+  <div id="needs"></div>
+  <h3>Friends</h3>
+  <ul id="friends"></ul>
+  <h3>Favourites</h3>
+  <ul id="favourites"></ul>
+  <h3>He remembers</h3>
+  <ul id="memories"></ul>
+</aside>
+<section id="diary" aria-label="Biscuit's diary" hidden>
+  <button type="button" id="diary-close" aria-label="Close diary">×</button>
+  <h2 id="diary-day"></h2>
+  <div id="diary-sketch"></div>
+  <div id="diary-text" tabindex="0"></div>
+  <div id="diary-turn">
+    <button type="button" id="older">Earlier</button>
+    <button type="button" id="newer">Later</button>
+  </div>
+</section>
+<section id="away" role="dialog" aria-labelledby="away-title" hidden>
+  <h2 id="away-title"></h2>
+  <div id="away-bar"><b id="away-fill"></b></div>
+  <div id="away-body">
+    <p id="away-span"></p>
+    <ul id="away-lines"></ul>
+    <p id="away-habits"></p>
+    <p id="away-now"></p>
+    <div id="away-actions">
+      <button type="button" id="away-diary"></button>
+      <button type="button" id="away-close">Watch him</button>
+    </div>
+  </div>
+</section>
+<div id="bar">
+  <div class="row" id="town-tools">
+    <button type="button" id="pause" aria-label="Pause"></button>
+    <div class="set" id="speeds" role="group" aria-label="Speed"></div>
+    <span id="clock"></span>
+    <div class="set">
+      <button type="button" id="out" aria-label="Zoom out">−</button>
+      <button type="button" id="in" aria-label="Zoom in">+</button>
+    </div>
+    <button type="button" id="follow">Follow him</button>
+    <button type="button" id="open-card" aria-expanded="false" aria-controls="card">About Biscuit</button>
+    <button type="button" id="open-diary" aria-expanded="false" aria-controls="diary">Diary</button>
+    <button type="button" id="restart">Start over</button>
+  </div>
+  <div class="row" id="sheet-tools" hidden>
+    <button type="button" id="left" aria-label="Turn him left">↺</button>
+    <button type="button" id="right" aria-label="Turn him right">↻</button>
+    <span class="hint">Drag to turn him</span>
+  </div>
+  <div class="row moods" hidden id="moods" role="group" aria-label="Mood"></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

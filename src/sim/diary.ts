@@ -1,0 +1,149 @@
+import { Rng } from './rng';
+import type { DiaryEntry, LifeEvent, SimState } from './state';
+import { villager } from './villagers';
+
+/**
+ * Biscuit's own account of things. Keys are `activity:outcome`, so a line can only be used when that exact
+ * thing happened. {who}, {topic} and {n} (how many times it has now happened) are filled in from the event.
+ */
+const LINES: Record<string, readonly string[]> = {
+  'nap:0': ['I lay down under the oak to think. I did not think.', 'I had a nap so good that I forgot which day it was.', 'I rested my eyes under the oak and they stayed rested for ages.'],
+  'nap:1': ['The oak dropped an acorn on my head while I slept. I have decided it was a present.', 'Woke up with an acorn on me. Thank you, oak.'],
+  'doze:0': ['I fell asleep standing up, or nearly. I woke up somewhere I did not remember choosing.', 'My legs stopped and then the rest of me did. I am told this is called being tired.'],
+  'bun:0': ['I had a bun. It was warm. I have nothing to add.', 'The bakery had a bun with my name on it. Not really, but I ate it before anyone could check.', 'I chose the biggest bun and carried it to the bench like a baby. Then I ate it, which is where the comparison ends.', 'Bun report: flaky, golden, gone.'],
+  'bun:1': ['There was SECRET JAM in my bun. I looked round to see if anybody else knew.', 'I bit a perfectly ordinary bun and it had jam inside. Life is full of doors.'],
+  'toast:0': ['I had toast at home. The crumbs are living on the floor now.', 'I searched my own pantry like a burglar and got away with toast.', 'I made toast. It was brown on both sides, on purpose.'],
+  'toast:1': ['I found the emergency biscuits behind the flour. I hid them there from myself. Well played, me.', 'Emergency biscuits! I declared an emergency.'],
+  'cocoa:0': ['I had cocoa at the café and wore the foam for a while afterwards.', 'Cocoa again. That makes {n}. I am not counting, but that makes {n}.', 'I sat in the café and got warm from the middle outwards.'],
+  'cheese:0': ['I tried the cheese at the market, for research. More research is needed.', 'I had a sample of cheese and then, in a different voice, another sample of cheese.', 'The cheese was nutty. So was the way I ate it.'],
+  'cheese:1': ['I ate soap. It was next to the cheese. I would like that written down as the soap’s fault.', 'Important discovery: not everything pale and square is cheese. I burped a bubble.'],
+  'berries:0': ['I ate berries in the park until my paws went purple. They are still purple. They are on this page.', 'I bought berries to be sensible and ate them in a way that was not.', 'I had berries on the bench. One for me, one for me, and so on.'],
+  'carrot:0': ['I borrowed a carrot from the garden. I will not be giving it back, because of what I did to it.', 'If anyone asks, I do not know anything about a carrot.', 'I dug up one carrot. The other carrots saw everything.'],
+  'carrot:1': ['I took a carrot and then felt bad about it. The feeling was shorter than the carrot.', 'Dear Wren, if you are reading my diary, then we have both done something wrong.'],
+  'bins:0': ['I looked in the café bins. People throw away the best bits.', 'I dined at the bins. No table, no waiting.', 'I had half a scone of unknown age. We were strangers and then we were not.'],
+  'bins:1': ['There was a WHOLE CROISSANT in the café bins. I cannot write any more about it. My paw is shaking.', 'Whole croissant. In the bin. Whole.'],
+  'wash:0': ['I washed my bun in the pond so it would be nice and clean. Now there is no bun. I have questions for the pond.', 'I washed a bun and it left me. I keep doing this. I will keep doing this.'],
+  'fish:0': ['I fished all that time and caught nothing. The clever fish waved a fin. It knew what it was doing.', 'No fish. I told everyone I was only holding the rod for a friend.', 'I went fishing. The fish did not.'],
+  'fish:1': ['I CAUGHT A FISH. It was silver and I was magnificent.', 'I got a fish off the dock! I meant to show someone, but then I had eaten it.', 'Another fish for me. That is {n}. The pond must be getting nervous.'],
+  'fish:2': ['I caught a boot. Left foot. That is {n} so far. Somebody in the pond is hopping.', 'I pulled and pulled and it was a boot. I said good afternoon to it anyway.'],
+  'fish:3': ['I caught the clever fish. We looked at each other for a long time. Then I let it go. Nobody will believe me, so I am only telling you.'],
+  'stones:0': ['I threw stones at the river. The river kept them.', 'I am nearly good at skipping stones. Plop is a kind of skip.'],
+  'stones:1': ['FIVE SKIPS. I turned round and there was nobody there. It still counts. It counts, doesn’t it?', 'My stone went across the river like it had somewhere to be. Five skips!'],
+  'sunset:0': ['I went to the bridge and watched the sun go behind things. I said goodnight to it. It is only polite.', 'The sky went the colour of the inside of a peach. I got hungry and also a bit sad, the nice kind.', 'I watched the sun go down. I did not do anything else. It was plenty.'],
+  'fireflies:0': ['A firefly sat on my nose. I held my breath so long that I saw some extra ones.', 'I counted the fireflies by the pond and got to nine, and then one of them was on my face.'],
+  'read:0': ['I read some more of my detective book. I suspect the duke. I always suspect the duke.', 'I read in the big chair. I skipped a bit with no food in it.', 'I learned a new word at the library and have already lost it.'],
+  'read:1': ['It was NOT the duke. I had to go and stand outside.', 'I finished my mystery. I was wrong the whole way through and I loved it.'],
+  'atlas:0': ['I found Mossbell in the atlas. It is smaller than my paw. I covered it up and everything went quiet.', 'The atlas says there is a sea. I would like to see it, but not on an empty stomach.'],
+  'sniff:0': ['I smelled the flowers one by one so that none of them would feel left out.', 'I went to smell the garden. The yellow ones are winning.', 'One of the flowers smelled of Tuesday. I went back to make sure.'],
+  'sniff:1': ['I put my nose in a flower and there was a BEE in there. We both screamed.', 'A bee and I wanted the same flower. The bee can have it.'],
+  'oak:0': ['I sat under the oak and did nothing at all, very well.', 'I saw a cloud like a bun, then a cloud like a cloud.', 'I leaned on the oak. The oak leaned back. That’s friendship.'],
+  'dig:0': ['I dug for treasure and found a hole. It’s a good one. I left it there for people to enjoy.', 'No treasure under the oak yet. The worms say keep going.'],
+  'dig:1': ['I dug up a brass BUTTON. That makes {n}. I am rich and I must be careful who I tell.', 'I found a button under the oak. Somewhere there is a coat that misses me.'],
+  'dig:2': ['I dug up a tiny iron key. I tried it in every door I own. I own one door.', 'I found a key today. It doesn’t open anything. YET.'],
+  'butterfly:0': ['I chased a butterfly for the exercise. The butterfly got the exercise.', 'I nearly caught a butterfly. I don’t know what I would have done next. Said hello, I think.'],
+  'butterfly:1': ['I gave up on the butterfly and sat down, and then it sat on MY EAR. I didn’t move until my foot went to sleep.'],
+  'explore:0': ['I went to the edge of the woods to see what was there. Woods.', 'I went exploring. I was very brave up until the rustling, which was me.', 'I looked behind a tree I had never looked behind before. It was the back of the tree.'],
+  'explore:1': ['I found a mushroom that looks EXACTLY like Otto. I told it to keep the noise down.', 'There’s a mushroom in the woods with Otto’s face. I didn’t know how to bring it up.'],
+  'explore:2': ['An owl nodded at me in the woods. I nodded back. I think I have agreed to something.'],
+  'ghosts:0': ['I went ghost hunting in the fog. Something grey and stripy was following me. It was my tail. I’m not ready to laugh about it.', 'It was foggy, so I looked for ghosts. I found one, and it was attached to me.'],
+  'browse:0': ['I looked at every stall and bought nothing. I felt about forty years old.', 'I went round the market with my paws behind my back so they wouldn’t do anything.'],
+  'watch:0': ['I sat outside the café and watched people have their days. Everyone walks as if they’re late for something nice.', 'I did some people-watching. I think I saw someone watching me. Professional respect.'],
+  'wish:0': ['I made a wish at the well. I’m not allowed to say what it was, but it rhymes with “uns”.', 'I shouted hello down the well and it said hello back, in my voice. Clever.', 'I gave the well a coin. That is {n} wishes it owes me.'],
+  'dance:0': ['I danced in the plaza all by myself and took a bow. The lampposts were a good audience.', 'My feet did a dance and the rest of me went along with it.'],
+  'chat:0': ['I had a talk with {who}. We covered {topic}.', '{who} told me all about {topic}. I said “mm” in the right places.', 'I went to find {who} and we talked about {topic} until we both forgot why.', '{who} laughed at something I said. I’m going to say it again tomorrow.', 'I told {who} about my day so far, and now {who} is in it.'],
+  'chat:met': ['I met {who} today, properly, with names. I said mine twice in case.', 'There’s someone called {who} who knows about {topic}. I would like to know someone who knows about {topic}.'],
+  'chat:friends': ['I think {who} and I are friends now. Nobody said so. You can just tell, like when toast is done.', '{who} is my friend. I’m writing it down so that it’s official.'],
+  'chat:gift': ['{who} had saved something for me to eat. For ME. On purpose. I have thought about it all day.', '{who} gave me a treat and said it was nothing. It was not nothing. It was delicious.'],
+  'stars:0': ['I went up the hill and the stars were all out. I think I found a new one shaped like a spoon.', 'I looked at the stars until I felt very small and very comfortable.', 'I lay on the hill. There are so many stars. I hope somebody is looking after them.'],
+  'stars:1': ['A SHOOTING STAR! I had a whole list of wishes and in the panic I said “buns”. No regrets.', 'I saw a star fall off. I made a wish, and then I worried about the star.'],
+  'telescope:0': ['I looked at the moon up close. It has freckles. I waved, in case.', 'I had a go on the telescope. The moon is much nearer than people let on.'],
+  'shelter:0': ['It rained on me. I took it personally.', 'I got caught in the rain and had to wait it out with my tail over my feet.', 'The sky leaked again. I hid until it was fixed.'],
+  'rainwatch:0': ['I watched the rain from my window and bet on the drops. I lost to myself.', 'It poured, and I was indoors. That’s the best way round.'],
+  'puddles:0': ['I got wet ON PURPOSE. It’s completely different.', 'I jumped in all of the puddles, and then I did the good one twice.'],
+  'tidy:0': ['I tidied the house. I moved a sock. You can really see the difference where the sock was.', 'Big clean today: one sock, relocated.'],
+};
+
+const OPENERS = {
+  rain: ['Wet out.', 'Rain. Lots of it. All on me.', 'Dear diary, please excuse the damp.', 'It rained like it had been saving up.'],
+  fog: ['Today was mostly invisible.', 'Fog. I walked about by memory and nose.', 'Dear diary, somebody left the clouds on the floor.'],
+  sun: ['Sunshine! I wore my scarf anyway.', 'A golden sort of day.', 'The sun came out and so did I.', 'Dear diary, it was warm enough to lie on things.'],
+  any: ['Dear diary,', 'Today, in no particular order:', 'Dear diary, it’s me again.', 'Hello, book.', 'Things happened today. I’ll tell you some.', 'Dear diary, I have a lot to report.', 'I’m writing this in bed, so forgive the crumbs.', 'Today was a day, all right.'],
+} as const;
+const CLOSERS = {
+  hungry: ['I’m going to bed hungry. If I don’t make it, tell the bakery I loved it.', 'My tummy is making a speech. Goodnight to both of us.'],
+  lonely: ['It was a bit quiet today. Maybe tomorrow I’ll find someone to sit near.', 'I didn’t talk to anyone much. You’re a good listener, though, book.'],
+  tired: ['I am so tired that this pencil is hea', 'Can’t write any more. Eyes are clos', 'Goodnight. I mean it. I’m already'],
+  happy: ['Best day. I say that a lot, but I’m usually right.', 'I’m smiling and there’s nobody here to see it, so you know that it’s real.', 'Same again tomorrow, please.'],
+  low: ['Not my best day. They can’t all have jam in.', 'I’m going to try today again tomorrow, but better.'],
+  any: ['That’s all. Goodnight.', 'Tomorrow: buns.', 'Goodnight, Mossbell.', 'The end, until breakfast.', 'I’ll stop here, because the page has.', 'Goodnight, book. Don’t read yourself.', 'I wonder what the fish is doing.', 'More tomorrow, if there is any.'],
+} as const;
+
+export const lineKey = (e: LifeEvent): string => (e.id === 'chat' ? `chat:${e.extra ?? 0}` : `${e.id}:${e.outcome}`);
+export const hasLine = (key: string): boolean => key in LINES;
+
+/** “That makes 1” is not something anyone says. */
+const usable = (line: string, n: number): boolean => n > 1 || !line.includes('{n}');
+
+/** How much he would want to write about it. */
+function interest(s: SimState, e: LifeEvent, day: number): number {
+  const last = s.diaryUsed[lineKey(e)];
+  const stale = last === undefined ? 0 : Math.max(0, 1 - (day - last) / 6);
+  return Math.abs(e.joy) + e.rarity * 0.6 + (e.first ? 0.45 : 0) + (e.extra ? 0.6 : 0) + (e.who ? 0.12 : 0) - stale * 0.8;
+}
+
+function fill(s: SimState, line: string, e: LifeEvent, rng: Rng): string {
+  if (!e.who) return line.replaceAll('{n}', String(e.n));
+  const v = villager(e.who);
+  const topic = v.topics[Math.floor(rng.next() * v.topics.length)]!;
+  return line.replaceAll('{who}', v.name).replaceAll('{topic}', topic).replaceAll('{n}', String(s.timesDone.chat ?? 1));
+}
+const WHEN = (hour: number): string => (hour < 4 ? 'In the middle of the night' : hour < 11.5 ? 'This morning' : hour < 17 ? 'This afternoon' : 'This evening');
+
+/** Turn everything since the last entry into a page. Returns null when there is too little to say. */
+export function writeDiary(s: SimState): DiaryEntry | null {
+  // He often turns in after midnight, but the page still belongs to the day before.
+  const day = Math.floor((s.hours - 5) / 24) + 1;
+  if (s.today.length < 3 || s.diary.at(-1)?.day === day) return null;
+  // Its own generator, so how he phrases things can never change how he lives.
+  const rng = new Rng(Math.imul(day, 0x9e3779b1) ^ s.rng);
+  /** Prefer whichever phrasing he has gone longest without. */
+  const pick = (group: string, lines: readonly string[], n = 2): string => {
+    const age = lines.map((l, i) => (usable(l, n) ? (s.diaryUsed[`${group}#${i}`] ?? -1e4 - rng.next() * 100) : Infinity));
+    const oldest = Math.min(...age);
+    const i = age.indexOf(oldest);
+    s.diaryUsed[`${group}#${i}`] = day + rng.next() * 0.5;
+    return lines[i]!;
+  };
+
+  const ranked = s.today
+    // Leave out anything he could only describe in words he used yesterday.
+    .filter((e) => LINES[lineKey(e)]?.some((l, i) => usable(l, e.n) && day - (s.diaryUsed[`${lineKey(e)}#${i}`] ?? -99) >= 1.5))
+    .map((e) => ({ e, v: interest(s, e, day) + rng.next() * 0.15 }))
+    .sort((a, b) => b.v - a.v)
+    .map(({ e }) => e);
+  const chosen: LifeEvent[] = [];
+  for (const e of ranked) if (chosen.length < 4 && !chosen.some((c) => lineKey(c) === lineKey(e))) chosen.push(e);
+  if (chosen.length === 0) return null;
+  if (chosen.length === 4 && rng.next() < 0.4) chosen.pop();
+  const about = chosen[0]!;
+  chosen.sort((a, b) => a.hours - b.hours);
+
+  const total = Object.values(s.sky).reduce((a, b) => a + b, 0) || 1;
+  const sky = s.sky.rain / total > 0.3 ? 'rain' : s.sky.fog / total > 0.25 ? 'fog' : s.sky.sun / total > 0.6 ? 'sun' : 'any';
+  const opener = sky !== 'any' && rng.next() < 0.5 ? sky : 'any';
+  let clock = '';
+  const body = chosen.map((e, i) => {
+    let line = fill(s, pick(lineKey(e), LINES[lineKey(e)]!, e.n), e, rng);
+    const time = WHEN(e.hours % 24);
+    if (i > 0 && time !== clock && /^I (?!am|think|nearly)[a-z]/.test(line) && rng.next() < 0.6) line = `${time} ${line}`;
+    clock = time;
+    s.diaryUsed[lineKey(e)] = day;
+    return line;
+  });
+  const n = s.needs;
+  const end = n.hunger < 0.2 ? 'hungry' : n.social < 0.15 ? 'lonely' : n.energy < 0.1 ? 'tired' : s.spirits > 0.3 ? 'happy' : s.spirits < -0.12 ? 'low' : 'any';
+  return {
+    day, mood: s.body.mood, about: chosen.map(lineKey), sketch: lineKey(about),
+    text: [pick(`open.${opener}`, OPENERS[opener]), ...body, pick(`close.${end}`, CLOSERS[end])],
+  };
+}
