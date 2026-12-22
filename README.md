@@ -21,3 +21,6 @@ exact thing happened. It has its own random numbers, so writing never changes wh
 On a phone: `npm run build` makes an installable app in `dist/` with an icon and offline support. Put it on any static
 host with https, open it in Safari, then Share → Add to Home Screen. `src/sw.js` keeps the files on the device, and
 `public/` holds the icons and manifest. Each browser, and the Home Screen app, keeps its own Biscuit.
+
+Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/pages.yml`
+(Settings → Pages → Source must be "GitHub Actions").
