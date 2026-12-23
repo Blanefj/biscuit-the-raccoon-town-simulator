@@ -1,3 +1,4 @@
+import { pull, stageOf, type Who } from './loss';
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
@@ -219,6 +220,14 @@ function suits(s: SimState, act: Activity): boolean {
 }
 
 /** Weigh everything, then choose among the few best, favouring the better ones. */
+/** Going to him, when that is on someone's mind. */
+export function lostOption(s: SimState, who: Who, me?: Temperament): Option | null {
+  const p = pull(s, who);
+  if (!p) return null;
+  const o = weigh(s, activity('lookin'), null, null, me);
+  return { ...o, score: o.score * 0.2 + p.score, why: [p.why] };
+}
+
 export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: ReadonlySet<string> = new Set(), extra: readonly Option[] = []): { pick: Option; tempted: Option[] } {
   const options: Option[] = [...extra];
   for (const act of ACTIVITIES) {
@@ -240,6 +249,8 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
   const worn = within(s.hours % 24, [7, 20]) && !wet ? needsMending(s) : null;
   if (worn) options.push({ ...weigh(s, actOf(s, 'mend', worn.id), null, worn.id), thing: worn.id });
   if (s.weather.kind !== 'rain') for (const n of s.neighbours) {
+    // Someone who understands doesn't go up for a chat.
+    if (n.down && stageOf(s.lost, s.me ?? 'biscuit') >= 3) continue;
     if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), n.id, null, me));
   }
   options.sort((a, b) => b.score - a.score);

@@ -35,6 +35,10 @@ export class VillagerView {
     this.root.visible = !n.home;
     if (n.home) return;
     this.root.position.set(n.x, n.y);
+    this.g.rotation = n.down === 'lying' ? -PI / 2 : 0;
+    this.g.position.set(n.down === 'lying' ? 16 : 0, n.down === 'lying' ? -8 : 0);
+    if (n.down === 'buried') return this.grave();
+    if (n.down) { dt = 0; time = 0; this.angle = PI / 2; }
     this.root.zIndex = n.y;
     const turn = Math.atan2(sin(n.heading - this.angle), cos(n.heading - this.angle));
     this.angle += turn * (1 - Math.exp(-dt * 8));
@@ -43,7 +47,7 @@ export class VillagerView {
     const len = Math.hypot(cos(this.angle), ny);
     const fx = cos(this.angle) / len;
     const fy = ny / len;
-    const t = time + n.id.length * 1.7;
+    const t = n.down ? 0 : time + n.id.length * 1.7;
     const c = n.walking ? n.travelled * 0.17 : 0;
     const talking = n.talking > 0;
     const bob = n.walking ? abs(sin(c)) * 3 : sin(t * 2) * 0.6;
@@ -77,6 +81,17 @@ export class VillagerView {
     p.restore();
   }
 
+  /** A little mound by the river, with a good stone and two flowers. */
+  private grave(): void {
+    const p = this.pen;
+    this.g.clear();
+    p.save().scale(DETAIL);
+    p.oval(0, 0, 34, 12, INK, 0.2).oval(0, -4, 30, 11, 0x8a6244).oval(-4, -7, 20, 6, 0xa07a57);
+    p.oval(-16, -18, 9, 12, INK).oval(-16, -18, 7, 10, 0xb9b4bd);
+    for (const [x, c] of [[10, 0xe9a89a], [21, 0xf6e7c1]] as const) p.line([[x, -4], [x + 2, -15]], 2, 0x4f7a4a).oval(x + 2, -17, 5, 5, c).oval(x + 2, -17, 2, 2, 0xe2b765);
+    p.restore();
+  }
+
   private spines(p: Pen, bob: number, fx: number): void {
     const pts: P[] = [];
     for (let i = 0; i < 26; i++) {
@@ -105,7 +120,7 @@ export class VillagerView {
     if (k === 'badger') for (const s of [-1, 1]) p.poly(smooth([[x + s * 4, -14], [x + s * 11 - fx * s * 2, -11], [x + s * 11, 3], [x + s * 6, 8], [x + s * 4, 0]], true).map(([a, b]): P => [max(-17, Math.min(17, a)), b]), l.dark);
     if (k !== 'frog') p.oval(fx * 12, 6.5, 8.5, 6, l.pale);
     else p.oval(fx * 4, 6, 14, 6.5, l.pale);
-    const blink = (t % 4.7) < 0.14;
+    const blink = t === 0 || (t % 4.7) < 0.14;
     for (const s of [-1, 1]) {
       const ex = k === 'frog' ? s * 10 + fx * 6 : x + s * 7.5 * (1 - abs(fx) * 0.25);
       const ey = k === 'frog' ? -16 : -1.5;

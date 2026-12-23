@@ -1,3 +1,4 @@
+import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
 import { onTrial, ruleText } from './sim/rules';
 import { aimName, itemName, KINDS, mutter, stepText } from './sim/aims';
@@ -88,6 +89,11 @@ function reply(q: string, s: SimState, n: number): string {
     : has(/\b(free will|make (your own )?(decisions|choices)|choose|decide for yourself)\b/) ? 'mind' : has(/\b(who made (you|this|mossbell)|creator)\b/) ? 'others' : has(/\b(believe|beliefs)\b/) && !has(/\bghosts?\b/) ? 'any' : null;
   if (deep) return self(s, deep, n);
 
+  if (s.lost && (has(/\b(fergus|die[ds]?|dead|death|grave|buried|gone)\b/))) {
+    const stage = stageOf(s.lost, 'biscuit');
+    return stage === 0 ? 'Fergus? Somewhere by the river, I expect. He’s always somewhere by the river.' : stage < 3 ? 'He’s having a very long sleep. I didn’t like to wake him.'
+      : stage === 3 ? 'I don’t know. He won’t wake up. I keep going to look.' : s.lost.grave ? 'He’s by the river, under the good stone. He died. I still think of things to tell him.' : 'Fergus died. He’s still lying there. I can’t move him by myself.';
+  }
   // ---- Things with names come first: his creations, inventions, interests and neighbours.
   const named = subject(q, words, s);
   if (named?.kind === 'project') return building(s, n);

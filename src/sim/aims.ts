@@ -128,7 +128,7 @@ export function settle(s: SimState, r: Rng, mark: Mark): void {
     }
     const at = lies(l);
     const near = s.neighbours.filter((n) => !n.home && hypot(n.x - at.x, n.y - at.y) < (l.for === n.id ? 420 : 210));
-    const meant = near.find((n) => n.id === l.for);
+    const meant = near.find((n) => n.id === l.for && !n.down);
     if (meant) {
       lose(l, meant.id);
       s.friends[meant.id] = clamp(s.friends[meant.id] + 0.04);
@@ -425,6 +425,15 @@ export function carryOn(s: SimState, r: Rng, d: Doing, mark: Mark, think: (t: st
   const t = stepOf(s);
   if (!a || !t) return;
   a.touched = s.hours;
+  // Nobody takes it from his paw, and there is no answer to a question.
+  if (t.who && t.who === s.lost?.who && t.do !== 'leave') {
+    if (t.do === 'give' && g.bag.includes(t.what!)) {
+      g.bag.splice(g.bag.indexOf(t.what!), 1);
+      mark('aimed', `I put ${THE[t.what!]} down next to ${name(t.who)}. He can have it when he likes.`, `He left ${A[t.what!]} beside ${name(t.who)}.`, -0.2);
+    }
+    think('I’ll leave it here for you.');
+    return close(s, false);
+  }
   if (d.outcome !== 0) {
     if (t.what === 'carrot') pinched(s, r);
     if (++a.tries >= 4) giveUp(s, mark);

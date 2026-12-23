@@ -9,7 +9,8 @@ import { checkWord, hear, onHisMind } from './heard';
 import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled } from './aims';
 import { buggy, checkProgram } from './code';
-import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
+import { sense } from './loss';
+import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
 import { findPath, taken, walkable, type Thing } from './path';
@@ -70,6 +71,7 @@ export class Simulation {
       s.sky[s.weather.kind] += HOURS_PER_SECOND;
       s.body.mood = feel(s);
       this.notice();
+      sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
     if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) hourly(s, this.rng, this.mark);
     if (s.aside) this.runAside();
@@ -104,7 +106,10 @@ export class Simulation {
   }
 
   // ---- Choosing ------------------------------------------------------------------
-  protected decide(): ReturnType<typeof decide> { return decide(this.state, this.rng); }
+  protected decide(): ReturnType<typeof decide> {
+    const gone = lostOption(this.state, 'biscuit');
+    return decide(this.state, this.rng, undefined, undefined, gone ? [gone] : []);
+  }
   protected choose(): void {
     const s = this.state;
     toss(s, this.rng);
@@ -297,6 +302,10 @@ export class Simulation {
       to = SPOTS[d.spot];
       const own = roofs(s).sort((p, q) => away(p, b) - away(q, b))[0];
       if (own && away(own, b) < away(to, b)) { d.spot = null; d.thing = own.id; to = beside(own, 'sit'); }
+    } else if (d.id === 'lookin') {
+      const at = s.lost?.grave ?? s.lost;
+      if (!at) return this.choose();
+      to = { x: at.x - 42, y: at.y + 10 };
     } else {
       d.spot = step.at === 'woods' ? WOODS[Math.floor(this.rng.next() * WOODS.length)]! : step.at;
       to = SPOTS[d.spot];
@@ -418,7 +427,9 @@ export class Simulation {
     const chance = odds(s, act, d.thing);
     let roll = this.rng.next() * chance.reduce((a, b) => a + b, 0);
     d.outcome = Math.max(0, chance.findIndex((w) => w > 0 && (roll -= w) <= 0));
-    const o: Outcome = act.outcomes[d.outcome]!;
+    let o: Outcome = act.outcomes[d.outcome]!;
+    // There is no answer.
+    if (d.who && d.who === s.lost?.who) o = { weight: 1, pose: 'idle', joy: -0.05, think: ['…Fergus?', '…', 'Hello?'] };
     d.stage = 'react';
     d.left = d.total = this.rng.range(3.2, 4.4);
     s.body.pose = GAITS.includes(o.pose) ? 'shelter' : o.pose;
@@ -550,6 +561,15 @@ export class Simulation {
     page.helped = true;
     const notice = checkNotice(belief);
     if (notice) believe(this.state, notice, WEIGHT.thought, this.mark);
+    return true;
+  }
+  /** A neighbour dies, where they are. Nobody is told. */
+  offerDeath(who: unknown): boolean {
+    const s = this.state;
+    const n = s.neighbours.find((x) => x.id === who);
+    if (!n || s.lost) return false;
+    Object.assign(n, { down: 'lying', home: false, walking: false, talking: 0, visit: null, route: [] });
+    s.lost = { who: n.id, since: s.hours, x: n.x, y: n.y, grave: null, minds: {} };
     return true;
   }
   /** Words from the town's owner. Each letter is heard once. */

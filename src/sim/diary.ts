@@ -72,6 +72,7 @@ const LINES: Record<string, readonly string[]> = {
   'learned:0': ['I found out something about {what}. {fact}', 'I looked up {what}, and listen to this. {fact}'],
   'skill:0': ['I think I’m getting good at {what}. I didn’t notice it happening. It just stopped going wrong.', 'I’m better at {what} than I used to be. Practice works. How annoying.'],
   'fan:0': ['{who} used {what}! I watched from behind a bush so I wouldn’t put them off.', 'I saw {who} trying out {what}. Nobody asked them to. They just WANTED to.'],
+  'lookin:0': ['I went to see Fergus. I told him what the weather was doing, in case.', 'I sat by Fergus a while. Neither of us had much to say. Mostly him.'],
   'broke:0': ['{what} fell to bits today. I said a few words. One of them was “bits”.', 'Goodbye, {what}. You were very useful and then you were very flat.'],
   'undone:0': ['I took {what} apart to make room. The bits will be something else soon. That’s how bits work.'],
   'ponder:0': ['I lay under the oak and thought until something fell out. Not an acorn this time.', 'I was tired of the usual things, so I went and thought of an unusual one.'],

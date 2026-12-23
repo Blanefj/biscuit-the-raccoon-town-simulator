@@ -1,7 +1,7 @@
 /** The neighbours, living by the same brain as Biscuit. Each sees the town as if they were the one it is about. */
 import { activity } from './activities';
 import { creation, newGrowth, tempts, visited } from './growth';
-import { decide, drainOf, feel, weigh, type Temperament } from './mind';
+import { decide, drainOf, feel, lostOption, weigh, type Temperament } from './mind';
 import { Rng } from './rng';
 import type { Thing } from './path';
 import type { Simulation } from './simulation';
@@ -53,7 +53,7 @@ export function viewOf(town: SimState, id: VillagerId): SimState {
   const mind = town.folk![id]!;
   if (!Object.prototype.hasOwnProperty.call(mind, 'hours')) {
     const shared: Record<string, () => unknown> = {
-      version: () => town.version, hours: () => town.hours, weather: () => town.weather, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
+      version: () => town.version, lost: () => town.lost, me: () => id, hours: () => town.hours, weather: () => town.weather, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
       neighbours: () => [...town.neighbours.filter((n) => n.id !== id), biscuit(town)],
     };
     for (const [key, get] of Object.entries(shared)) Object.defineProperty(mind, key, { get });
@@ -89,6 +89,7 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
 
     turn(ticks: number, fused: number): void {
       const s = this.state;
+      if (this.look.down) return;
       // Walking has to look smooth. Everything else is only worked out a few times a second, which saves a lot of work.
       const every = s.doing?.stage === 'walk' || fused > 1 ? fused : STRIDE;
       if (ticks % every !== 0) return;
@@ -130,6 +131,8 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
         const work = weigh(s, activity('work'), null, null, me);
         extra.push({ ...work, score: work.score * 2.4 + 0.25, why: ['there’s work to be done', ...work.why] });
       }
+      const gone = lostOption(s, this.me.id, me);
+      if (gone) extra.push(gone);
       const never = this.me.id === 'wren' ? new Set([...NOT_YET, 'carrot']) : NOT_YET;
       return decide(s, this.rng, me, never, extra);
     }
