@@ -1,7 +1,8 @@
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
-import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, shortOfStuff, themeOf, useOptions } from './growth';
+import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, readyToPonder, shortOfStuff, themeOf, useOptions } from './growth';
+import { pastime, possible } from './pastimes';
 import type { Mood } from './poses';
 import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
@@ -70,6 +71,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   } else if (hour >= 23.5 || hour < 5) score *= 0.55;
 
   const own = creation(s, thing);
+  const invented = act.id === 'own' ? pastime(s.growth, thing) : null;
   const spot = who ? s.neighbours.find((n) => n.id === who)! : own ?? (act.id === 'build' ? s.growth.project : firstSpot(act));
   const placeId = who ? null : (firstSpot(act)?.place ?? null);
   const wet = s.weather.kind === 'rain';
@@ -92,7 +94,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   }
   // What he has learned to expect from this, and whether it touches on something he is keen on just now.
   const g = s.growth;
-  score *= 1 + 0.7 * (g.liking[thing === null ? act.id : `use:${thing}`] ?? 0);
+  score *= 1 + 0.7 * (g.liking[thing === null ? act.id : invented ? `own:${thing}` : `use:${thing}`] ?? 0);
   const keen = interestIn(s, themeOf(s, act.id, thing));
   if (keen > 0.15) {
     score *= 1 + 0.55 * keen;
@@ -103,7 +105,14 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     const i = curiousAbout(s);
     if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }
   } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
-  else if (act.id === 'build' && g.project) { score *= 2.1; why.push([3, `${g.project.design.name} isn’t finished yet`]); }
+  else if (act.id === 'ponder') { score *= 3; why.push([3, 'he’s a bit tired of all the usual things']); }
+  else if (invented) {
+    // However many games he knows, he has only so much appetite for games.
+    const since = (s.hours - (s.lastDone.own ?? -99)) / 14;
+    score *= 0.85 * (1 - 0.9 * exp(-since * since));
+    if (invented.times === 0) { score *= 2; why.push([3, 'he only just invented it']); }
+    else why.push([2, invented.times > 6 ? 'it’s become a habit of his' : 'he made it up himself']);
+  } else if (act.id === 'build' && g.project) { score *= 2.1; why.push([3, `${g.project.design.name} isn’t finished yet`]); }
   else if (act.id === 'gather' && g.project) { score *= canBuild(s) ? 0.8 : 1.7; why.push([2.5, `he needs bits and pieces for ${g.project.design.name}`]); }
   else if (own && act.id === 'mend') { score *= 1 + own.wear + own.love; why.push([3, `${own.design.name} is falling apart`]); }
   else if (own) {
@@ -122,7 +131,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   }
 
   // Doing the same thing again soon is dull; a first time is exciting.
-  const key = who ? `chat:${who}` : thing !== null ? `${act.id}:${thing}` : act.id;
+  const key = thing !== null ? `${act.id}:${thing}` : who ? `chat:${who}` : act.id;
   const last = s.lastDone[key];
   if (last === undefined) {
     if (!who && thing === null && act.id !== 'sleep') { score *= 1 + 0.35 * me.curious; why.push([0.35, FIRST_TIME[act.label.length % FIRST_TIME.length]!]); }
@@ -156,11 +165,15 @@ export const foodName = (f: FoodId): string => FOOD_NAMES[f];
 
 /** Is this possible right now at all? */
 export function available(s: SimState, act: Activity): boolean {
+  if (act.reflex || act.id === 'chat' || act.id === 'use' || act.id === 'mend' || act.id === 'own') return false;
+  return suits(s, act);
+}
+function suits(s: SimState, act: Activity): boolean {
   const hour = s.hours % 24;
-  if (act.reflex || act.id === 'chat' || act.id === 'use' || act.id === 'mend') return false;
   if (act.id === 'build' && !canBuild(s)) return false;
   if (act.id === 'gather' && !shortOfStuff(s)) return false;
   if (act.id === 'plan' && (!readyToPlan(s) || s.growth.want)) return false;
+  if (act.id === 'ponder' && (!readyToPonder(s) || s.growth.want)) return false;
   if (act.id === 'study' && (!curiousAbout(s) || s.growth.want)) return false;
   if (act.hours && !within(hour, act.hours)) return false;
   // Leave time to get there and finish before the shutters come down.
@@ -175,6 +188,10 @@ export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[]
     const possible = available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
     if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' ? actOf(s, act.id, null) : act, null));
+  }
+  for (const p of s.growth.pastimes) {
+    const act = actOf(s, 'own', p.id);
+    if (possible(s, p) && suits(s, act)) options.push({ ...weigh(s, act, p.friend, p.id), thing: p.id });
   }
   const wet = s.weather.kind === 'rain';
   for (const c of useOptions(s)) if (!wet || c.powers.includes('roof')) options.push({ ...weigh(s, actOf(s, 'use', c.id), null, c.id), thing: c.id });
@@ -206,7 +223,7 @@ export function explain(s: SimState, o: Option): string {
   const feeling = o.relief < 0.015 ? 'Nothing was pressing' : FEELING[o.need][level < 0.25 ? 0 : level < 0.68 ? 1 : 2];
   return o.why[0] ? `${feeling}, and ${o.why[0]}.` : `${feeling}.`;
 }
-export const optionLabel = (o: Pick<Option, 'act' | 'who'>): string => (o.who ? `chatting with ${villager(o.who).name}` : o.act.id === 'sleep' ? 'going to bed' : o.act.label);
+export const optionLabel = (o: Pick<Option, 'act' | 'who'>): string => (o.who && o.act.id === 'chat' ? `chatting with ${villager(o.who).name}` : o.act.id === 'sleep' ? 'going to bed' : o.act.label);
 
 /** Mood is read off his needs and recent luck. The current mood gets a head start so it doesn't flicker. */
 export function feel(s: SimState): Mood {

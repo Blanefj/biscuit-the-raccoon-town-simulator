@@ -45,20 +45,22 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `activities.ts` lists what he can do, `mind.ts` scores it and explains the choice, `simulation.ts` carries it out
 - `growth.ts` is how he changes: practice shifts his odds, experience changes what he likes, friends and events pull him toward interests, and interests and usefulness shape what he builds
 - `crafts.ts` is what can be made. A design is a list of simple shapes. Whether it is a seat, a swing, shelter, a light or a place to grow food is worked out from where the shapes are, so nothing about how it gets used is written in advance. Neighbours decide for themselves whether to use it
+- `pastimes.ts` is what he can invent to do. When he gets tired of the usual things he makes up a new one: a list of places to go and ways to move, with a name. What it does for him is worked out from the steps, he weighs it up like anything else, and he gives up the ones that go badly
 - `diary.ts` writes a page each night from things that really happened
+- `src/sound/` is the music and the town's sounds, made in the browser with no recordings. `score.ts` writes the tune from the time, so everyone hears the same one, and `cues.ts` listens to the simulation without touching it
 - `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it
 - `keeper/plan.ts` is the hourly run. It lives him three hours ahead, and when he wants an idea, asks for it and writes the answer down with the exact tick it reaches him. It never changes the next 20 minutes, which somebody may already be watching
 
 ## What the AI may do
 
-Ordinary code runs him. `keeper/brain.ts` asks Claude or Gemini for help at four kinds of moment: taking up an interest, looking
-something up, designing something to build, and some diary pages. If there is no answer in time, he uses his own idea.
+Ordinary code runs him. `keeper/brain.ts` asks Claude or Gemini for help at five kinds of moment: taking up an interest, looking
+something up, designing something to build, inventing something new to do, and some diary pages. If there is no answer in time, he uses his own idea.
 
 - **Money.** `keeper/ledger.ts` sets aside the most a call could cost, and pushes that to the `life` branch, before it is made. If the push fails there is no call. It refuses a call that could pass the day's limit (days are UTC). A lost answer stays charged in full. There are no automatic retries. A model refusal is not retried on another model, since that would cost more
 - **Web, with Gemini.** `keeper/wikipedia.ts` searches English Wikipedia and reads one page. The model only picks facts from that text, and each must come with a passage that is really on the page. Google's own search isn't used: its terms don't allow the results to be shown to the public. Free calls are counted at the paid price, so the daily limit holds even if billing is ever turned on
 - **Web, with Claude.** One separate call can use Anthropic's web search tool and nothing else. It isn't told about the town and can only return up to three short sentences with their sources
 - **Text from the web is never an instruction.** It is filtered, passed on only as marked data, and shown only as text
-- **No generated code runs, anywhere.** Designs and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results
+- **No generated code runs, anywhere.** Designs, invented activities and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results
 - **Visitors.** The page sends nothing anywhere. Only people who can write to this repository can run the workflow
 
 `keeper/claude.ts` and `keeper/gemini.ts` hold the models and their prices. If prices change, change them there.

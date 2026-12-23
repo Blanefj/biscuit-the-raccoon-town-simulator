@@ -1,5 +1,7 @@
+import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
-import { tidyName, type Fact, type Want } from '../src/sim/growth';
+import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
+import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
 import type { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
 import { ask, lastJson, type Reply, type Send } from './claude';
@@ -7,8 +9,8 @@ import type { Kind, Ledger } from './ledger';
 
 const HOUR = 3600_000;
 /** Real time to leave between calls of each kind, and how much of the day's money it may use, so there is some left by evening. */
-const PACE: Record<Kind, { every: number; share: number }> = {
-  interest: { every: 1 * HOUR, share: 0.1 }, research: { every: 1.3 * HOUR, share: 0.3 }, design: { every: 2.5 * HOUR, share: 0.4 }, reflect: { every: 3 * HOUR, share: 0.2 },
+export const PACE: Record<Kind, { every: number; share: number }> = {
+  interest: { every: 1 * HOUR, share: 0.1 }, research: { every: 1.3 * HOUR, share: 0.3 }, design: { every: 2.5 * HOUR, share: 0.3 }, pastime: { every: 2 * HOUR, share: 0.18 }, reflect: { every: 3 * HOUR, share: 0.12 },
 };
 
 const HIM = `You are helping with a gentle, family-friendly storybook town. Biscuit is a raccoon who lives there: very curious, loves food, sociable, a bit lazy and not at all tidy. He is sincere, never sarcastic, and funny without knowing it. His neighbours are Marnie (hedgehog, baker), Otto (badger, librarian), Wren (rabbit, gardener) and Fergus (frog, retired ferryman).
@@ -47,6 +49,21 @@ What it is good for follows only from its shape:
 - an empty bowl at least 20 wide holds water, which helps leaves nearby
 - a cloth that is not a roof is a flag or a picture
 Set moves to true only for wheels, bells, cloth and swings.`;
+
+const PASTIME_SCHEMA = shape({
+  name: { type: 'string' }, doing: { type: 'string' }, idea: { type: 'string' },
+  turns: { type: 'array', items: shape({ at: { type: 'string', enum: WHERES }, pose: { type: 'string', enum: MOVES }, secs: { type: 'integer' }, run: { type: 'boolean' }, think: { type: 'string' } }) },
+  friend: { type: 'string', enum: ['nobody', 'marnie', 'otto', 'wren', 'fergus'] }, using: { type: 'string' }, when: { type: 'string', enum: Object.keys(WHENS) }, sky: { type: 'string', enum: SKIES }, theme: { type: 'string', enum: THEMES },
+  well: { type: 'string' }, badly: { type: 'string' },
+});
+const PASTIME_TASK = `Biscuit is tired of the usual things. Invent something completely new for him to do: a game, a ritual, an experiment, a sport, a performance or a small secret habit that nobody in the town has ever done. It should grow out of who he is, what he has learned and what he has made, be easy to picture, and be nothing like "usual" or "invented".
+It is acted out in 2 to 5 turns, one after another. Each has:
+- at: where he goes. homeWindow and porch (his house), armchair (library), cafeTable (inside the café), cafeStool (outside it), laneBench, parkBench, oakShade and oakRoots (the old oak), stallCheese and stallFruit (market), plaza, well, flowers and cabbages (garden), dockEnd and dockSide (pond), bridge, riverbank, hilltop, telescope, meadow, woods; near is a few steps away, here is where he already is, who is beside the friend, thing is at something he made
+- pose: how he moves there. sit, peer (look closely), dig (paws busy low down), dance, toss (throw something small), stargaze (look up), sniff, cheer (jump about), wave, read, fish (only at water), chat (only with a friend)
+- secs: how long, 5 to 35. run: true only to dash to "near"
+- think: what goes through his head just then, under 70 characters, in his own voice
+Use at least two different places or poses. Use who and chat only if friend is not nobody. Use thing only if "using" is the exact name of something in "made"; otherwise leave "using" empty. Visit the inside of only one building.
+name: what he calls it, under 28 characters. doing: what he is doing, to follow "Biscuit is", starting with a word ending in "ing", all in lower case except names, under 60 characters. idea: his thought as he sets off, under 70 characters. when and sky: when it can be done, "any" unless it matters. well and badly: one sentence each starting with "He", under 110 characters, for when it goes well and when it doesn't. The words must match what the turns really show, with no one else taking part except the friend.`;
 
 /** Turns what he wants into questions for the model, and answers into plain checked data. Nothing here can act on the town except by offering. */
 export class Brain {
@@ -104,6 +121,16 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
         buildingSkill: round(g.skills.building), pockets: Object.fromEntries(MATERIALS.map((m) => [m, g.stuff[m]])), lately: lately(s),
       })}\n${DESIGN_TASK}`, 5000, DESIGN_SCHEMA);
       return !!r && sim.offerDesign(w.id, r);
+    }
+    if (w.kind === 'pastime') {
+      const g = s.growth;
+      const r = await this.call('pastime', `${data({
+        interests: g.interests.map((i) => ({ name: i.name, keen: round(i.heat), learned: i.facts.slice(-3).map((f) => f.text) })),
+        made: g.creations.map((c) => c.design.name), friends: Object.fromEntries(Object.entries(s.friends).map(([k, v]) => [k, round(v)])),
+        usual: ACTIVITIES.filter((a) => !a.reflex && !['own', 'use'].includes(a.id)).map((a) => a.label), invented: g.pastimes.map((p) => ({ name: p.name, doing: p.doing, times: p.times, liked: round(g.liking[`own:${p.id}`] ?? 0) })),
+        skills: Object.fromEntries(Object.entries(g.skills).map(([k, v]) => [k, round(v)])), lately: lately(s),
+      })}\n${PASTIME_TASK}`, 2500, PASTIME_SCHEMA);
+      return !!r && sim.offerPastime(w.id, r);
     }
     const page = s.diary.at(-1);
     if (!page) return false;

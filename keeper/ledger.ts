@@ -3,7 +3,7 @@ import { readIfThere, writeSafely } from './files';
 /** The most that may ever be spent in one UTC day. Settings can lower it, and nothing can raise it. */
 export const MOST_PER_DAY = 1;
 
-export type Kind = 'interest' | 'research' | 'design' | 'reflect';
+export type Kind = 'interest' | 'research' | 'design' | 'reflect' | 'pastime';
 interface Book { day: string; spent: number; byKind: Partial<Record<Kind, number>>; last: Partial<Record<Kind, number>>; calls: number }
 export interface Ticket { kind: Kind; worst: number; day: string; settled: boolean }
 

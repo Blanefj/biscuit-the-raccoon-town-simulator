@@ -6,6 +6,7 @@ import { writeDiary } from './diary';
 import { checkDesign, sittable } from './crafts';
 import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, tempts, visited, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
+import { checkNotion, pastime } from './pastimes';
 import { findPath, walkable } from './path';
 import { GAITS, MOOD_PACE, type Pose } from './poses';
 import { Rng } from './rng';
@@ -103,6 +104,7 @@ export class Simulation {
     const hot = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0] ?? null;
     const about = pick.act.id === 'study' ? curiousAbout(s) : hot;
     if (pick.act.id === 'study' && about) ask(s, { kind: 'research', subject: about.name, question: about.questions[0] ?? null, theme: about.theme });
+    if (pick.act.id === 'ponder') ask(s, { kind: 'pastime', subject: hot?.name ?? null, question: null, theme: hot?.theme ?? null });
     if (pick.act.id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
   }
   private begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
@@ -120,7 +122,7 @@ export class Simulation {
     const s = this.state;
     const d = s.doing;
     if (!d) return;
-    const act = activity(d.id);
+    const act = d.id === 'own' ? actOf(s, d.id, d.thing) : activity(d.id);
     if (s.body.pose === 'sleep' || d.stage === 'react') return;
     if (s.weather.kind === 'rain' && (!act.rainproof || (d.id === 'use' && !creation(s, d.thing)?.powers.includes('roof'))) && !this.dry) {
       s.lastDone[d.id] = s.hours - 2;
@@ -242,7 +244,7 @@ export class Simulation {
       to = this.dashPoint() ?? b;
       if (step.run) s.butterfly = { x: to.x, y: to.y };
     } else if (step.at === 'thing' || step.at === 'site') {
-      const at = step.at === 'site' ? s.growth.project : creation(s, d.thing);
+      const at = step.at === 'site' ? s.growth.project : creation(s, d.id === 'own' ? pastime(s.growth, d.thing)?.using : d.thing);
       // Someone else may have finished it off, or it may have fallen down on the way.
       if (!at) return this.choose();
       to = step.at === 'site' ? { x: at.x - 30, y: at.y + 14 } : beside(at, step.pose);
@@ -308,12 +310,13 @@ export class Simulation {
     }
     if (s.route.length > 0) return;
 
-    if (d.who) {
+    if (d.who && this.together(d)) {
       const n = s.neighbours.find((x) => x.id === d.who)!;
       const gone = n.home || d.chased >= 3;
       if (away(n, b) > 75 || n.home) {
         if (gone) {
           s.lastDone[`chat:${d.who}`] = s.hours - 3;
+          if (d.id === 'own') s.lastDone[`own:${d.thing}`] = s.hours - 3;
           const name = villager(d.who).name;
           this.choose();
           this.think([`Aw. Missed ${name}.`]);
@@ -326,6 +329,8 @@ export class Simulation {
     this.arrive(d, 1.1);
     d.left -= budget / pace;
   }
+  /** Is this the part he does with somebody? */
+  private together(d: Doing): boolean { return actOf(this.state, d.id, d.thing).steps[d.step]?.at === 'who'; }
   private arrive(d: Doing, pause: number): void {
     const b = this.state.body;
     d.stage = 'arrive';
@@ -335,7 +340,7 @@ export class Simulation {
       const pose = actOf(this.state, d.id, d.thing).steps[0]!.pose;
       b.heading = pose === 'sit' || pose === 'cheer' || pose === 'stargaze' || d.id === 'shelter' ? Math.PI / 2 : -Math.PI / 2 + 0.6;
     }
-    if (d.who) {
+    if (d.who && this.together(d)) {
       const n = this.state.neighbours.find((x) => x.id === d.who)!;
       b.heading = atan2(n.y - b.y, n.x - b.x);
       n.heading = b.heading + Math.PI;
@@ -348,7 +353,7 @@ export class Simulation {
     d.stage = 'perform';
     d.left = d.total = this.rng.range(...step.secs);
     this.state.body.pose = d.spot === 'oakShelter' ? 'shelter' : step.pose;
-    if (d.who) {
+    if (d.who && d.id === 'chat') {
       const v = villager(d.who);
       this.think([...step.think, `${v.name} knows a lot about ${v.topics[Math.floor(this.rng.next() * v.topics.length)]!}.`]);
     } else this.think(step.think);
@@ -368,7 +373,7 @@ export class Simulation {
   }
   private react(d: Doing, act: Activity): void {
     const s = this.state;
-    const chance = odds(s, act);
+    const chance = odds(s, act, d.thing);
     let roll = this.rng.next() * chance.reduce((a, b) => a + b, 0);
     d.outcome = Math.max(0, chance.findIndex((w) => w > 0 && (roll -= w) <= 0));
     const o: Outcome = act.outcomes[d.outcome]!;
@@ -397,7 +402,8 @@ export class Simulation {
       const was = s.foodLove[ate] ?? 0;
       s.foodLove[ate] = clamp(was + (TASTE[ate] * 0.55 + o.joy * 0.9 + (1 - s.needs.hunger) * 0.25 - was) * 0.12, -0.5);
     }
-    const first = s.timesDone[act.id] === 1;
+    const invented = d.id === 'own' ? pastime(s.growth, d.thing) : null;
+    const first = invented ? invented.times === 0 : s.timesDone[act.id] === 1;
     const outcomeKey = `${act.id}:${d.outcome}`;
     s.tally[outcomeKey] = (s.tally[outcomeKey] ?? 0) + 1;
     let extra: LifeEvent['extra'] = null;
@@ -420,7 +426,7 @@ export class Simulation {
     const share = o.weight / act.outcomes.reduce((sum, x) => sum + x.weight, 0);
     const event: Omit<LifeEvent, 'hours'> = {
       id: act.id, outcome: d.outcome, who: d.who, extra, joy: value, note: text ?? null, first,
-      n: s.tally[outcomeKey], rarity: 1 - share * (act.rare ?? 1),
+      n: s.tally[outcomeKey], rarity: 1 - share * (act.rare ?? 1), ...(invented ? { what: invented.name } : {}),
     };
     this.record(event);
     learn(s, this.rng, d, o, this.mark);
@@ -436,7 +442,7 @@ export class Simulation {
     if (s.memories.length > 120) s.memories.shift();
   }
 
-  // ---- Help from outside: only ever these four kinds, already checked, and only while he still wants it
+  // ---- Help from outside: only ever these five kinds, already checked, and only while he still wants it
   private wanted(id: number, kind: Want['kind']): Want | null {
     const w = this.state.growth.want;
     return w && w.id === id && w.kind === kind ? w : null;
@@ -459,6 +465,13 @@ export class Simulation {
     if (!design) return false;
     this.state.growth.want = null;
     this.state.growth.idea = design;
+    return true;
+  }
+  offerPastime(id: number, raw: unknown): boolean {
+    const notion = this.wanted(id, 'pastime') && checkNotion(raw, this.state);
+    if (!notion) return false;
+    this.state.growth.want = null;
+    this.state.growth.notion = notion;
     return true;
   }
   offerPage(id: number, day: number, lines: string[]): boolean {

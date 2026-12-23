@@ -30,6 +30,8 @@ export const CONFIG = {
     /** How long an unanswered question hangs in the air before he manages by himself. */
     patience: 3,
     maxInterests: 3, maxCreations: 14,
+    /** Games and habits of his own invention that he can keep up at once. */
+    hoursBetweenPastimes: 110, maxPastimes: 6,
     /** Most of any one material he can carry. */
     pocket: 14,
     /** Roughly how many of his days a middling thing lasts without mending. */

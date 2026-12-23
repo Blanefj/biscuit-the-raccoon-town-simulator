@@ -74,6 +74,11 @@ const LINES: Record<string, readonly string[]> = {
   'fan:0': ['{who} used {what}! I watched from behind a bush so I wouldn’t put them off.', 'I saw {who} trying out {what}. Nobody asked them to. They just WANTED to.'],
   'broke:0': ['{what} fell to bits today. I said a few words. One of them was “bits”.', 'Goodbye, {what}. You were very useful and then you were very flat.'],
   'undone:0': ['I took {what} apart to make room. The bits will be something else soon. That’s how bits work.'],
+  'ponder:0': ['I lay under the oak and thought until something fell out. Not an acorn this time.', 'I was tired of the usual things, so I went and thought of an unusual one.'],
+  'invented:0': ['I INVENTED something. It’s called {what}. Nobody else in the world knows how to do it.', 'New from me: {what}. I’ll be writing the rules down as soon as I find out what they are.'],
+  'own:0': ['I did {what} and I was the best at it. I’m also the only one who does it.', '{what} went well today. I think it might catch on.', 'A very good go of {what}. I bowed afterwards.'],
+  'own:1': ['{what} went wrong. I checked with the inventor and he doesn’t know why either.', 'I was bad at {what} today, and I MADE IT UP.'],
+  'dropped:0': ['I’ve stopped doing {what}. It was a good name, and that was the good part.', 'Goodbye, {what}. Not every idea has legs. That one had one leg.'],
   'use:0': ['I spent some time with a thing I built. It still works. I still can’t believe it.', 'I went and used my own invention. No queue.'],
   'tidy:0': ['I tidied the house. I moved a sock. You can really see the difference where the sock was.', 'Big clean today: one sock, relocated.'],
 };

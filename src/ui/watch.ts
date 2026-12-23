@@ -14,7 +14,7 @@ export function doingNow(s: SimState): string {
   const d = s.doing;
   if (!d) return 'between things';
   const act = d.id === 'shelter' ? activity(d.id) : actOf(s, d.id, d.thing);
-  const label = d.who ? `chatting with ${villager(d.who).name}` : act.label;
+  const label = d.who && d.id === 'chat' ? `chatting with ${villager(d.who).name}` : act.label;
   if (s.butterfly && d.id !== 'butterfly') return 'distracted by a butterfly';
   if (s.aside) return s.aside.pose === 'wave' ? 'saying hello' : 'stopping to smell a flower';
   if (d.stage === 'decide') return act.reflex ? label : 'making up his mind';
@@ -119,7 +119,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -144,6 +144,7 @@ export class Card {
     $('creations').replaceChildren(
       ...(g.project ? [item(g.project.design.name, 'Still building it')] : []),
       ...(made.length ? made.slice(0, 6).map((c) => item(c.design.name, `${used(c)} ${state(c)}`)) : g.project ? [] : [item('Nothing yet. He’s thinking.', '')]));
+    $('pastimes').replaceChildren(...(g.pastimes.length ? [...g.pastimes].reverse().map((p) => item(p.name, `${cap(p.doing)}. ${p.times === 0 ? 'Not tried yet.' : `Done ${p.times === 1 ? 'once' : p.times === 2 ? 'twice' : `${p.times} times`}.`}`)) : [item('Nothing yet', '')]));
     const best = SKILLS.map((k) => ({ k, v: g.skills[k] })).sort((a, b) => b.v - a.v).slice(0, 3);
     $('skills').replaceChildren(...best.map(({ k, v }) => item(cap(k), v < 0.2 ? 'Beginner' : v < 0.45 ? 'Getting there' : v < 0.7 ? 'Good' : 'Very good')));
     const recent = s.memories.slice(-4).reverse();

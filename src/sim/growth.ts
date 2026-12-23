@@ -5,6 +5,7 @@ import { balanced, cost, invent, MATERIALS, nothing, plain, powers, POWERS, type
 import { walkable } from './path';
 import type { Rng } from './rng';
 import { DOORS, SPOTS } from './spots';
+import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
 import type { Doing, Need, SimState } from './state';
 import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, WORLD, type Pt } from './town';
 import { VILLAGERS, type VillagerId } from './villagers';
@@ -19,8 +20,9 @@ export type Theme = (typeof THEMES)[number];
 
 const PRACTISES: Partial<Record<string, Skill>> = {
   fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building',
-  dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking',
+  dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', ponder: 'noticing',
 };
+const skillOf = (s: SimState, id: string, thing: number | null | undefined): Skill | undefined => { const p = id === 'own' ? pastime(s.growth, thing) : null; return p ? skillFor(p) : PRACTISES[id]; };
 const ABOUT: Partial<Record<string, Theme>> = {
   fish: 'water', stones: 'water', wash: 'water', sunset: 'sky', stars: 'sky', telescope: 'sky', fireflies: 'creatures', butterfly: 'creatures', read: 'stories', wish: 'stories', atlas: 'places', explore: 'places',
   sniff: 'plants', oak: 'plants', carrot: 'plants', dig: 'digging', gather: 'digging', bins: 'digging', dance: 'music', browse: 'people', watch: 'people', rainwatch: 'weather', puddles: 'weather', shelter: 'weather', ghosts: 'weather',
@@ -42,7 +44,7 @@ export interface Interest { name: string; theme: Theme; heat: number; since: num
 export interface Creation { id: number; design: Design; powers: Power[]; x: number; y: number; made: number; quality: number; wear: number; uses: number; fans: VillagerId[]; stock: number; love: number }
 export interface Project { design: Design; x: number; y: number; needs: Stuff; total: number; began: number }
 /** Something an outside mind could help with. He never waits for it: the moment passes and he manages on his own. */
-export interface Want { id: number; kind: 'interest' | 'research' | 'design' | 'reflect'; since: number; subject: string | null; question: string | null; theme: Theme | null }
+export interface Want { id: number; kind: 'interest' | 'research' | 'design' | 'reflect' | 'pastime'; since: number; subject: string | null; question: string | null; theme: Theme | null }
 export interface Growth {
   skills: Record<Skill, number>;
   /** How each activity has tended to turn out for him, learned by doing it. */
@@ -60,6 +62,13 @@ export interface Growth {
   /** A design that arrived while he was drawing. */
   idea: Design | null;
   creations: Creation[];
+  /** Things to do that he has invented. */
+  pastimes: Pastime[];
+  /** One that came to him while he was thinking. */
+  notion: Notion | null;
+  /** How tired he is of the same old things. At 1 he thinks of something new. */
+  restless: number;
+  lastPastime: number;
   want: Want | null;
   nextId: number;
   lastInterest: number;
@@ -71,7 +80,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;
@@ -79,14 +88,15 @@ const G = CONFIG.growth;
 
 // ---- Learning from what happens -----------------------------------------------------------
 export function themeOf(s: SimState, id: string, thing: number | null | undefined): Theme | null {
+  if (id === 'own') return pastime(s.growth, thing)?.theme ?? null;
   const c = id === 'use' ? creation(s, thing) : null;
   return c ? OF_POWER[c.powers[0] ?? 'show'] : (ABOUT[id] ?? null);
 }
 export const interestIn = (s: SimState, theme: Theme | null): number => (theme ? Math.max(0, ...s.growth.interests.filter((i) => i.theme === theme).map((i) => i.heat)) : 0);
 
 /** Practice shifts the odds: the good endings get likelier and the bad ones rarer. */
-export function odds(s: SimState, act: Activity): number[] {
-  const skill = PRACTISES[act.id];
+export function odds(s: SimState, act: Activity, thing: number | null | undefined = null): number[] {
+  const skill = skillOf(s, act.id, thing);
   if (!skill) return act.outcomes.map((o) => o.weight);
   const k = s.growth.skills[skill];
   return act.outcomes.map((o) => o.weight * (o.joy >= 0.3 ? 0.55 + 2.2 * k : o.joy < 0 ? 1.35 - k : 1));
@@ -96,12 +106,12 @@ const GRADES = [[0.25, 'getting the hang of'], [0.5, 'getting good at'], [0.75, 
 /** Called when he finishes something, whatever it was. */
 export function learn(s: SimState, r: Rng, d: Doing, o: Outcome, mark: Mark): void {
   const g = s.growth;
-  const key = d.id === 'use' ? `use:${d.thing}` : d.id;
+  const key = d.id === 'use' || d.id === 'own' ? `${d.id}:${d.thing}` : d.id;
   // He expects from things what he has got from them before; a surprise moves that more than another ordinary day.
   const was = g.liking[key] ?? 0;
   g.liking[key] = clamp(was + (o.joy - was) * 0.12, -1);
 
-  const skill = PRACTISES[d.id];
+  const skill = skillOf(s, d.id, d.thing);
   if (skill) {
     const before = g.skills[skill];
     // Getting it wrong teaches more than getting it right.
@@ -136,6 +146,10 @@ export function learn(s: SimState, r: Rng, d: Doing, o: Outcome, mark: Mark): vo
   if (d.id === 'use') used(s, r, d);
   if (d.id === 'study') studied(s);
   if (d.id === 'plan') planned(s, r, mark);
+  if (d.id === 'ponder') pondered(s, r, mark);
+  if (d.id === 'own') played(s, d, mark);
+  // The same thing again is a little duller each time, and that is where new ideas come from.
+  else g.restless = clamp(g.restless + ((s.timesDone[d.id] ?? 0) > 3 ? 0.03 : 0));
   if (d.id === 'build') worked(s, r, mark);
   if (d.id === 'mend') {
     const c = creation(s, d.thing);
@@ -154,6 +168,9 @@ export function hourly(s: SimState, r: Rng, mark: Mark): void {
     mark('bored', i.name, `He has moved on from ${i.name}.`, 0.05);
   }
   weather(s, r, mark);
+
+  // What he hasn't bothered with for weeks he has forgotten.
+  for (const p of [...g.pastimes]) if (s.hours - Math.max(p.made, s.lastDone[`own:${p.id}`] ?? 0) > 24 * 40) drop(s, p);
 
   if (g.want && s.hours - g.want.since > G.patience) {
     const w = g.want;
@@ -218,6 +235,36 @@ export function discovered(s: SimState, w: Want, facts: readonly Fact[], mark: M
   g.itch = clamp(g.itch + 0.35);
   mark('learned', `${i.name}|${fresh[0]!.text}`, `He looked up ${i.name} and learned something: ${fresh[0]!.text}`, 0.35);
   return true;
+}
+
+// ---- Inventing things to do ------------------------------------------------------------------
+export const readyToPonder = (s: SimState): boolean => s.growth.restless >= 1 && s.hours - s.growth.lastPastime > G.hoursBetweenPastimes;
+function drop(s: SimState, p: Pastime): void {
+  const g = s.growth;
+  g.pastimes.splice(g.pastimes.indexOf(p), 1);
+  delete g.liking[`own:${p.id}`];
+  delete s.lastDone[`own:${p.id}`];
+}
+function pondered(s: SimState, r: Rng, mark: Mark): void {
+  const g = s.growth;
+  if (g.want?.kind === 'pastime') g.want = null;
+  const n = g.notion ?? dream(s, r);
+  g.notion = null;
+  g.restless = 0;
+  g.lastPastime = s.hours;
+  if (!n) return;
+  // He can only keep so many going. The one he likes least is forgotten.
+  const liked = (p: Pastime): number => g.liking[`own:${p.id}`] ?? 0;
+  if (g.pastimes.length >= G.maxPastimes) drop(s, g.pastimes.reduce((a, b) => (liked(b) < liked(a) ? b : a)));
+  g.pastimes.push({ ...n, id: g.nextId++, made: s.hours, times: 0 });
+  mark('invented', n.name, `He invented something new to do, and called it ${n.name}.`, 0.6);
+}
+function played(s: SimState, d: Doing, mark: Mark): void {
+  const p = pastime(s.growth, d.thing);
+  if (!p) return;
+  p.times++;
+  // Not every invention is a good one, and he is allowed to notice.
+  if (p.times >= 4 && (s.growth.liking[`own:${p.id}`] ?? 0) < 0) { drop(s, p); mark('dropped', p.name, `He has given up on ${p.name}.`, -0.05); }
 }
 
 // ---- Making things --------------------------------------------------------------------------------
@@ -342,6 +389,7 @@ export function actOf(s: SimState, id: string, thing: number | null | undefined)
   const base = activity(id);
   if (id === 'build' && s.growth.project) return { ...base, label: `building ${s.growth.project.design.name}` };
   if (id === 'study') { const i = curiousAbout(s) ?? s.growth.interests[0]; return i ? { ...base, label: `reading up on ${i.name}` } : base; }
+  if (id === 'own') { const p = pastime(s.growth, thing); return p ? asActivity(base, p) : base; }
   if (id !== 'use' && id !== 'mend') return base;
   const c = creation(s, thing);
   if (!c) return base;

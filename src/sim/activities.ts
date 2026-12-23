@@ -198,6 +198,12 @@ export const ACTIVITIES: readonly Activity[] = [
     gain: { fun: 0.34, curiosity: 0.14, energy: -0.03 }, outcomes: [ok('peer', 0.18, 'Coming along.'), { weight: 0.45, pose: 'shelter', joy: -0.12, think: ['Ow. That was my paw.', 'That bit fell off. It’s fine.'] }] },
   { id: 'mend', label: 'mending something', idea: ['That’s looking wobbly. More than before.'], hours: [7, 20], weather: ['sun', 'cloud', 'fog'], rest: 5,
     steps: [{ at: 'thing', pose: 'dig', secs: [20, 32], think: ['There, there.', 'A bit more string.'] }], gain: { fun: 0.12, comfort: 0.12 }, outcomes: [ok('peer', 0.15, 'Good as nearly new.')] },
+  { id: 'ponder', label: 'dreaming up something nobody has done before', idea: ['I have done everything. I need a new everything.', 'What if there was a game, and I was the only one who knew it?'], hours: [7, 21], rest: 20, weather: ['sun', 'cloud', 'fog'], traits: { curious: 1 },
+    steps: [{ at: 'oakShade', pose: 'stargaze', secs: [45, 65], think: ['What if you did it backwards?', 'It needs rules. Or no rules. That’s a rule.', 'Has anybody ever… no. Nobody has.'] }],
+    gain: { curiosity: 0.35, fun: 0.2 }, outcomes: [ok('cheer', 0.35, 'I’ve INVENTED something!')] },
+  // Stands in for whatever he has invented. The rest is filled in from the invention itself.
+  { id: 'own', label: 'doing something he invented', idea: ['I know a good game. I made it up.'], rest: 9,
+    steps: [{ at: 'here', pose: 'cheer', secs: [10, 14], think: ['I invented this.'] }], gain: {}, outcomes: [ok('cheer', 0.32, 'It WORKS. I’m a genius.', 'Nobody has ever done that before!'), { weight: 0.6, pose: 'peer', joy: -0.12, think: ['Hm. It was better in my head.', 'That’s not how it goes. I should know.'] }] },
   { id: 'use', label: 'enjoying something he made', idea: ['I should check on the thing I made.', 'I built that for exactly this.'], rest: 7, rainproof: true,
     steps: [{ at: 'thing', pose: 'peer', secs: [20, 34], think: ['I made this.'] }], gain: {}, outcomes: [ok('idle', 0.2, 'Still works.')] },
 ];
