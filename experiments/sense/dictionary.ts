@@ -14,8 +14,9 @@ const LOW = { pace: ['m', 'oo'], heft: ['f', 'iff'], undoing: ['l', 'ull'], fidd
 type Hour = { t: number } & Record<(typeof SENSES)[number], number>;
 type Vec = number[];
 
-const hours = JSON.parse(readFileSync(`${DIR}/hours.json`, 'utf8')) as Hour[];
-const TEST = 24 * 7;
+const hours = JSON.parse(readFileSync(process.env.HOURS ?? `${DIR}/hours.json`, 'utf8')) as Hour[];
+// A week if there is enough to spare one, otherwise the last quarter.
+const TEST = Math.min(24 * 7, Math.floor(hours.length / 4));
 const cut = hours.length - TEST;
 const mean = (a: number[]): number => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const dist = (a: Vec, b: Vec): number => a.reduce((s, v, i) => s + (v - b[i]!) ** 2, 0);
@@ -113,5 +114,5 @@ for (const [which, data] of [['everything', f], ['surprises', surprises(f)]] as 
     }),
   };
 }
-writeFileSync(`${DIR}/report.json`, JSON.stringify(report, null, 1));
+writeFileSync(process.env.OUT ?? `${DIR}/report.json`, JSON.stringify(report, null, 1));
 console.log(JSON.stringify(report, null, 1));

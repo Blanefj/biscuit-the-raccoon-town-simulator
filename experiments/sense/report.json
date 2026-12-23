@@ -1,0 +1,228 @@
+{
+ "hours": 170,
+ "from": "2026-11-24T19:00:00.000Z",
+ "to": "2026-12-01T20:00:00.000Z",
+ "heldOut": 42,
+ "everything": {
+  "heldOut": {
+   "tight": {
+    "real": 3.823,
+    "chance": 4.123,
+    "beatenBy": 6
+   },
+   "lasts": {
+    "real": 0.268,
+    "chance": 0.27,
+    "beatenBy": 21
+   },
+   "when": {
+    "real": 0.238,
+    "chance": 0.27,
+    "beatenBy": 29
+   }
+  },
+  "words": [
+   {
+    "word": "thug",
+    "fur": "a stuffiness",
+    "felt": 45,
+    "inHeldOutWeek": 12,
+    "guess": "chat (2.5x usual)",
+    "numbers": {
+     "pace": 1.109,
+     "heft": 32.178,
+     "undoing": 0.106,
+     "fiddling": 0.185,
+     "fresh": 0.011,
+     "cutting": 0.256
+    },
+    "busiestHoursUTC": "0,3,16,18,19,22",
+    "shareInThoseHours": 0.49,
+    "weekendShare": 0.31
+   },
+   {
+    "word": "fiddle",
+    "fur": "a lightness and an itch",
+    "felt": 27,
+    "inHeldOutWeek": 5,
+    "guess": "nothing he can put a paw on",
+    "numbers": {
+     "pace": 1.384,
+     "heft": 11.222,
+     "undoing": 0.076,
+     "fiddling": 0.475,
+     "fresh": 0.008,
+     "cutting": 0.358
+    },
+    "busiestHoursUTC": "7,8,9,11,12,13",
+    "shareInThoseHours": 0.48,
+    "weekendShare": 0
+   },
+   {
+    "word": "skrish",
+    "fur": "a prickle and a draught",
+    "felt": 33,
+    "inHeldOutWeek": 10,
+    "guess": "aim (1.6x usual)",
+    "numbers": {
+     "pace": 1.035,
+     "heft": 33.909,
+     "undoing": 0.147,
+     "fiddling": 0.207,
+     "fresh": 0.016,
+     "cutting": 0.333
+    },
+    "busiestHoursUTC": "1,5,12,14,17,21",
+    "shareInThoseHours": 0.48,
+    "weekendShare": 0.27
+   },
+   {
+    "word": "plug",
+    "fur": "a sprouting and a stuffiness",
+    "felt": 23,
+    "inHeldOutWeek": 8,
+    "guess": "nothing he can put a paw on",
+    "numbers": {
+     "pace": 1.035,
+     "heft": 32.957,
+     "undoing": 0.109,
+     "fiddling": 0.176,
+     "fresh": 0.03,
+     "cutting": 0.27
+    },
+    "busiestHoursUTC": "2,3,4,16,20,21",
+    "shareInThoseHours": 0.52,
+    "weekendShare": 0.26
+   },
+   {
+    "word": "mo",
+    "fur": "a hush and a stillness",
+    "felt": 42,
+    "inHeldOutWeek": 7,
+    "guess": "study (3.4x usual)",
+    "numbers": {
+     "pace": 0.78,
+     "heft": 32.595,
+     "undoing": 0.1,
+     "fiddling": 0.15,
+     "fresh": 0.013,
+     "cutting": 0.283
+    },
+    "busiestHoursUTC": "4,6,8,9,10,11",
+    "shareInThoseHours": 0.52,
+    "weekendShare": 0.45
+   }
+  ]
+ },
+ "surprises": {
+  "heldOut": {
+   "tight": {
+    "real": 4.476,
+    "chance": 5.205,
+    "beatenBy": 0
+   },
+   "lasts": {
+    "real": 0.366,
+    "chance": 0.288,
+    "beatenBy": 6
+   },
+   "when": {
+    "real": 0.262,
+    "chance": 0.265,
+    "beatenBy": 21
+   }
+  },
+  "words": [
+   {
+    "word": "dust",
+    "fur": "a staleness",
+    "felt": 51,
+    "inHeldOutWeek": 13,
+    "guess": "aim (1.5x usual)",
+    "numbers": {
+     "pace": 1.005,
+     "heft": 32.392,
+     "undoing": 0.111,
+     "fiddling": 0.191,
+     "fresh": 0.009,
+     "cutting": 0.307
+    },
+    "busiestHoursUTC": "6,14,15,19,20,22",
+    "shareInThoseHours": 0.39,
+    "weekendShare": 0.45
+   },
+   {
+    "word": "plitt",
+    "fur": "a sprouting and a prickle",
+    "felt": 36,
+    "inHeldOutWeek": 7,
+    "guess": "nothing he can put a paw on",
+    "numbers": {
+     "pace": 1.029,
+     "heft": 31.583,
+     "undoing": 0.124,
+     "fiddling": 0.197,
+     "fresh": 0.022,
+     "cutting": 0.296
+    },
+    "busiestHoursUTC": "3,4,7,14,15,17",
+    "shareInThoseHours": 0.42,
+    "weekendShare": 0.53
+   },
+   {
+    "word": "thull",
+    "fur": "a stuffiness and a smoothness",
+    "felt": 35,
+    "inHeldOutWeek": 9,
+    "guess": "nothing he can put a paw on",
+    "numbers": {
+     "pace": 1.058,
+     "heft": 31.429,
+     "undoing": 0.098,
+     "fiddling": 0.179,
+     "fresh": 0.018,
+     "cutting": 0.253
+    },
+    "busiestHoursUTC": "0,1,2,4,18,19",
+    "shareInThoseHours": 0.46,
+    "weekendShare": 0.17
+   },
+   {
+    "word": "fiddle",
+    "fur": "a lightness and an itch",
+    "felt": 23,
+    "inHeldOutWeek": 3,
+    "guess": "sleep (1.4x usual)",
+    "numbers": {
+     "pace": 1.432,
+     "heft": 10.217,
+     "undoing": 0.073,
+     "fiddling": 0.481,
+     "fresh": 0.007,
+     "cutting": 0.353
+    },
+    "busiestHoursUTC": "0,1,7,8,13,23",
+    "shareInThoseHours": 0.43,
+    "weekendShare": 0
+   },
+   {
+    "word": "glo",
+    "fur": "a weight and a stillness",
+    "felt": 25,
+    "inHeldOutWeek": 10,
+    "guess": "nothing he can put a paw on",
+    "numbers": {
+     "pace": 0.788,
+     "heft": 34.92,
+     "undoing": 0.123,
+     "fiddling": 0.168,
+     "fresh": 0.016,
+     "cutting": 0.282
+    },
+    "busiestHoursUTC": "5,6,8,10,11,13",
+    "shareInThoseHours": 0.64,
+    "weekendShare": 0
+   }
+  ]
+ }
+}
