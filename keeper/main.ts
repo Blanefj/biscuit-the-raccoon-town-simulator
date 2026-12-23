@@ -3,18 +3,22 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { STOP_AFTER, type LifeFile } from '../src/timeline';
-import { Brain } from './brain';
-import { connect, type Send } from './claude';
+import { Brain, claude, type Helper } from './brain';
+import { connect } from './claude';
 import { readIfThere, writeSafely } from './files';
+import { connectGemini, gemini, MODEL } from './gemini';
 import { Ledger, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
 import { firstDay, movedIn, plan } from './plan';
 
 // Run about once an hour by .github/workflows/life.yml. LIFE_DIR is a checkout of the branch that holds his life.
 const env = process.env;
+// With both keys, Claude is used.
 const key = env.ANTHROPIC_API_KEY?.trim();
 // Nothing started from here on, git included, should be able to read it.
 delete env.ANTHROPIC_API_KEY;
+const googleKey = env.GEMINI_API_KEY?.trim();
+delete env.GEMINI_API_KEY;
 const pasted = env.SAVED_BISCUIT?.replace(/\s/g, '') ?? '';
 delete env.SAVED_BISCUIT;
 const dir = resolve(env.LIFE_DIR ?? 'data');
@@ -57,12 +61,15 @@ function wake(): Brain | null {
   if (text !== null && readIfThere(book) === null) writeSafely(book, JSON.stringify({ day: new Date(now).toISOString().slice(0, 10), spent: MOST_PER_DAY, byKind: {}, last: {}, calls: 0 }));
   try {
     const ledger = new Ledger(book, env.DAILY_LIMIT ? Number(env.DAILY_LIMIT) : MOST_PER_DAY);
-    if (!key) { console.log('no API key: he thinks for himself'); return null; }
-    console.log(`AI on, at most $${ledger.cap.toFixed(2)} a day, $${ledger.spent.toFixed(3)} used today`);
-    const call = connect(key);
+    if (!key && !googleKey) { console.log('no API key: he thinks for himself'); return null; }
+    const model = env.GEMINI_MODEL?.trim() || MODEL;
+    console.log(`AI on (${key ? 'Claude' : model}), at most $${ledger.cap.toFixed(2)} a day, $${ledger.spent.toFixed(3)} used today`);
     // This machine is thrown away afterwards, so the money must be on the branch before it is spent.
-    const send: Send = (body) => { publish('Set money aside'); return call(body); };
-    return new Brain(send, ledger, (env.SEARCH_DOMAINS ?? '').split(',').map((d) => d.trim()).filter(Boolean));
+    const first = <B, R>(call: (body: B) => Promise<R>) => (body: B): Promise<R> => { publish('Set money aside'); return call(body); };
+    const helper: Helper = key
+      ? claude(first(connect(key)), ledger, (env.SEARCH_DOMAINS ?? '').split(',').map((d) => d.trim()).filter(Boolean))
+      : gemini(first(connectGemini(googleKey!, model)), ledger);
+    return new Brain(helper, ledger);
   } catch (e) {
     console.log(`the spending ledger can't be used, so the AI stays off: ${e instanceof Error ? e.message : 'unknown'}`);
     return null;

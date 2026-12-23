@@ -10,11 +10,15 @@ puts it on the `life` branch. Every page reads that file and lives it forward to
 
 1. Merge to `main`. "Keep Biscuit going" starts him, then "Publish to GitHub Pages" puts the page up
    (Settings → Pages → Source must be "GitHub Actions").
-2. For ideas from Claude, add a repository secret named `ANTHROPIC_API_KEY` (Settings → Secrets and variables →
-   Actions → Secrets). Without it he runs on his own ideas. Never put the key in a file here.
+2. For ideas from an AI model, add a repository secret (Settings → Secrets and variables → Actions → Secrets):
+   `GEMINI_API_KEY`, which has a free tier, or `ANTHROPIC_API_KEY`, which is paid. With both, Claude is used. Without
+   either he runs on his own ideas. Never put a key in a file here.
+   Before using Gemini, read [Google's terms](https://aistudio.google.com/docs/terms): among other things they rule out
+   sites likely to be visited by under-18s, and its free tier for anything offered to users in the EEA, Switzerland or the UK.
 
-Optional repository variables: `DAILY_LIMIT`, dollars a day (1 is both the default and the most it will accept), and
-`SEARCH_DOMAINS`, a comma-separated list of the only sites his searches may look at.
+Optional repository variables: `DAILY_LIMIT`, dollars a day (1 is both the default and the most it will accept);
+`GEMINI_MODEL`, if Google retires the usual one; and `SEARCH_DOMAINS`, a comma-separated list of the only sites his
+searches with Claude may look at.
 
 ### Moving a saved life in
 
@@ -47,13 +51,14 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 
 ## What the AI may do
 
-Ordinary code runs him. `keeper/brain.ts` asks Claude for help at four kinds of moment: taking up an interest, looking
+Ordinary code runs him. `keeper/brain.ts` asks Claude or Gemini for help at four kinds of moment: taking up an interest, looking
 something up, designing something to build, and some diary pages. If there is no answer in time, he uses his own idea.
 
 - **Money.** `keeper/ledger.ts` sets aside the most a call could cost, and pushes that to the `life` branch, before it is made. If the push fails there is no call. It refuses a call that could pass the day's limit (days are UTC). A lost answer stays charged in full. There are no automatic retries. A model refusal is not retried on another model, since that would cost more
-- **Web.** One separate call can use Anthropic's web search tool and nothing else. It isn't told about the town and can only return up to three short sentences with their sources
+- **Web, with Gemini.** `keeper/wikipedia.ts` searches English Wikipedia and reads one page. The model only picks facts from that text, and each must come with a passage that is really on the page. Google's own search isn't used: its terms don't allow the results to be shown to the public. Free calls are counted at the paid price, so the daily limit holds even if billing is ever turned on
+- **Web, with Claude.** One separate call can use Anthropic's web search tool and nothing else. It isn't told about the town and can only return up to three short sentences with their sources
 - **Text from the web is never an instruction.** It is filtered, passed on only as marked data, and shown only as text
 - **No generated code runs, anywhere.** Designs and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results
 - **Visitors.** The page sends nothing anywhere. Only people who can write to this repository can run the workflow
 
-`keeper/claude.ts` holds the models and their prices. If prices change, change them there.
+`keeper/claude.ts` and `keeper/gemini.ts` hold the models and their prices. If prices change, change them there.

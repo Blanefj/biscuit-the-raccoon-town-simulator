@@ -50,7 +50,9 @@ jobs:
         env:
           LIFE_DIR: ../life
           LIFE_BRANCH: life
-          # Only this step sees the key. Without it he runs on his own ideas.
+          # Only this step sees the keys. Either one will do, and without them he runs on his own ideas.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DAILY_LIMIT: ${{ vars.DAILY_LIMIT }}
           SEARCH_DOMAINS: ${{ vars.SEARCH_DOMAINS }}

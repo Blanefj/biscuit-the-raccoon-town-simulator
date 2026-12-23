@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { Brain, facts } from '../keeper/brain';
+import { Brain, claude, facts } from '../keeper/brain';
 import { ask as call, costOf, READER, THINKER, worstCase, type Reply, type Send } from '../keeper/claude';
 import { Ledger } from '../keeper/ledger';
 import { unpack } from '../keeper/move';
@@ -89,7 +89,7 @@ const wanting = (kind: 'interest' | 'design' | 'research' | 'reflect') => {
   ask(sim.state, { kind, subject: 'comets', question: 'What are comets made of?', theme: 'sky' });
   return sim;
 };
-const think = async (sim: Simulation, send: Send): Promise<boolean | null> => new Brain(send, new Ledger(join(folder(), 'l'), 1, () => NOON), [], () => {}, () => NOON).consider(sim);
+const think = async (sim: Simulation, send: Send): Promise<boolean | null> => { const l = new Ledger(join(folder(), 'l'), 1, () => NOON); return new Brain(claude(send, l), l, () => {}, () => NOON).consider(sim); };
 const cited = (text: string, url = 'https://example.org/comets') => ({ type: 'text', text, citations: [{ type: 'web_search_result_location', url, title: 'Comets', cited_text: '', encrypted_index: '' }] });
 
 describe('his outside help', () => {
@@ -97,7 +97,8 @@ describe('his outside help', () => {
     let now = NOON;
     let calls = 0;
     const send: Send = async () => { calls++; return reply('{"name":"kites","questions":["How do kites fly?"]}'); };
-    const brain = new Brain(send, new Ledger(join(folder(), 'l'), 1, () => now), [], () => {}, () => now);
+    const ledger = new Ledger(join(folder(), 'l'), 1, () => now);
+    const brain = new Brain(claude(send, ledger), ledger, () => {}, () => now);
     const sim = wanting('interest');
     expect(await brain.consider(sim)).toBe(true);
     expect(brain.consider(sim)).toBeNull();
@@ -180,7 +181,8 @@ const ideas = (now: number) => {
     if (asked.includes('paragraphs')) return reply('{"paragraphs":["I had a good day of it.","Goodnight, everyone."]}');
     return reply(JSON.stringify({ name: `The Seat ${'abcdefgh'[i % 8]}`, purpose: 'For sitting.', parts: [{ shape: 'box', x: 0, y: 0, w: 60, h: 20, colour: 'plum', moves: false }] }));
   };
-  return new Brain(send, new Ledger(join(folder(), 'l'), 1, () => now), [], () => {}, () => now);
+  const ledger = new Ledger(join(folder(), 'l'), 1, () => now);
+    return new Brain(claude(send, ledger), ledger, () => {}, () => now);
 };
 /** Somebody arriving at this moment, with only the file to go by. */
 const arrive = (f: LifeFile, now: number): Timeline => { const t = new Timeline(JSON.parse(JSON.stringify(f)) as LifeFile); while (t.n < t.tickAt(now)) t.step(); return t; };
