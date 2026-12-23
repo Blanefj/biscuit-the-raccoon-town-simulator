@@ -11,22 +11,25 @@ import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
 import { NEEDS, type FoodId, type Need, type Needs, type SimState } from './state';
 import { place, type PlaceId, type Pt } from './town';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, type VillagerId } from './villagers';
 
-const me = CONFIG.animal.personality;
+export type Temperament = Record<keyof typeof CONFIG.animal.personality, number>;
+const BISCUIT: Temperament = CONFIG.animal.personality;
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
 
 /** Satisfaction lost per in-game hour while awake. Personality sets the appetite. */
-export const DRAIN: Needs = {
+const drainFor = (me: Temperament): Needs => ({
   hunger: 0.06 + 0.066 * me.foodie,
   energy: 0.046 + 0.02 * me.lazy,
   fun: 0.113,
   social: 0.04 + 0.09 * me.social,
   comfort: 0.119,
   curiosity: 0.033 + 0.087 * me.curious,
-};
+});
+export const DRAIN: Needs = drainFor(BISCUIT);
+export const drainOf = drainFor;
 /** How loudly each need speaks when they compete. */
-const VOICE: Needs = { hunger: 1.9, energy: 1.35, fun: 0.9, social: 0.75 + 0.3 * me.social, comfort: 0.8, curiosity: 0.55 + 0.4 * me.curious };
+const voice = (me: Temperament): Needs => ({ hunger: 1.9, energy: 1.35, fun: 0.9, social: 0.75 + 0.3 * me.social, comfort: 0.8, curiosity: 0.55 + 0.4 * me.curious });
 
 /** Discomfort grows faster the emptier a need gets, so he shrugs off a small want and drops everything for a big one. */
 const ache = (n: number): number => pow(1 - n, 2.2);
@@ -50,7 +53,8 @@ function firstSpot(act: Activity): Pt & { place: PlaceId | null } | null {
 }
 
 /** Score one option. Every factor that matters also leaves a phrase behind, so the card can say why. */
-export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing: number | null = null): Option {
+export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing: number | null = null, me: Temperament = BISCUIT): Option {
+  const VOICE = voice(me);
   const hour = s.hours % 24;
   let need: Need = 'fun';
   let best = 0;
@@ -191,12 +195,12 @@ function suits(s: SimState, act: Activity): boolean {
 }
 
 /** Weigh everything, then choose among the few best, favouring the better ones. */
-export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[] } {
-  const options: Option[] = [];
+export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: ReadonlySet<string> = new Set(), extra: readonly Option[] = []): { pick: Option; tempted: Option[] } {
+  const options: Option[] = [...extra];
   for (const act of ACTIVITIES) {
-    const possible = available(s, act);
+    const possible = !never.has(act.id) && available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
-    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' || act.id === 'code' ? actOf(s, act.id, null) : act, null));
+    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' || act.id === 'code' ? actOf(s, act.id, null) : act, null, null, me));
   }
   for (const p of s.growth.pastimes) {
     const act = actOf(s, 'own', p.id);
@@ -206,9 +210,8 @@ export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[]
   for (const c of useOptions(s)) if (!wet || c.powers.includes('roof')) options.push({ ...weigh(s, actOf(s, 'use', c.id), null, c.id), thing: c.id });
   const worn = within(s.hours % 24, [7, 20]) && !wet ? needsMending(s) : null;
   if (worn) options.push({ ...weigh(s, actOf(s, 'mend', worn.id), null, worn.id), thing: worn.id });
-  if (s.weather.kind !== 'rain') for (const v of VILLAGERS) {
-    const n = s.neighbours.find((x) => x.id === v.id)!;
-    if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), v.id));
+  if (s.weather.kind !== 'rain') for (const n of s.neighbours) {
+    if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), n.id, null, me));
   }
   options.sort((a, b) => b.score - a.score);
   const top = options[0]!;

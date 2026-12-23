@@ -89,6 +89,9 @@ const LINES: Record<string, readonly string[]> = {
   'own:0': ['I did {what} and I was the best at it. I’m also the only one who does it.', '{what} went well today. I think it might catch on.', 'A very good go of {what}. I bowed afterwards.'],
   'own:1': ['{what} went wrong. I checked with the inventor and he doesn’t know why either.', 'I was bad at {what} today, and I MADE IT UP.'],
   'dropped:0': ['I’ve stopped doing {what}. It was a good name, and that was the good part.', 'Goodbye, {what}. Not every idea has legs. That one had one leg.'],
+  // Only his neighbours do these two, and they keep no diary yet.
+  'work:0': ['I did some work. It was a lot like work.'],
+  'visit:0': ['I went to see a thing.'],
   'use:0': ['I spent some time with a thing I built. It still works. I still can’t believe it.', 'I went and used my own invention. No queue.'],
   'tidy:0': ['I tidied the house. I moved a sock. You can really see the difference where the sock was.', 'Big clean today: one sock, relocated.'],
 };

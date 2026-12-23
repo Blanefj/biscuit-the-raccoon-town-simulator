@@ -66,6 +66,9 @@ export interface Body {
 }
 export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[]; /** Trying out something Biscuit made. */ visit?: { thing: number; until: number } | null }
 
+/** What makes one creature itself. Biscuit keeps these at the top of the state, and each neighbour has a set in `folk`. */
+export type Mind = Pick<SimState, 'body' | 'needs' | 'spirits' | 'doing' | 'aside' | 'route' | 'thought' | 'butterfly' | 'nextWhim' | 'lastDone' | 'timesDone' | 'placeLove' | 'foodLove' | 'friends' | 'lastGreeted' | 'memories' | 'today' | 'tally' | 'growth'> & { rng: number };
+
 /** The whole simulation as plain data, so saving is just JSON. */
 export interface SimState {
   version: 1;
@@ -90,6 +93,8 @@ export interface SimState {
   lastGreeted: Partial<Record<VillagerId, number>>;
   memories: Memory[];
   neighbours: Neighbour[];
+  /** The neighbours' own minds. `neighbours` is how they look from outside. */
+  folk?: Partial<Record<VillagerId, Mind>>;
   /** Everything he has become, as opposed to everything he was given. */
   growth: Growth;
   /** Events and hours of weather since the last diary entry. */

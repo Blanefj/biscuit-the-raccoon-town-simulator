@@ -47,6 +47,8 @@ describe('what he is told', () => {
       const sim = new Simulation(undefined, 4);
       for (let i = 0; i < 20 * 60 * 3; i++) sim.step();
       sim.offerWord(1, { ...WORD, topic: null, friend, feeling: 0 });
+      // Otto goes about as he likes, so make sure there is an Otto to visit.
+      Object.assign(sim.state.neighbours.find((n) => n.id === 'otto')!, { home: false, walking: false });
       let n = 0;
       for (let i = 0; i < 2000; i++) if (decide(sim.state, new Rng(i)).pick.who === 'otto') n++;
       return n;

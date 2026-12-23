@@ -23,7 +23,9 @@ export const VILLAGERS: readonly Villager[] = [
     day: [[7, at(760, 1210, 2.6)], [11.5, at(1500, 862)], [14, at(748, 1235, 2.8)], [18, at(1660, 900, 0.2)], [22, at(1570, 772), true]],
     topics: ['the clever fish', 'the old ferry', 'knees', 'the river'] },
 ];
-export const villager = (id: VillagerId): Villager => VILLAGERS.find((v) => v.id === id)!;
+/** Biscuit as his neighbours know him. Not one of VILLAGERS: he has no timetable. */
+const BISCUIT = { id: 'biscuit', name: 'Biscuit', species: 'raccoon', job: 'raccoon', day: [], topics: ['buns', 'the fish', 'his inventions'] } as unknown as Villager;
+export const villager = (id: VillagerId): Villager => VILLAGERS.find((v) => v.id === id) ?? BISCUIT;
 
 export function slotAt(v: Villager, hour: number): Slot {
   let found = v.day[v.day.length - 1]!;

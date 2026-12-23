@@ -100,9 +100,9 @@ export const ACTIVITIES: readonly Activity[] = [
 
   // ---- Pond and river
   { id: 'fish', label: 'fishing off the dock', idea: ['Today is the day I get that fish.', 'The dock. The rod. The destiny.'], hours: [5, 20.5], food: 'fish', weather: ['sun', 'cloud', 'fog'], traits: { foodie: 0.4, lazy: 0.4 }, rest: 8,
-    steps: [{ at: 'dockEnd', pose: 'fish', secs: [45, 80], think: ['Shhh. Fishing.', 'Was that a nibble?', 'I can see him. He can see me.', 'Any minute now.'] }],
+    steps: [{ at: 'dockEnd', pose: 'fish', secs: [45, 80], think: ['Shhh. Fishing.', 'Was that a nibble?', 'I can see that fish. That fish can see me.', 'Any minute now.'] }],
     gain: { fun: 0.38, comfort: 0.12 }, outcomes: [
-      { weight: 1, pose: 'idle', joy: -0.12, think: ['Nothing. He’s laughing at me.', 'Not today, then.'] },
+      { weight: 1, pose: 'idle', joy: -0.12, think: ['Nothing. That fish is laughing at me.', 'Not today, then.'] },
       { weight: 0.9, pose: 'cheer', joy: 0.4, gain: { hunger: 0.35 }, think: ['GOT ONE! Got one got one!'], note: 'He caught a silver fish off the dock and ate it before anyone could see.' },
       { weight: 0.18, pose: 'peer', joy: 0.1, think: ['A boot. Left foot.'], note: 'He fished up an old left boot.' },
       retired('cheer')] },
@@ -182,6 +182,14 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'tidy', label: 'tidying up (a little)', idea: ['I should tidy. I should. I might.'], traits: { tidy: 2.2 }, rainproof: true, rest: 40, hours: [8, 20], rare: 0.5,
     steps: [{ at: 'pantry', pose: 'dig', secs: [10, 15], think: ['This goes… under the bed.'] }, { at: 'bed', pose: 'idle', secs: [5, 8], think: ['There. Basically new.'] }], gain: { comfort: 0.35 },
     outcomes: [{ weight: 1, pose: 'cheer', joy: 0.2, think: ['I moved one sock. Enough.'], note: 'He tidied his house by moving one sock.' }] },
+
+  // ---- Neighbours only: their trade, and calling in on something Biscuit made. Reflexes, so he never picks them.
+  { id: 'work', label: 'working', idea: ['Back to it.', 'These things won’t do themselves.'], reflex: true, rest: 1,
+    steps: [{ at: 'here', pose: 'dig', secs: [70, 130], think: ['There we are.', 'Nearly done.', 'A good job takes as long as it takes.'] }],
+    gain: { fun: 0.22, curiosity: 0.2, comfort: 0.1, energy: -0.04 }, outcomes: [ok('idle', 0.08, 'That’ll do nicely.')] },
+  { id: 'visit', label: 'trying out something Biscuit made', idea: ['I’ll just have a look at that thing.'], reflex: true,
+    steps: [{ at: 'here', pose: 'sit', secs: [40, 90], think: ['Clever, for a raccoon.', 'I see what he was getting at.'] }],
+    gain: { comfort: 0.2, fun: 0.25, curiosity: 0.15 }, outcomes: [ok('idle', 0.15, 'Not bad at all.')] },
 
   // ---- Growing: what he does about these depends on his own interests, pockets and creations
   { id: 'gather', label: 'gathering bits and pieces', idea: ['I could use some sticks. And some not-sticks.', 'My pockets are too empty for my plans.'], hours: [6.5, 19], weather: ['sun', 'cloud', 'fog'], traits: { curious: 0.4 }, rest: 5,
