@@ -24,7 +24,7 @@ import { AskPanel } from './ui/ask';
 import { Book, duration, Return } from './ui/book';
 import { CharacterSheet } from './ui/sheet';
 import { SoundPanel } from './ui/sound';
-import { Bubble, Card, doingNow, Label } from './ui/watch';
+import { Bubble, Card, doingNow, Label, neighbourBubble } from './ui/watch';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const pressed = (el: Element, on: boolean): void => el.setAttribute('aria-pressed', String(on));
@@ -59,6 +59,7 @@ async function start(): Promise<void> {
   $('open-card').addEventListener('click', () => card.toggle());
   const sound = new SoundPanel(() => live.now, () => { card.toggle(false); book.toggle(false); talk.toggle(false); });
   const bubble = new Bubble();
+  const theirs = VILLAGERS.map(() => neighbourBubble());
   const label = new Label();
   const follow = $<HTMLButtonElement>('follow');
   const camera = new Camera(world, app.canvas, () => { follow.disabled = camera.following; }, (p) => {
@@ -181,7 +182,13 @@ async function start(): Promise<void> {
     camera.update(dt, { x, y });
     air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b);
     town.update(app, alive, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y }, s);
-    bubble.update(dt, s, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
+    bubble.update(dt, s.thought, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
+    s.neighbours.forEach((n, i) => {
+      // Nothing from anyone indoors and out of sight, or from someone who has died.
+      const sy = world.y + (n.y - 74) * camera.zoom - 8;
+      const thought = n.home || n.down || sy > innerHeight - 100 ? null : s.folk?.[n.id]?.thought ?? null;
+      theirs[i]!.update(dt, thought, world.x + n.x * camera.zoom, sy);
+    });
     card.update(s);
     talk.update(s);
     label.update(dt, world, camera.zoom);

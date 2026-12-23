@@ -196,28 +196,38 @@ export class Card {
 }
 
 /** Thought bubble pinned above his head. Timed in real seconds so it stays readable at any speed. */
+/** A smaller bubble for one of the neighbours. */
+export function neighbourBubble(): Bubble {
+  const el = document.createElement('div');
+  el.className = 'bubble theirs';
+  $('thought').after(el);
+  return new Bubble(el, 60);
+}
+
 export class Bubble {
-  private el = $('thought');
+  private el: HTMLElement;
   private seen = -1;
   private left = 0;
   private held = 0;
-  update(dt: number, s: SimState, x: number, y: number): void {
+  /** `top` is as high as it may be pushed: Biscuit’s stays clear of the buttons, the others stay over their own heads. */
+  constructor(el: HTMLElement = $('thought'), private top = 150) { this.el = el; }
+  update(dt: number, thought: SimState['thought'] | null, x: number, y: number): void {
     this.left -= dt;
     this.held += dt;
-    if (s.thought.n !== this.seen && (this.held > 1.6 || this.left <= 0)) {
-      this.seen = s.thought.n;
-      this.el.textContent = s.thought.text;
+    if (thought && thought.n !== this.seen && (this.held > 1.6 || this.left <= 0)) {
+      this.seen = thought.n;
+      this.el.textContent = thought.text;
       this.left = 5.5;
       this.held = 0;
     }
-    const show = this.left > 0 && y > 40 && y < innerHeight + 40 && x > -40 && x < innerWidth + 40;
+    const show = thought !== null && this.left > 0 && y > 40 && y < innerHeight + 40 && x > -40 && x < innerWidth + 40;
     this.el.classList.toggle('show', show);
     const half = this.el.offsetWidth / 2 + 8;
     const card = $('card').hidden ? $('ask') : $('card');
     // Stay clear of the card when it sits to the side.
     const right = !card.hidden && innerWidth > 700 ? card.offsetLeft : innerWidth;
     const cx = Math.max(half, Math.min(right - half, x));
-    this.el.style.translate = `calc(${cx}px - 50%) calc(${Math.max(y, 150)}px - 100%)`;
+    this.el.style.translate = `calc(${cx}px - 50%) calc(${Math.max(y, this.top)}px - 100%)`;
     this.el.style.setProperty('--tail', `${x - cx}px`);
   }
 }

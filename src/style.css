@@ -48,11 +48,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
   .cell span { font-size: 13px; }
 }
 
-#thought { position: fixed; left: 0; top: 0; width: max-content; max-width: min(250px, 74vw); padding: 9px 14px 6px; background: #fff8e6; border-radius: 18px; font-size: 16px; line-height: 1.25; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
-#thought.show { opacity: 1; }
-#thought::before, #thought::after { content: ''; position: absolute; background: #fff8e6; border-radius: 50%; left: calc(50% + var(--tail, 0px)); }
-#thought::before { width: 11px; height: 11px; bottom: -9px; translate: -8px; }
-#thought::after { width: 6px; height: 6px; bottom: -17px; translate: -3px; }
+.bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(250px, 74vw); padding: 9px 14px 6px; background: #fff8e6; border-radius: 18px; font-size: 16px; line-height: 1.25; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.bubble.show { opacity: 1; }
+.bubble.theirs { max-width: min(190px, 56vw); padding: 6px 10px 4px; font-size: 13px; border-radius: 14px; }
+.bubble::before, .bubble::after { content: ''; position: absolute; background: #fff8e6; border-radius: 50%; left: calc(50% + var(--tail, 0px)); }
+.bubble::before { width: 11px; height: 11px; bottom: -9px; translate: -8px; }
+.bubble::after { width: 6px; height: 6px; bottom: -17px; translate: -3px; }
 
 #card { position: fixed; right: calc(16px + var(--r)); top: calc(74px + var(--t)); width: 318px; max-height: calc(100dvh - 160px - var(--t) - var(--b)); overflow-y: auto; background: var(--paper); border-radius: 18px; padding: 16px 18px 14px; }
 #card h2 { margin: 0; font-size: 24px; line-height: 1.1; font-weight: 750; }
@@ -173,7 +174,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #away.busy #away-bar { display: block; }
 #away.busy #away-body { display: none; }
 @media (max-width: 700px) { #away { padding: 18px 18px 14px; translate: -50% -50%; } #away ul { margin: 10px 0; } #away-actions button { flex: 1 1 auto; padding-inline: 12px; } #diary { height: min(640px, calc(100dvh - 150px - var(--t) - var(--b))); padding-left: 46px; padding-right: 16px; } #diary::before { left: 34px; } #diary-text { font-size: 21px; } }
-@media (prefers-reduced-motion: reduce) { #thought, .need b { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bubble, .need b { transition: none; } }
 
 button { touch-action: manipulation; }
-button, header, #thought, #bar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, header, .bubble, #bar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
