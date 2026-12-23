@@ -18,7 +18,8 @@ puts it on the `life` branch. Every page reads that file and lives it forward to
    Before using Gemini, read [Google's terms](https://aistudio.google.com/docs/terms): among other things they rule out
    sites likely to be visited by under-18s, and its free tier for anything offered to users in the EEA, Switzerland or the UK.
 
-Optional repository variables: `DAILY_LIMIT`, dollars a day (1 is both the default and the most it will accept);
+Optional repository variables: `DAILY_LIMIT`, dollars a day (at most 1. With a Claude key it is 1 unless you set it lower. With
+Gemini and Groq there is no limit unless you set one);
 `GEMINI_MODEL`, if Google retires the usual one; and `SEARCH_DOMAINS`, a comma-separated list of the only sites his
 searches with Claude may look at.
 
@@ -66,8 +67,8 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 Ordinary code runs him. `keeper/brain.ts` asks Claude, Gemini or Groq for help at six kinds of moment: being told something by the owner, taking up an interest, looking
 something up, designing something to build, inventing something new to do, and some diary pages. If there is no answer in time, he uses his own idea.
 
-- **Money.** `keeper/ledger.ts` sets aside the most a call could cost, and pushes that to the `life` branch, before it is made. If the push fails there is no call. It refuses a call that could pass the day's limit (days are UTC). A lost answer stays charged in full. When Gemini is busy it is asked again a few times, on two models, and the money goes back if every try was turned away, since Google doesn't charge for those. Where a lost answer may have cost something, the same service isn't tried again. A model refusal is not retried on another model, since that would cost more
-- **Web, with Gemini or Groq.** `keeper/wikipedia.ts` searches English Wikipedia and reads one page. The model only picks facts from that text, and each must come with a passage that is really on the page. Google's own search isn't used: its terms don't allow the results to be shown to the public. Free calls are counted at the paid price, so the daily limit holds even if billing is ever turned on
+- **Money.** Gemini and Groq are meant to be used on their free plans, so they have no dollar limit, only the providers' own allowances and the hours `PACE` leaves between ideas. If you ever turn billing on for either, set `DAILY_LIMIT` first. With a Claude key, or with `DAILY_LIMIT` set, `keeper/ledger.ts` sets aside the most a call could cost, and pushes that to the `life` branch, before it is made. If the push fails there is no call. It refuses a call that could pass the day's limit (days are UTC). A lost answer stays charged in full. When Gemini is busy it is asked again a few times, on two models, and the money goes back if every try was turned away, since Google doesn't charge for those. Where a lost answer may have cost something, the same service isn't tried again. A model refusal is not retried on another model, since that would cost more
+- **Web, with Gemini or Groq.** `keeper/wikipedia.ts` searches English Wikipedia and reads one page. The model only picks facts from that text, and each must come with a passage that is really on the page. Google's own search isn't used: its terms don't allow the results to be shown to the public. Free calls are counted at the paid price, so a `DAILY_LIMIT` holds even if billing is turned on
 - **Web, with Claude.** One separate call can use Anthropic's web search tool and nothing else. It isn't told about the town and can only return up to three short sentences with their sources
 - **Text from the web is never an instruction.** It is filtered, passed on only as marked data, and shown only as text
 - **No generated code runs, anywhere.** Designs, invented activities and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results

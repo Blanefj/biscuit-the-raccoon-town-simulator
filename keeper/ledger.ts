@@ -1,7 +1,12 @@
 import { readIfThere, writeSafely } from './files';
 
-/** The most that may ever be spent in one UTC day. Settings can lower it, and nothing can raise it. */
+/** The most that may ever be spent in one UTC day on a service that charges. Settings can lower it, and nothing can raise it. */
 export const MOST_PER_DAY = 1;
+
+/** For services used on a free plan, where the provider's own allowance is the limit. */
+export const NO_LIMIT = Infinity;
+/** What today's limit is. Anything set by hand counts, and a service that charges always has one. */
+export const limitFor = (paid: boolean, setting: string | undefined): number => (setting?.trim() ? Math.min(MOST_PER_DAY, Number(setting)) : paid ? MOST_PER_DAY : NO_LIMIT);
 
 export type Kind = 'interest' | 'research' | 'design' | 'reflect' | 'pastime' | 'heard';
 interface Book { day: string; spent: number; byKind: Partial<Record<Kind, number>>; last: Partial<Record<Kind, number>>; calls: number }
@@ -15,7 +20,7 @@ export class Ledger {
   private book: Book;
   readonly cap: number;
   constructor(private path: string, cap: number = MOST_PER_DAY, private now: () => number = Date.now) {
-    this.cap = Math.min(MOST_PER_DAY, Number.isFinite(cap) && cap >= 0 ? cap : 0);
+    this.cap = cap === NO_LIMIT ? cap : Math.min(MOST_PER_DAY, Number.isFinite(cap) && cap >= 0 ? cap : 0);
     const raw = readIfThere(path);
     if (raw === null) this.book = this.blank();
     else {
@@ -32,8 +37,10 @@ export class Ledger {
     // Only ever forward: a clock set back must not hand out a second allowance.
     if (this.today() > this.book.day) this.book = { ...this.blank(), last: this.book.last };
   }
+  /** For the log. */
+  get sofar(): string { return this.cap === NO_LIMIT ? `${this.calls} calls today, no limit` : `$${this.spent.toFixed(3)} of $${this.cap.toFixed(2)} today`; }
   get spent(): number { this.turn(); return this.book.spent; }
-  get calls(): number { return this.book.calls; }
+  get calls(): number { this.turn(); return this.book.calls; }
   since(kind: Kind): number { return this.now() - (this.book.last[kind] ?? 0); }
 
   /** Set aside the worst case, or return null when it would not fit in the day or in this kind's share of it. */

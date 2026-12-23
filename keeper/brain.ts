@@ -84,7 +84,7 @@ export class Brain {
     if (this.ledger.since(w.kind) < PACE[w.kind].every) return null;
     this.busy = true;
     return this.help(sim, { ...w }).then((used) => {
-      this.log(`thought: ${w.kind}, ${used ? 'used' : 'not used'}, $${this.ledger.spent.toFixed(3)} of $${this.ledger.cap.toFixed(2)} today`);
+      this.log(`thought: ${w.kind}, ${used ? 'used' : 'not used'}, ${this.ledger.sofar}`);
       return used;
     }, (e: unknown) => {
       // The message only: a whole error object can carry request headers.
@@ -106,7 +106,7 @@ thought: what goes through his head, under 90 characters, in his own voice, answ
         thought: { type: 'string' }, feeling: { type: 'integer' }, topic: { type: 'string' }, theme: { type: 'string', enum: THEMES }, questions: strings,
         friend: { type: 'string', enum: ['nobody', ...VILLAGERS.map((v) => v.id)] }, place: { type: 'string', enum: ['nowhere', ...PLACES.map((p) => p.id)] }, food: { type: 'string', enum: ['nothing', ...FOODS] },
       }))) as Record<string, unknown> | null;
-      this.log(`heard: ${r ? 'understood with help' : 'no help'}, $${this.ledger.spent.toFixed(3)} of $${this.ledger.cap.toFixed(2)} today`);
+      this.log(`heard: ${r ? 'understood with help' : 'no help'}, ${this.ledger.sofar}`);
       return r && { thought: r.thought, feeling: typeof r.feeling === 'number' ? r.feeling / 2 : 0, topic: { name: r.topic, theme: r.theme, questions: r.questions }, friend: r.friend, place: r.place, food: r.food };
     } catch { this.log('heard: no help came, so he makes of it what he can'); return null; }
   }

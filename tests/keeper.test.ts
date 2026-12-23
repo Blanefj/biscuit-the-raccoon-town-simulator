@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { Brain, claude, facts } from '../keeper/brain';
 import { ask as call, costOf, READER, THINKER, worstCase, type Reply, type Send } from '../keeper/claude';
-import { Ledger } from '../keeper/ledger';
+import { Ledger, limitFor, NO_LIMIT } from '../keeper/ledger';
 import { unpack } from '../keeper/move';
 import { AHEAD, firstDay, LEAD, movedIn, plan } from '../keeper/plan';
 import { ask } from '../src/sim/growth';
@@ -30,6 +30,19 @@ describe('the daily limit', () => {
     expect(new Ledger(join(folder(), 'l'), 0.4).cap).toBe(0.4);
     expect(new Ledger(join(folder(), 'l'), NaN).cap).toBe(0);
     expect(new Ledger(join(folder(), 'l'), -3).cap).toBe(0);
+  });
+  it('is only lifted for free plans, and never for a key that costs money', () => {
+    expect(limitFor(true, undefined)).toBe(1);
+    expect(limitFor(true, '50')).toBe(1);
+    expect(limitFor(false, '0.2')).toBe(0.2);
+    expect(new Ledger(join(folder(), 'l'), limitFor(false, 'oops')).cap).toBe(0);
+    const file = join(folder(), 'l');
+    const free = new Ledger(file, limitFor(false, ''), () => NOON);
+    expect(free.cap).toBe(NO_LIMIT);
+    for (let i = 0; i < 20; i++) expect(free.reserve('design', 0.5, 0.26)).not.toBeNull();
+    expect(new Ledger(file, NO_LIMIT, () => NOON).calls).toBe(20);
+    // Should a paid key come back the same day, what was counted still counts.
+    expect(new Ledger(file, limitFor(true, ''), () => NOON).reserve('design', 0.01)).toBeNull();
   });
   it('stops calling before the worst case could cross it, however many calls are tried', async () => {
     const ledger = new Ledger(join(folder(), 'l'), 1, () => NOON);
