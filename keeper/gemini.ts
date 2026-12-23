@@ -5,6 +5,16 @@ import type { Ledger } from './ledger';
 import { lookUp, type Page } from './wikipedia';
 
 export const MODEL = 'gemini-3.8-flash';
+const NAMED = /^gemini-[a-z0-9.-]+$/;
+/** The model asked for in the settings. A mistyped one mustn't cost him all his help, so the usual one steps in. */
+export function modelFrom(setting: string | undefined, log: (line: string) => void): string {
+  const name = setting?.trim();
+  if (!name) return MODEL;
+  if (NAMED.test(name)) return name;
+  // Not repeated here, in case what was pasted was a key.
+  log(`GEMINI_MODEL doesn’t look like the name of a Gemini model, such as ${MODEL}, so it was ignored`);
+  return MODEL;
+}
 /** For when that one is busy. It must not cost more than PRICE. */
 export const BACKUP = 'gemini-3.6-flash';
 /**
@@ -42,7 +52,7 @@ const PATIENCE = 90_000;
  * is no reply at all, that isn't certain, so there is no second try.
  */
 export const connectGemini = (key: string, model = MODEL, log: (line: string) => void = () => {}): GeminiSend => {
-  if (!/^gemini-[a-z0-9.-]+$/.test(model)) throw new Error('GEMINI_MODEL doesn’t look like the name of a Gemini model');
+  if (!NAMED.test(model)) throw new Error('GEMINI_MODEL doesn’t look like the name of a Gemini model');
   const models = [model, model === BACKUP ? MODEL : BACKUP];
   return async (body) => {
     const end = Date.now() + PATIENCE;

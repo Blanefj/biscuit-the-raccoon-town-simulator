@@ -6,7 +6,7 @@ import { STOP_AFTER, type LifeFile } from '../src/timeline';
 import { Brain, claude, type Helper } from './brain';
 import { connect } from './claude';
 import { readIfThere, writeSafely } from './files';
-import { askGemini, connectGemini, inTurn, MODEL, reader, type Ask } from './gemini';
+import { askGemini, connectGemini, inTurn, MODEL, modelFrom, reader, type Ask } from './gemini';
 import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
 import { plain } from '../src/sim/crafts';
@@ -70,7 +70,7 @@ function wake(): Brain | null {
   try {
     const ledger = new Ledger(book, limitFor(!!key, env.DAILY_LIMIT));
     if (!key && !googleKey && !groqKey) { console.log('no API key: he thinks for himself'); return null; }
-    const model = env.GEMINI_MODEL?.trim() || MODEL;
+    const model = googleKey ? modelFrom(env.GEMINI_MODEL, console.log) : MODEL;
     console.log(`AI on (${key ? 'Claude' : [googleKey && model, groqKey && GROQ_MODEL].filter(Boolean).join(', then ')}), ${ledger.sofar}`);
     // This machine is thrown away afterwards, so the money must be on the branch before it is spent.
     const first = <B, R>(call: (body: B) => Promise<R>) => (body: B): Promise<R> => { publish('Set money aside'); return call(body); };
