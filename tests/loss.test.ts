@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { answer, newChat } from '../src/talk';
 import { pull, stageOf, MOURNERS } from '../src/sim/loss';
 import { Simulation } from '../src/sim/simulation';
+import { firstDay, plan } from '../keeper/plan';
+import { Timeline } from '../src/timeline';
 
 const DAY = 20 * 60 * 24;
 
@@ -20,11 +22,21 @@ describe('losing a neighbour', () => {
     const fergus = s.neighbours.find((n) => n.id === 'fergus')!;
     const at = { x: fergus.x, y: fergus.y };
     let lay = true;
+    let nearest = 0;
+    let visited = 0;
     for (let i = 0; i < DAY * 14; i++) {
       sim.step();
+      if (s.doing?.id === 'lookin' && s.doing.stage === 'perform') {
+        const at = s.lost!.grave ?? s.lost!;
+        nearest = Math.max(nearest, Math.hypot(s.body.x - at.x, s.body.y - at.y));
+        visited++;
+      }
       if (!s.lost!.grave) lay &&= fergus.x === at.x && fergus.y === at.y && fergus.down === 'lying' && !fergus.walking;
     }
     expect(lay).toBe(true);
+    // Going to see him means getting there.
+    expect(visited).toBeGreaterThan(0);
+    expect(nearest).toBeLessThan(80);
     for (const who of MOURNERS) expect(stageOf(s.lost, who), who).toBe(4);
     expect(s.lost!.grave!.by.length).toBeGreaterThan(1);
     expect(fergus.down).toBe('buried');
@@ -35,5 +47,22 @@ describe('losing a neighbour', () => {
     for (let i = 0; i < 2000; i++) { sim.step(); again.step(); }
     expect(again.state.lost).toEqual(sim.state.lost);
     expect(again.state.body).toEqual(sim.state.body);
+  });
+});
+
+describe('the keeper', () => {
+  it('lets Fergus die once, ahead of time, where every page will see it happen the same way', async () => {
+    const now = 1_800_000_000_000;
+    const file = firstDay(now);
+    const first = await plan(structuredClone(file), { rules: 'x', now, help: () => null });
+    const deaths = first.gifts.filter((g) => g.kind === 'death');
+    expect(deaths).toHaveLength(1);
+    expect(first.state.lost ?? null).toBeNull();
+    const page = new Timeline(structuredClone(first));
+    while (page.n <= deaths[0]!.n + 100) page.step();
+    expect(page.sim.state.lost?.who).toBe('fergus');
+    const later = await plan(structuredClone(first), { rules: 'x', now: now + 3600_000, help: () => null });
+    expect(later.gifts.filter((g) => g.kind === 'death')).toHaveLength(0);
+    expect(later.state.lost?.who).toBe('fergus');
   });
 });

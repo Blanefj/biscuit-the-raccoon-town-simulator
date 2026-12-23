@@ -9,7 +9,7 @@ import { checkWord, hear, onHisMind } from './heard';
 import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled } from './aims';
 import { buggy, checkProgram } from './code';
-import { sense } from './loss';
+import { sense, stageOf } from './loss';
 import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
@@ -174,7 +174,7 @@ export class Simulation {
     const s = this.state;
     if (d.stage !== 'walk' || s.aside || s.butterfly || s.body.inside || s.weather.kind === 'rain') return;
     for (const n of s.neighbours) {
-      if (n.home || n.id === d.who || away(n, s.body) > 95 || s.hours - (s.lastGreeted[n.id] ?? -99) < 4) continue;
+      if (n.home || (n.down && stageOf(s.lost, 'biscuit') >= 3) || n.id === d.who || away(n, s.body) > 95 || s.hours - (s.lastGreeted[n.id] ?? -99) < 4) continue;
       s.lastGreeted[n.id] = s.hours;
       if (s.body.mood === 'grumpy') return;
       const name = villager(n.id).name;
@@ -296,16 +296,16 @@ export class Simulation {
       if (!at) return this.choose();
       to = step.at === 'site' ? { x: at.x - 30, y: at.y + 14 } : beside(at, step.pose);
       if (!walkable(to)) to = { x: at.x, y: at.y + 14 };
+    } else if (d.id === 'lookin') {
+      const at = s.lost?.grave ?? s.lost;
+      if (!at) return this.choose();
+      to = { x: at.x - 42, y: at.y + 10 };
     } else if (step.at === 'here') {
       if (d.id !== 'shelter') return this.arrive(d, 0.2);
       d.spot = this.nearestDry();
       to = SPOTS[d.spot];
       const own = roofs(s).sort((p, q) => away(p, b) - away(q, b))[0];
       if (own && away(own, b) < away(to, b)) { d.spot = null; d.thing = own.id; to = beside(own, 'sit'); }
-    } else if (d.id === 'lookin') {
-      const at = s.lost?.grave ?? s.lost;
-      if (!at) return this.choose();
-      to = { x: at.x - 42, y: at.y + 10 };
     } else {
       d.spot = step.at === 'woods' ? WOODS[Math.floor(this.rng.next() * WOODS.length)]! : step.at;
       to = SPOTS[d.spot];
@@ -462,7 +462,7 @@ export class Simulation {
     let extra: LifeEvent['extra'] = null;
     let text = o.note;
     let value = o.joy;
-    if (d.who) {
+    if (d.who && d.who !== s.lost?.who) {
       const v = villager(d.who);
       const before = s.friends[d.who];
       s.friends[d.who] = clamp(before + 0.055 * (1 - before));

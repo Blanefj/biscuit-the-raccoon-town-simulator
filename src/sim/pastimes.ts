@@ -127,7 +127,7 @@ export function asActivity(base: Activity, n: Notion): Activity {
 /** Is everything it needs still there? */
 export const possible = (s: SimState, p: Pastime): boolean =>
   (p.using === null || s.growth.creations.some((c) => c.id === p.using && c.wear < 0.9))
-  && (!p.friend || s.neighbours.some((n) => n.id === p.friend && !n.home && !n.walking));
+  && (!p.friend || s.neighbours.some((n) => n.id === p.friend && !n.home && !n.walking && !n.down));
 
 // ---- His own ideas, without any help -------------------------------------------------------------
 const one = <T,>(r: Rng, list: readonly T[]): T => list[Math.floor(r.next() * list.length)]!;

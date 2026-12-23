@@ -1,3 +1,4 @@
+import { stageOf } from './loss';
 import type { Activity, Outcome } from './activities';
 import { plain } from './crafts';
 import { hypot, pow } from './exact';
@@ -127,7 +128,7 @@ export function settle(s: SimState, r: Rng, mark: Mark): void {
       continue;
     }
     const at = lies(l);
-    const near = s.neighbours.filter((n) => !n.home && hypot(n.x - at.x, n.y - at.y) < (l.for === n.id ? 420 : 210));
+    const near = s.neighbours.filter((n) => !n.home && !n.down && hypot(n.x - at.x, n.y - at.y) < (l.for === n.id ? 420 : 210));
     const meant = near.find((n) => n.id === l.for && !n.down);
     if (meant) {
       lose(l, meant.id);
@@ -213,7 +214,7 @@ export function lookAbout(s: SimState, mark: Mark): string | null {
   // He can tell when a neighbour isn't themselves.
   for (const n of s.neighbours) {
     const m = s.folk?.[n.id];
-    if (!m || n.home || s.friends[n.id] < 0.2 || s.hours - (g.cheered[n.id] ?? -999) < 24 * 9 || !near(n, 150)) continue;
+    if (!m || n.home || n.down || s.friends[n.id] < 0.2 || s.hours - (g.cheered[n.id] ?? -999) < 24 * 9 || !near(n, 150)) continue;
     if (m.spirits > -0.2 && m.needs.fun > 0.08 && m.needs.social > 0.08) continue;
     g.cheered[n.id] = s.hours;
     urge(s, { kind: 'cheer', who: n.id });
@@ -232,7 +233,7 @@ function grew(s: SimState, l: Lying, mark: Mark): string {
 export function noted(s: SimState, r: Rng, d: Doing, mark: Mark): void {
   const g = s.growth.doings;
   if (d.id === 'carrot') pinched(s, r);
-  if (d.id === 'chat' && d.who && (g.cross[d.who] ?? 0) > 0.3 && !g.urges.some((u) => u.kind === 'amends')) {
+  if (d.id === 'chat' && d.who && d.who !== s.lost?.who && (g.cross[d.who] ?? 0) > 0.3 && !g.urges.some((u) => u.kind === 'amends')) {
     urge(s, { kind: 'amends', who: d.who });
     s.friends[d.who] = clamp(s.friends[d.who] - 0.06);
     mark('aimed', `${name(d.who)} asked me about the missing carrots. I said “what carrots?” with a carrot face. I feel bad about it.`, `${name(d.who)} is cross with him about the carrots.`, -0.35);
@@ -334,7 +335,9 @@ export function hatch(s: SimState, r: Rng, mark: Mark): void {
   if (!pick) {
     const family = (k: string): string => k.split(':')[0]!;
     const recent = g.past.slice(-5).map((p) => family(p.key));
-    const all = ideas(s, r).map((i) => ({ i, v: i.want * pow(0.35, i.urge ? 0 : g.past.filter((p) => p.key === i.key).length) * (i.urge ? 1 : pow(0.45, recent.filter((f) => f === family(i.key)).length)) * (0.5 + r.next()) }));
+    // No more plans for someone he knows is gone.
+    const gone = stageOf(s.lost, 'biscuit') >= 3 ? s.lost!.who : null;
+    const all = ideas(s, r).filter((i) => !gone || !i.steps.some((t) => t.who === gone)).map((i) => ({ i, v: i.want * pow(0.35, i.urge ? 0 : g.past.filter((p) => p.key === i.key).length) * (i.urge ? 1 : pow(0.45, recent.filter((f) => f === family(i.key)).length)) * (0.5 + r.next()) }));
     pick = all.sort((a, b) => b.v - a.v)[0]?.i ?? null;
   }
   if (!pick) return;

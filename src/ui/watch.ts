@@ -1,3 +1,4 @@
+import { stageOf } from '../sim/loss';
 import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
@@ -148,7 +149,7 @@ export class Card {
     $('card-why').textContent = s.doing?.reason ?? '';
     const tempted = s.doing?.tempted ?? [];
     $('card-tempted').textContent = tempted.length ? `He also considered ${tempted.join(' and ')}.` : '';
-    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, bond(s.friends[v.id]))));
+    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : bond(s.friends[v.id]))));
 
     const top = <K extends string>(love: Partial<Record<K, number>>): K | null => {
       const best = (Object.entries(love) as [K, number][]).sort((a, b) => b[1] - a[1])[0];

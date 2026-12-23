@@ -22,6 +22,9 @@ export interface Plan {
   words?: readonly { id: number; said: string }[];
   hear?: (sim: Simulation, said: string) => Promise<unknown>;
 }
+/** The owner asked for this: Fergus dies, once, while he is out and about. Nobody in the town is told. */
+const FAREWELL = 'fergus';
+
 /** The last letter he has heard or is about to hear. */
 export const lastLetter = (file: LifeFile): number => file.gifts.reduce((m, g) => (g.kind === 'heard' ? Math.max(m, g.args[0]) : m), file.state.growth?.letter ?? 0);
 
@@ -75,6 +78,10 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       const made = clock() > deadline ? null : ((await hear?.(sim, said)) ?? null);
       const offer = wrap('heard', sim.offerWord);
       if (!made || !offer(id, { ...made, said })) offer(id, own);
+    }
+    if (life.n > settled && !sim.state.lost && life.n % 200 === 0) {
+      const hour = sim.state.hours % 24;
+      if (hour >= 8 && hour < 18 && sim.state.neighbours.some((x) => x.id === FAREWELL && !x.home)) wrap('death', sim.offerDeath)(FAREWELL);
     }
     if (life.n <= settled || !sim.state.growth.want || clock() > deadline) continue;
     const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage, c: sim.offerProgram, a: sim.offerScheme };

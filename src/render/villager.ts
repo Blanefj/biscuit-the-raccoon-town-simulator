@@ -49,7 +49,7 @@ export class VillagerView {
     const fy = ny / len;
     const t = n.down ? 0 : time + n.id.length * 1.7;
     const c = n.walking ? n.travelled * 0.17 : 0;
-    const talking = n.talking > 0;
+    const talking = !n.down && n.talking > 0;
     const bob = n.walking ? abs(sin(c)) * 3 : sin(t * 2) * 0.6;
 
     const { pen: p, look: l } = this;
