@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Brain, type Helper } from '../keeper/brain';
 import { inbox } from '../keeper/inbox';
 import type { Ledger } from '../keeper/ledger';
-import { AHEAD, firstDay, lastLetter, LEAD, plan } from '../keeper/plan';
+import { AHEAD, firstDay, lastLetter, plan, WORD_LEAD } from '../keeper/plan';
 import { hasLine } from '../src/sim/diary';
 import { checkWord, makeOfIt, onHisMind } from '../src/sim/heard';
 import { decide } from '../src/sim/mind';
@@ -95,7 +95,7 @@ describe('getting it to him', () => {
     const heard = file.gifts.filter((g) => g.kind === 'heard');
     expect(heard.map((g) => g.args[0])).toEqual([3, 5]);
     expect((heard[0]!.args[1] as { said: string }).said).toBe('Hello Biscuit');
-    for (const g of heard) { expect(g.n).toBeGreaterThanOrEqual(file.n + LEAD); expect(g.n).toBeLessThan(file.n + AHEAD); }
+    for (const g of heard) { expect(g.n).toBeGreaterThanOrEqual(file.n + WORD_LEAD); expect(g.n).toBeLessThan(file.n + AHEAD); }
     expect(lastLetter(file)).toBe(5);
     // Read again before he has heard them, nothing doubles up and a later letter comes later.
     const next = again(await plan(file, { rules: 'r', now: now + 60_000, help: () => null, words: [...words, { id: 6, said: 'Goodnight' }] }));

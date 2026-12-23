@@ -3,7 +3,11 @@ import { TICK_MS, Timeline, type LifeFile } from './timeline';
 /** owner/name on GitHub. Empty while developing, when the file comes from data/ on this computer. */
 export const REPO = import.meta.env.VITE_REPO ?? '';
 const LIFE = REPO ? `https://raw.githubusercontent.com/${REPO}/life/life.json` : './life.json';
-const LOOK_EVERY = 4 * 60_000;
+const LOOK_EVERY = 2 * 60_000;
+/** While something the owner said is on its way. GitHub allows sixty of these questions an hour. */
+const HURRY_EVERY = 75_000;
+const HURRY_FOR = 15 * 60_000;
+const WAITING = 'mossbell.waiting';
 /** Longest to spend catching up in one frame. */
 const BUDGET = 12;
 
@@ -25,10 +29,22 @@ export class Live {
   start(): void {
     void this.checkClock();
     void this.look();
-    const again = (): void => { if (!document.hidden && performance.now() - this.looked > (this.life ? LOOK_EVERY : 15_000)) void this.look(); };
+    const again = (): void => { if (!document.hidden && performance.now() - this.looked > (this.hurrying ? HURRY_EVERY : this.life ? LOOK_EVERY : 15_000)) void this.look(); };
     setInterval(again, 5000);
     document.addEventListener('visibilitychange', again);
     addEventListener('online', again);
+  }
+  /** The owner has just sent him something, so watch for it closely. */
+  hurry(): void { try { localStorage.setItem(WAITING, String(Date.now() + HURRY_FOR)); } catch { /* at the usual pace, then */ } }
+  private get hurrying(): boolean { try { return Number(localStorage.getItem(WAITING)) > Date.now(); } catch { return false; } }
+  /** The usual address can hand out a copy some minutes old. Asking which is newest first gets round that. */
+  private async newest(): Promise<string> {
+    if (!REPO || !this.hurrying) return LIFE;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/git/ref/heads/life`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+      const sha = ((await r.json()) as { object?: { sha?: unknown } }).object?.sha;
+      return typeof sha === 'string' && /^[0-9a-f]{40}$/.test(sha) ? `https://raw.githubusercontent.com/${REPO}/${sha}/life.json` : LIFE;
+    } catch { return LIFE; }
   }
   get now(): number { return Date.now() - this.wrong; }
   get sim(): Timeline['sim'] | null { return this.life?.sim ?? null; }
@@ -76,7 +92,7 @@ export class Live {
     this.looking = true;
     this.looked = performance.now();
     try {
-      const r = await fetch(LIFE, { cache: 'no-cache', signal: AbortSignal.timeout(20_000) });
+      const r = await fetch(await this.newest(), { cache: 'no-cache', signal: AbortSignal.timeout(20_000) });
       this.missing = r.status === 404;
       if (!r.ok) return;
       const f = (await r.json()) as LifeFile;

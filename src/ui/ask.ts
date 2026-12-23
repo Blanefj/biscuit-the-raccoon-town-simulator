@@ -5,6 +5,9 @@ import { answer, newChat, suggestions } from '../talk';
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const MOST = 40;
 const OWNER = 'mossbell.owner';
+const SENT = 'mossbell.sent';
+/** Enough of it to know it again, however it was tidied on the way. */
+const gist = (words: string): string => words.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
 const remembered = (): boolean => { try { return localStorage.getItem(OWNER) === 'yes'; } catch { return false; } };
 
 /**
@@ -15,7 +18,7 @@ export class AskPanel {
   private chat = newChat();
   private asked = new Set<string>();
   private key = '';
-  constructor(private state: () => SimState | null, private onToggle: (open: boolean) => void, private coming: () => { said: string; minutes: number } | null) {
+  constructor(private state: () => SimState | null, private onToggle: (open: boolean) => void, private coming: () => { said: string; minutes: number } | null, private sent: () => void = () => {}) {
     $('ask-tell').hidden = !remembered();
     $('ask-tell').addEventListener('click', () => this.tell());
     $('open-ask').addEventListener('click', () => this.toggle());
@@ -68,7 +71,9 @@ export class AskPanel {
     window.open(`https://github.com/${REPO}/issues/new?${new URLSearchParams({ title: 'To Biscuit', body: q }).toString()}`, '_blank', 'noopener');
     box.value = '';
     this.say(q, 'you');
-    this.say('Press Create on GitHub to send it. Anyone can read it there. He’ll hear it about 20 minutes later.', 'note');
+    this.say('Press Create on GitHub to send it. Anyone can read it there. He’ll hear it in about five minutes, and his answer will turn up here.', 'note');
+    try { localStorage.setItem(SENT, q); } catch { /* his answer is still in his thought bubble */ }
+    this.sent();
   }
   private ask(q: string): void {
     const s = this.state();
@@ -77,6 +82,18 @@ export class AskPanel {
     this.say(q, 'you');
     this.say(answer(q, s, this.chat), 'him');
     this.key = '';
+  }
+  /** What he made of the last thing this device told him, once he has heard it. */
+  private reply(s: SimState): void {
+    const told = s.growth.told;
+    if (!told) return;
+    try {
+      const sent = localStorage.getItem(SENT);
+      if (!sent || gist(sent) !== gist(told.said)) return;
+      localStorage.removeItem(SENT);
+    } catch { return; }
+    this.say(`He heard: “${told.said}”`, 'note');
+    this.say(told.thought, 'him');
   }
   private say(text: string, who: 'you' | 'him' | 'note'): void {
     const log = $('ask-log');
@@ -89,6 +106,7 @@ export class AskPanel {
   }
   update(s: SimState): void {
     if (!this.open) return;
+    this.reply(s);
     const c = this.coming();
     const line = c ? `On its way to him: “${c.said}” About ${c.minutes} min.` : '';
     if ($('ask-coming').textContent !== line) { $('ask-coming').textContent = line; $('ask-coming').hidden = !line; }

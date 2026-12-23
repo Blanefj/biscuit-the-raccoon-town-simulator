@@ -7,6 +7,8 @@ import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeli
 
 /** Pages may already have worked out this much, so nothing before it may change. Covers the time to publish and to be noticed. */
 export const LEAD = HOUR / 3;
+/** The owner's words go sooner. A page that hasn't looked by then jumps a little to catch up. */
+export const WORD_LEAD = HOUR / 20;
 /** How far ahead to look for moments when he could use an idea. Longer than the gap between runs, since GitHub is often late. */
 export const AHEAD = 3 * HOUR;
 /** No new questions this long after starting, so that the answers are out before anyone gets there. */
@@ -65,7 +67,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     return ok;
   };
   // Heard as soon as every page can be sure to know, in order, and with a moment between them.
-  const first = Math.max(n + LEAD, ...file.gifts.filter((g) => g.kind === 'heard').map((g) => g.n + HOUR / 30));
+  const first = Math.max(n + WORD_LEAD, ...file.gifts.filter((g) => g.kind === 'heard').map((g) => g.n + HOUR / 30));
   const heard = lastLetter(file);
   const post = words.filter((w) => w.id > heard).map((w, i) => ({ ...w, at: Math.ceil(first + (i * HOUR) / 30) }));
   const end = n + AHEAD;

@@ -34,8 +34,8 @@ The `life` branch is as public as this repository.
 ### Telling him something
 
 In the page's Ask panel, type "I'm your owner" once on each device. That shows a Tell button. It opens a GitHub issue
-called "To Biscuit" with your words in it, and pressing Create there sends it. About 20 minutes later he hears it, at
-the same moment on every page. It becomes a thought and a memory, can start an interest, and leans on what he feels like
+called "To Biscuit" with your words in it, and pressing Create there sends it. About five minutes later he hears it, at
+the same moment on every page, and his answer shows in the panel. It becomes a thought and a memory, can start an interest, and leans on what he feels like
 doing for a day and a half of his time. He still decides for himself. The page shows it on its way, and the issue closes
 itself. The words are public. Anyone can find the Tell button, but letters from any other account are ignored.
 
@@ -65,7 +65,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `diary.ts` writes a page each night from things that really happened
 - `src/sound/` is the music and the town's sounds, made in the browser with no recordings. `score.ts` writes the tune from the time, so everyone hears the same one, and `cues.ts` listens to the simulation without touching it
 - `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it
-- `keeper/plan.ts` is the hourly run. It lives him three hours ahead, and when he wants an idea, asks for it and writes the answer down with the exact tick it reaches him. It never changes the next 20 minutes, which somebody may already be watching
+- `keeper/plan.ts` is the hourly run. It lives him three hours ahead, and when he wants an idea, asks for it and writes the answer down with the exact tick it reaches him. Its own ideas never change the next 20 minutes, which somebody may already be watching. Your words take a fast lane: published first and by themselves, three minutes ahead
 
 ## What the AI may do
 

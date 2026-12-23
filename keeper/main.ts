@@ -93,14 +93,23 @@ try { letters = (await post?.letters()) ?? []; } catch (e) { console.log(`the po
 // A few at a time. The rest stay where they are until the next run.
 letters = letters.slice(0, 5);
 const words = letters.flatMap(({ id, said }) => { const clean = plain(said, 200); return clean ? [{ id, said: clean }] : []; });
-const next = await plan(file, { rules: __RULES__, now, help: (sim) => brain?.consider(sim) ?? null, words, hear: async (sim, said) => brain?.hear(sim, said) ?? null });
+// The fast lane: what the owner said is published by itself, before anything slow.
+if (letters.length) {
+  /** Better his own reading of it now than a cleverer one much later. */
+  const soon = <T>(answer: Promise<T>): Promise<T | null> => Promise.race([answer, new Promise<null>((give) => AbortSignal.timeout(60_000).addEventListener('abort', () => give(null)))]);
+  file = await plan(file, { rules: __RULES__, now: Date.now(), help: () => null, words, hear: async (sim, said) => (brain ? soon(brain.hear(sim, said)) : null) });
+  writeSafely(path, JSON.stringify(file));
+  publish('A word for him');
+  // Only once it is safely out. A letter that can't be closed is closed next time, and he won't hear it twice.
+  for (const { id } of letters) {
+    const ok = words.some((w) => w.id === id) && lastLetter(file) >= id;
+    try { await post!.done(id, ok ? null : 'Biscuit couldn’t make this one out. Try again in plain words, without links.'); } catch { console.log('a letter couldn’t be closed'); }
+  }
+  console.log(`${words.length} of ${letters.length} letters on their way to him`);
+}
+// Timed afresh, so that pages can tell this file is newer than the last one.
+const next = await plan(file, { rules: __RULES__, now: Date.now(), help: (sim) => brain?.consider(sim) ?? null });
 writeSafely(path, JSON.stringify(next));
 const day = Math.floor(next.state.hours / 24) + 1;
 publish(`Day ${day}`);
-// Only once his answer is safely out. A letter that can't be closed is closed next time, and he won't hear it twice.
-for (const { id } of letters) {
-  const ok = words.some((w) => w.id === id) && lastLetter(next) >= id;
-  try { await post!.done(id, ok ? null : 'Biscuit couldn’t make this one out. Try again in plain words, without links.'); } catch { console.log('a letter couldn’t be closed'); }
-}
-if (letters.length) console.log(`${words.length} of ${letters.length} letters on their way to him`);
 console.log(`day ${day}, ${next.gifts.length} ideas on the way, good for ${STOP_AFTER / 72000} hours`);

@@ -54,7 +54,7 @@ async function start(): Promise<void> {
     if (open) { book.toggle(false); talk.toggle(false); }
   });
   const book = new Book(() => { card.toggle(false); talk.toggle(false); });
-  const talk = new AskPanel(() => live.sim?.state ?? null, (open) => { if (open) { card.toggle(false); book.toggle(false); sound.toggle(false); } }, () => live.coming);
+  const talk = new AskPanel(() => live.sim?.state ?? null, (open) => { if (open) { card.toggle(false); book.toggle(false); sound.toggle(false); } }, () => live.coming, () => live.hurry());
   const homecoming = new Return(book);
   $('open-card').addEventListener('click', () => card.toggle());
   const sound = new SoundPanel(() => live.now, () => { card.toggle(false); book.toggle(false); talk.toggle(false); });
