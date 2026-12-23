@@ -81,6 +81,30 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
   #card { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(108px + max(10px, var(--b) - 8px)); max-height: 46vh; }
 }
 
+#ask { position: fixed; z-index: 2; right: calc(16px + var(--r)); top: calc(74px + var(--t)); width: 340px; height: min(520px, calc(100dvh - 160px - var(--t) - var(--b))); display: flex; flex-direction: column; gap: 8px; background: var(--paper); border-radius: 18px; padding: 16px 14px 14px; }
+#ask h2 { margin: 0 4px; font-size: 24px; line-height: 1.1; font-weight: 750; }
+#ask-close { position: absolute; right: 8px; top: 8px; font-size: 22px; padding: 0; }
+#ask-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+#ask-log p { margin: 0; width: fit-content; max-width: 88%; padding: 8px 13px 6px; border-radius: 16px; overflow-wrap: anywhere; }
+#ask-log .him { background: #fff8e6; border-bottom-left-radius: 5px; }
+#ask-log .you { background: var(--ink); color: var(--paper); align-self: flex-end; border-bottom-right-radius: 5px; }
+#ask-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+#ask-ideas button { background: var(--edge); max-width: 100%; height: auto; min-height: 40px; white-space: normal; text-align: left; line-height: 1.2; padding-block: 6px 4px; }
+#ask-form { display: flex; gap: 6px; }
+/* Any smaller than 16px and an iPhone zooms in on it. */
+#ask-text { flex: 1; height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: #fff8e6; border: 2px solid var(--edge); border-radius: 12px; padding: 4px 12px 0; }
+#ask-text::placeholder { color: #6d6175; opacity: 1; }
+#ask-form button { height: 44px; background: var(--ink); color: var(--paper); }
+@media (max-width: 700px) {
+  #ask { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(108px + max(10px, var(--b) - 8px)); height: 50vh; }
+  #ask.typing { bottom: calc(var(--keys) + 8px); height: 250px; }
+  #ask.typing #ask-ideas { display: none; }
+  /* One row to swipe along, so his answer stays in sight. */
+  #ask-ideas { flex-wrap: nowrap; overflow-x: auto; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
+  #ask-ideas button { flex: none; max-width: 78%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 360px) { #town-tools { gap: 0; } #town-tools button { padding-inline: 7px; font-size: 14px; } }
+
 #note { position: fixed; left: 0; top: 0; width: max-content; max-width: min(270px, 80vw); background: var(--paper); border-radius: 14px; padding: 10px 14px 8px; pointer-events: none; }
 #note b, #note span, #note small { display: block; }
 #note span { font-size: 15px; }

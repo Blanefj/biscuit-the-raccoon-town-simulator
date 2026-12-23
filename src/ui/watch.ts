@@ -170,7 +170,7 @@ export class Bubble {
     const show = this.left > 0 && y > 40 && y < innerHeight + 40 && x > -40 && x < innerWidth + 40;
     this.el.classList.toggle('show', show);
     const half = this.el.offsetWidth / 2 + 8;
-    const card = $('card');
+    const card = $('card').hidden ? $('ask') : $('card');
     // Stay clear of the card when it sits to the side.
     const right = !card.hidden && innerWidth > 700 ? card.offsetLeft : innerWidth;
     const cx = Math.max(half, Math.min(right - half, x));

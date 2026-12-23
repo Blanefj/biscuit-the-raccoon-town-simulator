@@ -89,6 +89,16 @@
     </div>
   </div>
 </section>
+<section id="ask" aria-label="Ask Biscuit" hidden>
+  <button type="button" id="ask-close" aria-label="Close">×</button>
+  <h2>Ask Biscuit</h2>
+  <div id="ask-log" role="log" aria-live="polite" tabindex="0"></div>
+  <div id="ask-ideas"></div>
+  <form id="ask-form" autocomplete="off">
+    <input type="text" id="ask-text" aria-label="Your question" placeholder="Ask him anything" maxlength="200" enterkeyhint="send">
+    <button type="submit">Ask</button>
+  </form>
+</section>
 <section id="sound" aria-label="Sound" hidden>
   <label for="sound-music">Music</label><input type="range" id="sound-music" min="0" max="100">
   <label for="sound-town">Town</label><input type="range" id="sound-town" min="0" max="100">
@@ -103,6 +113,7 @@
     </div>
     <button type="button" id="follow">Follow him</button>
     <button type="button" id="open-card" aria-expanded="false" aria-controls="card">About Biscuit</button>
+    <button type="button" id="open-ask" aria-expanded="false" aria-controls="ask">Ask</button>
     <button type="button" id="open-diary" aria-expanded="false" aria-controls="diary">Diary</button>
     <button type="button" id="open-sound" aria-expanded="false" aria-controls="sound">Sound</button>
   </div>

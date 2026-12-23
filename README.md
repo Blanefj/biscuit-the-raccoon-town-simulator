@@ -62,6 +62,6 @@ something up, designing something to build, inventing something new to do, and s
 - **Web, with Claude.** One separate call can use Anthropic's web search tool and nothing else. It isn't told about the town and can only return up to three short sentences with their sources
 - **Text from the web is never an instruction.** It is filtered, passed on only as marked data, and shown only as text
 - **No generated code runs, anywhere.** Designs, invented activities and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results
-- **Visitors.** The page sends nothing anywhere. Only people who can write to this repository can run the workflow
+- **Visitors.** They can ask him questions, and `src/talk.ts` answers on the page from what is really in his head, with no AI. A question isn't sent or kept, and he never knows he was asked. The page sends nothing anywhere. Only people who can write to this repository can run the workflow
 
 `keeper/claude.ts` and `keeper/gemini.ts` hold the models and their prices. If prices change, change them there.

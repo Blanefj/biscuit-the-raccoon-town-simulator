@@ -19,6 +19,7 @@ import { MOODS } from './sim/poses';
 import { creation } from './sim/growth';
 import { place } from './sim/town';
 import { VILLAGERS } from './sim/villagers';
+import { AskPanel } from './ui/ask';
 import { Book, duration, Return } from './ui/book';
 import { CharacterSheet } from './ui/sheet';
 import { SoundPanel } from './ui/sound';
@@ -49,12 +50,13 @@ async function start(): Promise<void> {
   // ---- Looking around
   const card = new Card((open) => {
     $('open-card').setAttribute('aria-expanded', String(open));
-    if (open) book.toggle(false);
+    if (open) { book.toggle(false); talk.toggle(false); }
   });
-  const book = new Book(() => card.toggle(false));
+  const book = new Book(() => { card.toggle(false); talk.toggle(false); });
+  const talk = new AskPanel(() => live.sim?.state ?? null, (open) => { if (open) { card.toggle(false); book.toggle(false); sound.toggle(false); } });
   const homecoming = new Return(book);
   $('open-card').addEventListener('click', () => card.toggle());
-  const sound = new SoundPanel(() => live.now, () => { card.toggle(false); book.toggle(false); });
+  const sound = new SoundPanel(() => live.now, () => { card.toggle(false); book.toggle(false); talk.toggle(false); });
   const bubble = new Bubble();
   const label = new Label();
   const follow = $<HTMLButtonElement>('follow');
@@ -79,7 +81,7 @@ async function start(): Promise<void> {
   const show = (character: boolean): void => {
     for (const id of ['town-tools', 'status', 'thought']) $(id).hidden = character;
     for (const id of ['sheet-tools', 'moods']) $(id).hidden = !character;
-    if (character) { card.toggle(false); book.toggle(false); sound.toggle(false); }
+    if (character) { card.toggle(false); book.toggle(false); sound.toggle(false); talk.toggle(false); }
     pressed($('view-town'), !character);
     pressed($('view-sheet'), character);
     world.visible = !character;
@@ -173,12 +175,13 @@ async function start(): Promise<void> {
     biscuit.root.zIndex = b.inside ? place(b.inside).y + 0.5 : y;
     biscuit.update(alive, b.pose, b.mood, b.heading, b.travelled);
     s.neighbours.forEach((n, i) => neighbours[i]!.update(alive, n, time));
-    camera.nudge = card.open ? (innerWidth > 700 ? { x: 165, y: 0 } : { x: 0, y: innerHeight * 0.2 }) : { x: 0, y: 0 };
+    camera.nudge = card.open || talk.open ? (innerWidth > 700 ? { x: 165, y: 0 } : { x: 0, y: innerHeight * 0.2 }) : { x: 0, y: 0 };
     camera.update(dt, { x, y });
     air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b);
     town.update(app, alive, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y }, s);
     bubble.update(dt, s, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     card.update(s);
+    talk.update(s);
     label.update(dt, world, camera.zoom);
     sound.update(s, alive, camera.view, camera.zoom);
     book.update(s);
