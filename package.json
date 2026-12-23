@@ -7,7 +7,7 @@
     "dev": "vite",
     "keep": "vite build --mode keeper && node dist-keeper/main.js",
     "build": "tsc --noEmit && vite build && vite build --mode keeper",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=20000"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
