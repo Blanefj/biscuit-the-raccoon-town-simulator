@@ -1,0 +1,76 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { STOP_AFTER, type LifeFile } from '../src/timeline';
+import { Brain } from './brain';
+import { connect, type Send } from './claude';
+import { readIfThere, writeSafely } from './files';
+import { Ledger, MOST_PER_DAY } from './ledger';
+import { unpack } from './move';
+import { firstDay, movedIn, plan } from './plan';
+
+// Run about once an hour by .github/workflows/life.yml. LIFE_DIR is a checkout of the branch that holds his life.
+const env = process.env;
+const key = env.ANTHROPIC_API_KEY?.trim();
+// Nothing started from here on, git included, should be able to read it.
+delete env.ANTHROPIC_API_KEY;
+const pasted = env.SAVED_BISCUIT?.replace(/\s/g, '') ?? '';
+delete env.SAVED_BISCUIT;
+const dir = resolve(env.LIFE_DIR ?? 'data');
+mkdirSync(dir, { recursive: true });
+const now = Date.now();
+
+const git = (...args: string[]): void => { execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'ignore', 'inherit'] }); };
+/** Put everything on the branch. Never forced: if somebody else got there first this throws, and whatever needed it doesn't happen. */
+const publish = (message: string): void => {
+  if (!env.LIFE_BRANCH) return;
+  git('add', '-A');
+  git('commit', '--quiet', '--allow-empty', '-m', message);
+  git('push', '--quiet', 'origin', `HEAD:refs/heads/${env.LIFE_BRANCH}`);
+};
+
+const path = join(dir, 'life.json');
+const text = readIfThere(path);
+let file: LifeFile;
+if (text === null) { file = firstDay(now); console.log('a first day in Mossbell'); } else {
+  // Damaged or unfamiliar? Stop here. Starting again would write over him.
+  file = JSON.parse(text) as LifeFile;
+  if (file.v !== 3 || file.state?.version !== 1 || !Number.isInteger(file.n) || !Number.isFinite(file.start) || !Array.isArray(file.gifts)) throw new Error('life.json can’t be read. Nothing was changed.');
+}
+
+if (pasted) {
+  if (file.movedIn) throw new Error('A saved Biscuit has already moved in. Nothing was changed.');
+  let raw: unknown = null;
+  try { raw = JSON.parse(gunzipSync(Buffer.from(pasted, 'base64'), { maxOutputLength: 3_000_000 }).toString('utf8')); } catch { /* not a life */ }
+  const kept = unpack(raw, now);
+  if (!kept) throw new Error('That doesn’t look like a saved Biscuit. Copy him again and paste the whole thing. Nothing was changed.');
+  if (text !== null) writeSafely(join(dir, 'life-before-move.json'), text);
+  file = movedIn(kept, now);
+  console.log(`moved in, on day ${Math.floor(file.state.hours / 24) + 1}`);
+}
+
+/** Without a key, or if the money can't be tracked, he manages on his own ideas. */
+function wake(): Brain | null {
+  const book = join(dir, 'ledger.json');
+  // A life with no ledger means the record was lost, so treat today's money as gone.
+  if (text !== null && readIfThere(book) === null) writeSafely(book, JSON.stringify({ day: new Date(now).toISOString().slice(0, 10), spent: MOST_PER_DAY, byKind: {}, last: {}, calls: 0 }));
+  try {
+    const ledger = new Ledger(book, env.DAILY_LIMIT ? Number(env.DAILY_LIMIT) : MOST_PER_DAY);
+    if (!key) { console.log('no API key: he thinks for himself'); return null; }
+    console.log(`AI on, at most $${ledger.cap.toFixed(2)} a day, $${ledger.spent.toFixed(3)} used today`);
+    const call = connect(key);
+    // This machine is thrown away afterwards, so the money must be on the branch before it is spent.
+    const send: Send = (body) => { publish('Set money aside'); return call(body); };
+    return new Brain(send, ledger, (env.SEARCH_DOMAINS ?? '').split(',').map((d) => d.trim()).filter(Boolean));
+  } catch (e) {
+    console.log(`the spending ledger can't be used, so the AI stays off: ${e instanceof Error ? e.message : 'unknown'}`);
+    return null;
+  }
+}
+const brain = wake();
+const next = await plan(file, { rules: __RULES__, now, help: (sim) => brain?.consider(sim) ?? null });
+writeSafely(path, JSON.stringify(next));
+const day = Math.floor(next.state.hours / 24) + 1;
+publish(`Day ${day}`);
+console.log(`day ${day}, ${next.gifts.length} ideas on the way, good for ${STOP_AFTER / 72000} hours`);

@@ -116,3 +116,18 @@ export function summarise(before: SimState, after: SimState, events: readonly Li
     pages: after.diary.filter((d) => d.day > (before.diary.at(-1)?.day ?? 0)).length,
   };
 }
+
+/** The same, for someone who has only the diary and his memories to go by. */
+export function recapFrom(story: { hours: number; diary: SimState['diary']; memories: SimState['memories'] }, since: number): Recap {
+  const today = Math.floor(story.hours / 24);
+  const found = new Map<string, { value: number; hours: number; n: number }>();
+  for (const m of story.memories) if (m.hours > since) {
+    const was = found.get(m.text);
+    found.set(m.text, { value: Math.abs(m.value), hours: m.hours, n: (was?.n ?? 0) + 1 });
+  }
+  const lines = [...found].map(([text, f]) => ({ text, ...f, value: f.value - (f.n - 1) * 0.15 })).sort((a, b) => b.value - a.value).slice(0, 4).sort((a, b) => a.hours - b.hours);
+  return {
+    days: (story.hours - since) / 24, habits: [], pages: story.diary.filter((d) => d.day > Math.floor(since / 24)).length,
+    lines: lines.map((l) => { const d = today - Math.floor(l.hours / 24); return { text: l.text, when: d === 0 ? 'Today' : d === 1 ? 'Yesterday' : `Day ${Math.floor(l.hours / 24) + 1}` }; }),
+  };
+}

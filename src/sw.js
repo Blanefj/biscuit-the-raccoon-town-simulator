@@ -13,6 +13,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  // Where he is now must never come out of a cupboard.
+  if (new URL(request.url).pathname.endsWith('/life.json')) return;
   // The page itself: newest when online, saved copy when not. Everything else is named by its contents.
   if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => caches.match('./', { cacheName: CACHE })));
   else e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));

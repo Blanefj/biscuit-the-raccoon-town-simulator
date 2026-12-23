@@ -1,3 +1,4 @@
+import { hypot, sin } from './exact';
 import { CONFIG } from '../config';
 import type { Pose } from './poses';
 import { Rng } from './rng';
@@ -55,7 +56,7 @@ export function place(id: PlaceId): Place {
 
 // ---- Water ---------------------------------------------------------------
 export const RIVER_HALF = 72;
-export const riverX = (y: number): number => 1905 - 0.1 * y + 28 * Math.sin(y / 230);
+export const riverX = (y: number): number => 1905 - 0.1 * y + 28 * sin(y / 230);
 export const POND = { x: 430, y: 1290, rx: 230, ry: 128 };
 export const DOCK: Rect = { x: 495, y: 1250, w: 215, h: 42 };
 export const BRIDGE: Rect = { x: 1695, y: 858, w: 208, h: 64 };
@@ -65,7 +66,7 @@ const inside = (p: Pt, r: Rect, pad = 0): boolean =>
 
 export function isWater(x: number, y: number, pad = 0): boolean {
   if (Math.abs(x - riverX(y)) < RIVER_HALF + pad) return true;
-  return ((x - POND.x) / (POND.rx + pad)) ** 2 + ((y - POND.y) / (POND.ry + pad)) ** 2 < 1;
+  return hypot((x - POND.x) / (POND.rx + pad), (y - POND.y) / (POND.ry + pad)) < 1;
 }
 
 // ---- Paths ---------------------------------------------------------------
@@ -88,13 +89,13 @@ function segmentDistance(p: Pt, a: Pt, b: Pt): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+  return hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
 }
 export function pathDistance(p: Pt): number {
   let best = Infinity;
   for (const line of PATHS)
     for (let i = 1; i < line.length; i++) best = Math.min(best, segmentDistance(p, line[i - 1]!, line[i]!));
-  const e = Math.hypot((p.x - PLAZA.x) / PLAZA.rx, (p.y - PLAZA.y) / PLAZA.ry);
+  const e = hypot((p.x - PLAZA.x) / PLAZA.rx, (p.y - PLAZA.y) / PLAZA.ry);
   return Math.min(best, Math.max(0, (e - 1) * PLAZA.ry));
 }
 
@@ -141,7 +142,7 @@ export const PLANTS: readonly Plant[] = (() => {
     // A crown rises about 130px above its trunk, so it must not cover the path behind it either.
     if (!bush && pathDistance({ x: p.x, y: p.y - 80 }) < 60) continue;
     if (PLACES.some((q) => inside(p, q.clear, bush ? -30 : 34))) continue;
-    if (out.some((q) => Math.hypot(q.x - p.x, (q.y - p.y) * 1.3) < (bush ? 46 : 78))) continue;
+    if (out.some((q) => hypot(q.x - p.x, (q.y - p.y) * 1.3) < (bush ? 46 : 78))) continue;
     out.push({ ...p, size: rng.range(0.82, 1.25), kind: bush ? 'bush' : rng.next() < 0.3 ? 'pine' : 'round', tone: rng.next() });
   }
   return out;
@@ -153,7 +154,7 @@ export function isSolid(x: number, y: number): boolean {
   if (inside(p, BRIDGE, -8) || inside(p, DOCK, -4)) return false;
   if (isWater(x, y, 12)) return true;
   if (SOLID_RECTS.some((r) => inside(p, r, 6))) return true;
-  if (Math.hypot(x - OAK.x, (y - OAK.y) * 1.6) < 46) return true;
-  if (LAMPS.some((l) => Math.hypot(l.x - x, l.y - y) < 10)) return true;
-  return PLANTS.some((t) => Math.hypot(t.x - x, (t.y - y) * 1.3) < (t.kind === 'bush' ? 22 : 18) * t.size);
+  if (hypot(x - OAK.x, (y - OAK.y) * 1.6) < 46) return true;
+  if (LAMPS.some((l) => hypot(l.x - x, l.y - y) < 10)) return true;
+  return PLANTS.some((t) => hypot(t.x - x, (t.y - y) * 1.3) < (t.kind === 'bush' ? 22 : 18) * t.size);
 }

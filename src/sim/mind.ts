@@ -1,5 +1,7 @@
+import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
+import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, shortOfStuff, themeOf, useOptions } from './growth';
 import type { Mood } from './poses';
 import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
@@ -23,7 +25,7 @@ export const DRAIN: Needs = {
 const VOICE: Needs = { hunger: 1.9, energy: 1.35, fun: 0.9, social: 0.75 + 0.3 * me.social, comfort: 0.8, curiosity: 0.55 + 0.4 * me.curious };
 
 /** Discomfort grows faster the emptier a need gets, so he shrugs off a small want and drops everything for a big one. */
-const ache = (n: number): number => (1 - n) ** 2.2;
+const ache = (n: number): number => pow(1 - n, 2.2);
 
 export function within(hour: number, [from, to]: readonly [number, number]): boolean {
   return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
@@ -36,7 +38,7 @@ export const isOpen = (id: PlaceId, hour: number): boolean => {
 /** Tastes he was born with, but has to discover by eating. */
 export const TASTE: Record<FoodId, number> = { bun: 0.9, cheese: 0.7, berries: 0.45, fish: 0.8, cocoa: 0.75, carrot: 0.1, toast: 0.35, scraps: 0.6 };
 
-export interface Option { act: Activity; who: VillagerId | null; score: number; need: Need; relief: number; why: string[] }
+export interface Option { thing?: number; act: Activity; who: VillagerId | null; score: number; need: Need; relief: number; why: string[] }
 
 function firstSpot(act: Activity): Pt & { place: PlaceId | null } | null {
   const at = act.steps[0]!.at;
@@ -44,7 +46,7 @@ function firstSpot(act: Activity): Pt & { place: PlaceId | null } | null {
 }
 
 /** Score one option. Every factor that matters also leaves a phrase behind, so the card can say why. */
-export function weigh(s: SimState, act: Activity, who: VillagerId | null): Option {
+export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing: number | null = null): Option {
   const hour = s.hours % 24;
   let need: Need = 'fun';
   let best = 0;
@@ -67,7 +69,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null): Optio
     if (late > 0.4) why.push([2, 'it’s late']);
   } else if (hour >= 23.5 || hour < 5) score *= 0.55;
 
-  const spot = who ? s.neighbours.find((n) => n.id === who)! : firstSpot(act);
+  const own = creation(s, thing);
+  const spot = who ? s.neighbours.find((n) => n.id === who)! : own ?? (act.id === 'build' ? s.growth.project : firstSpot(act));
   const placeId = who ? null : (firstSpot(act)?.place ?? null);
   const wet = s.weather.kind === 'rain';
   if (wet) {
@@ -87,6 +90,30 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null): Optio
     score *= 1 + love * 0.6;
     if (love > 0.35 && act.id !== 'fish') why.push([love * 2.2, `he’s very fond of ${FOOD_NAMES[act.food]}`]);
   }
+  // What he has learned to expect from this, and whether it touches on something he is keen on just now.
+  const g = s.growth;
+  score *= 1 + 0.7 * (g.liking[thing === null ? act.id : `use:${thing}`] ?? 0);
+  const keen = interestIn(s, themeOf(s, act.id, thing));
+  if (keen > 0.15) {
+    score *= 1 + 0.55 * keen;
+    const i = g.interests.find((x) => x.heat === keen);
+    if (i) why.push([0.7 + keen, `he can’t stop thinking about ${i.name}`]);
+  }
+  if (act.id === 'study') {
+    const i = curiousAbout(s);
+    if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }
+  } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
+  else if (act.id === 'build' && g.project) { score *= 2.1; why.push([3, `${g.project.design.name} isn’t finished yet`]); }
+  else if (act.id === 'gather' && g.project) { score *= canBuild(s) ? 0.8 : 1.7; why.push([2.5, `he needs bits and pieces for ${g.project.design.name}`]); }
+  else if (own && act.id === 'mend') { score *= 1 + own.wear + own.love; why.push([3, `${own.design.name} is falling apart`]); }
+  else if (own) {
+    score *= 0.9 + own.love * 0.8;
+    const friend = s.neighbours.find((n) => n.visit?.thing === own.id && !n.walking);
+    if (friend) why.push([2.6, `${villager(friend.id).name} is over at ${own.design.name}`]);
+    else if (wet) why.push([2.4, 'it’s dry under there, because he built it that way']);
+    else if (own.uses === 0) { score *= 1.5; why.push([2.4, 'he hasn’t tried it out yet']); }
+    else why.push([1 + own.love, own.love > 0.5 ? `${own.design.name} is one of the best things he’s made` : 'he made it himself']);
+  }
   if (who) {
     const bond = s.friends[who];
     score *= 0.75 + bond * 0.9;
@@ -95,13 +122,13 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null): Optio
   }
 
   // Doing the same thing again soon is dull; a first time is exciting.
-  const key = who ? `chat:${who}` : act.id;
+  const key = who ? `chat:${who}` : thing !== null ? `${act.id}:${thing}` : act.id;
   const last = s.lastDone[key];
   if (last === undefined) {
-    if (!who && act.id !== 'sleep') { score *= 1 + 0.35 * me.curious; why.push([0.35, FIRST_TIME[act.label.length % FIRST_TIME.length]!]); }
+    if (!who && thing === null && act.id !== 'sleep') { score *= 1 + 0.35 * me.curious; why.push([0.35, FIRST_TIME[act.label.length % FIRST_TIME.length]!]); }
   } else {
     const rest = act.rest ?? 6;
-    score *= 1 - 0.92 * Math.exp(-(((s.hours - last) / rest) ** 2));
+    score *= 1 - 0.92 * exp(-((s.hours - last) / rest) * ((s.hours - last) / rest));
     if (s.hours - last > 60) why.push([0.8, 'it has been days']);
   }
 
@@ -114,7 +141,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null): Optio
   if (mood === 'grumpy' && (act.gain.comfort ?? 0) > 0.2) { score *= 1.3; why.push([1.3, 'he’s out of sorts and wants comforting']); }
 
   if (spot) {
-    const far = Math.hypot(spot.x - s.body.x, spot.y - s.body.y);
+    const far = hypot(spot.x - s.body.x, spot.y - s.body.y);
     score /= 1 + (far / 2600) * (0.6 + me.lazy) * (mood === 'sleepy' ? 2 : 1);
     if (far < 170) why.push([0.5, 'he’s right beside it']);
   }
@@ -130,7 +157,11 @@ export const foodName = (f: FoodId): string => FOOD_NAMES[f];
 /** Is this possible right now at all? */
 export function available(s: SimState, act: Activity): boolean {
   const hour = s.hours % 24;
-  if (act.reflex || act.id === 'chat') return false;
+  if (act.reflex || act.id === 'chat' || act.id === 'use' || act.id === 'mend') return false;
+  if (act.id === 'build' && !canBuild(s)) return false;
+  if (act.id === 'gather' && !shortOfStuff(s)) return false;
+  if (act.id === 'plan' && (!readyToPlan(s) || s.growth.want)) return false;
+  if (act.id === 'study' && (!curiousAbout(s) || s.growth.want)) return false;
   if (act.hours && !within(hour, act.hours)) return false;
   // Leave time to get there and finish before the shutters come down.
   if (act.shop && !(isOpen(act.shop, hour) && isOpen(act.shop, (hour + 0.8) % 24))) return false;
@@ -143,8 +174,12 @@ export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[]
   for (const act of ACTIVITIES) {
     const possible = available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
-    if (possible && occurs) options.push(weigh(s, act, null));
+    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' ? actOf(s, act.id, null) : act, null));
   }
+  const wet = s.weather.kind === 'rain';
+  for (const c of useOptions(s)) if (!wet || c.powers.includes('roof')) options.push({ ...weigh(s, actOf(s, 'use', c.id), null, c.id), thing: c.id });
+  const worn = within(s.hours % 24, [7, 20]) && !wet ? needsMending(s) : null;
+  if (worn) options.push({ ...weigh(s, actOf(s, 'mend', worn.id), null, worn.id), thing: worn.id });
   if (s.weather.kind !== 'rain') for (const v of VILLAGERS) {
     const n = s.neighbours.find((x) => x.id === v.id)!;
     if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), v.id));
@@ -152,7 +187,7 @@ export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[]
   options.sort((a, b) => b.score - a.score);
   const top = options[0]!;
   const few = options.slice(0, 4).filter((o) => o.score > top.score * 0.55);
-  const weights = few.map((o) => o.score ** 2.5);
+  const weights = few.map((o) => pow(o.score, 2.5));
   let roll = rng.next() * weights.reduce((a, b) => a + b, 0);
   const pick = few[Math.max(0, weights.findIndex((w) => (roll -= w) <= 0))]!;
   return { pick, tempted: options.filter((o) => o !== pick).slice(0, 2) };

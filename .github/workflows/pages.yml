@@ -22,9 +22,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The page has nobody to show until "Keep Biscuit going" has run once, so wait for that before replacing the site.
+      - name: Check that he is there
+        run: curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 20 --retry-all-errors "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/life/life.json"
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_REPO: ${{ github.repository }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

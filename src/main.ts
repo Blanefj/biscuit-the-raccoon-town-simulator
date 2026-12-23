@@ -10,15 +10,18 @@ import { BiscuitView } from './render/biscuit';
 import { Camera } from './render/camera';
 import { TownView } from './render/town';
 import { VillagerView } from './render/villager';
-import { forget, load, store } from './save';
-import { Away, AWAY_CAP_SECONDS } from './sim/away';
-import { dayOf, formatHour, hourOf, STEP } from './sim/clock';
+import { Live } from './live';
+import { offerMove } from './save';
+import { perch } from './render/creations';
+import { recapFrom } from './sim/away';
+import { dayOf, formatHour, hourOf } from './sim/clock';
 import { MOODS } from './sim/poses';
-import { Simulation } from './sim/simulation';
+import { creation } from './sim/growth';
 import { place } from './sim/town';
+import { VILLAGERS } from './sim/villagers';
 import { Book, duration, Return } from './ui/book';
 import { CharacterSheet } from './ui/sheet';
-import { Bubble, Card, doingNow } from './ui/watch';
+import { Bubble, Card, doingNow, Label } from './ui/watch';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const pressed = (el: Element, on: boolean): void => el.setAttribute('aria-pressed', String(on));
@@ -32,12 +35,11 @@ async function start(): Promise<void> {
   });
   $('stage').append(app.canvas);
 
-  const saved = load();
-  let sim = new Simulation(saved?.state);
+  const live = new Live();
   const town = new TownView();
   const air = new Air(town.glowTexture);
   const biscuit = new BiscuitView();
-  const neighbours = sim.state.neighbours.map((n) => new VillagerView(n.id));
+  const neighbours = VILLAGERS.map((v) => new VillagerView(v.id));
   town.objects.addChild(biscuit.root, ...neighbours.map((n) => n.root));
   const world = new Container();
   world.addChild(town.root, air.root);
@@ -52,10 +54,15 @@ async function start(): Promise<void> {
   const homecoming = new Return(book);
   $('open-card').addEventListener('click', () => card.toggle());
   const bubble = new Bubble();
+  const label = new Label();
   const follow = $<HTMLButtonElement>('follow');
   const camera = new Camera(world, app.canvas, () => { follow.disabled = camera.following; }, (p) => {
-    const b = sim.state.body;
-    if (!sheet.visible && Math.abs(p.x - b.x) < 42 && p.y > b.y - 82 && p.y < b.y + 16) card.toggle(true);
+    const s = live.sim?.state;
+    if (!s || sheet.visible) return;
+    const b = s.body;
+    if (Math.abs(p.x - b.x) < 42 && p.y > b.y - 82 && p.y < b.y + 16) return card.toggle(true);
+    const c = s.growth.creations.find((o) => Math.abs(p.x - o.x) < 55 && p.y > o.y - 115 && p.y < o.y + 14);
+    if (c) label.show(c, s);
   });
   follow.disabled = true;
   follow.addEventListener('click', () => camera.follow());
@@ -90,143 +97,99 @@ async function start(): Promise<void> {
     $('moods').append(b);
   }
 
-  // ---- Time
-  let speed: number = CONFIG.time.speeds[0];
-  let paused = false;
-  $('pause').addEventListener('click', () => {
-    paused = !paused;
-    pressed($('pause'), paused);
-    $('pause').ariaLabel = paused ? 'Resume' : 'Pause';
-  });
-  for (const s of CONFIG.time.speeds) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = `${s}x`;
-    pressed(b, s === speed);
-    b.addEventListener('click', () => {
-      speed = s;
-      for (const other of $('speeds').children) pressed(other, other === b);
-    });
-    $('speeds').append(b);
-  }
-  // Starting over takes two presses: the first only asks.
-  const restart = $('restart');
-  let armed = 0;
-  restart.addEventListener('click', () => {
-    if (!armed) {
-      restart.textContent = 'Erase his life?';
-      armed = window.setTimeout(() => { armed = 0; restart.textContent = 'Start over'; }, 3500);
-      return;
-    }
-    clearTimeout(armed);
-    armed = 0;
-    restart.textContent = 'Start over';
-    forget();
-    book.forget();
-    sim = new Simulation(undefined, Math.floor(Math.random() * 2 ** 31));
-    last = { x: sim.state.body.x, y: sim.state.body.y };
-    camera.follow();
-  });
-
-  // ---- Life goes on while you're away
-  /** The wall-clock moment the simulation has lived up to. Saves carry it, so no absence is ever lost. */
-  let livedTo = saved?.at ?? Date.now();
-  let away: { run: Away; seconds: number; to: number; began: number; newest: number } | null = null;
-  const keep = (): void => { if (!away) store(sim.save(), livedTo); };
-  setInterval(keep, 5000);
-  addEventListener('pagehide', keep);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
-
-  /** Spend a little of each frame catching up. Returns true while there is more to do. */
-  const catchUp = (): boolean => {
-    const now = Date.now();
-    if (!away) {
-      const seconds = (now - livedTo) / 1000;
-      if (seconds < 3) return false;
-      away = { run: new Away(sim, seconds), seconds, to: now, began: performance.now(), newest: sim.state.diary.at(-1)?.day ?? 0 };
-    }
-    const until = performance.now() + 22;
-    let done = false;
-    while (!done && performance.now() < until) done = away.run.slice();
-    if (!done) {
-      if (performance.now() - away.began > 250) {
-        homecoming.progress(away.run.progress);
-        // The notice covers the town completely, so don't spend time drawing it.
-        app.stage.visible = false;
-      }
-      return true;
-    }
-    app.stage.visible = true;
-    const { run, seconds, to, newest } = away;
-    away = null;
-    livedTo = to;
-    owed = 0;
-    last = { x: sim.state.body.x, y: sim.state.body.y };
-    camera.jump();
-    keep();
-    book.update(sim.state);
-    if (seconds >= CONFIG.time.recapAfterMinutes * 60) {
-      card.toggle(false);
-      book.toggle(false);
-      homecoming.show(run.recap(), duration(seconds), doingNow(sim.state), newest + 1, seconds > AWAY_CAP_SECONDS);
-    } else homecoming.done();
-    return false;
+  // ---- Watching. There is one Biscuit, and this page can only look.
+  const SEEN = 'mossbell.seen';
+  let greeted = false;
+  const greet = (): void => {
+    greeted = true;
+    const s = live.sim!.state;
+    // What happened since this device last looked in.
+    const seen = ((): { hours: number; at: number } | null => {
+      try { return JSON.parse(localStorage.getItem(SEEN) ?? 'null') as { hours: number; at: number } | null; } catch { return null; }
+    })();
+    if (!seen || s.hours < seen.hours || Date.now() - seen.at < CONFIG.time.recapAfterMinutes * 60_000) return;
+    book.update(s);
+    homecoming.show(recapFrom(s, seen.hours), duration((Date.now() - seen.at) / 1000), doingNow(s), Math.floor(seen.hours / 24) + 1);
   };
+  const noteSeen = (): void => {
+    if (!greeted) return;
+    try { localStorage.setItem(SEEN, JSON.stringify({ hours: live.sim!.state.hours, at: Date.now() })); } catch { /* no recap next time */ }
+  };
+  setInterval(() => { if (!document.hidden) noteSeen(); }, 10_000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) noteSeen(); });
 
-  let owed = 0;
+  /** Where he was drawn, less where he should be. Fades away, so that a correction never shows as a jump. */
+  const drift = { x: 0, y: 0 };
+  let drawn: { x: number; y: number } | null = null;
+  live.onArrive = () => {
+    if (homecoming.isWaiting) homecoming.done();
+    const { body } = live.sim!.state;
+    last = { x: body.x, y: body.y };
+    if (drawn && Math.hypot(drawn.x - body.x, drawn.y - body.y) < 160) { drift.x = drawn.x - body.x; drift.y = drawn.y - body.y; }
+    else { drift.x = drift.y = 0; camera.jump(); }
+    if (!greeted) greet();
+    offerMove(live);
+  };
+  homecoming.waiting('Looking for Biscuit…');
+  live.start();
+
   let time = 0;
-  let last = { x: sim.state.body.x, y: sim.state.body.y };
+  let last = { x: 0, y: 0 };
   let resizeKey = '';
+  let lift = 0;
   const text = (id: string, value: string): void => { const el = $(id); if (el.textContent !== value) el.textContent = value; };
 
   app.ticker.add((ticker) => {
-    // Any real gap, whether a closed page, a hidden tab or a sleeping laptop, is lived through first.
-    if (!paused && catchUp()) return;
-    livedTo = Date.now();
     const dt = Math.min(0.1, ticker.deltaMS / 1000);
     time += dt;
-    if (!paused) owed += dt * speed;
-    while (owed >= STEP) {
-      last = { x: sim.state.body.x, y: sim.state.body.y };
-      sim.step();
-      owed -= STEP;
-    }
+    const here = live.run(() => { const { x, y } = live.sim!.state.body; last = { x, y }; });
+    if (!live.sim && live.missing) homecoming.waiting('Biscuit hasn’t moved in yet');
+    const real = !live.stopped;
     if (sheet.visible) {
       const key = `${app.screen.width}x${app.screen.height}x${$('bar').offsetHeight}`;
       if (key !== resizeKey) { resizeKey = key; sheet.layout(); }
       sheet.update(dt);
       return;
     }
-    const s = sim.state;
+    // Coming back to a page that was asleep, there is some living to catch up on first.
+    if (!live.sim || !here) return;
+    const s = live.sim.state;
     const b = s.body;
     const hour = hourOf(s.hours);
-    const k = owed / STEP;
-    const x = last.x + (b.x - last.x) * k;
-    const y = last.y + (b.y - last.y) * k;
-    const live = paused ? 0 : dt;
-    biscuit.root.position.set(x, y);
+    const k = live.part;
+    const fade = Math.exp(-dt * 5);
+    drift.x *= fade;
+    drift.y *= fade;
+    const x = last.x + (b.x - last.x) * k + drift.x;
+    const y = last.y + (b.y - last.y) * k + drift.y;
+    drawn = { x, y };
+    const alive = real ? dt : 0;
+    const on = s.doing?.id === 'use' && s.doing.stage === 'perform' && (b.pose === 'sit' || b.pose === 'cheer') ? creation(s, s.doing.thing) : null;
+    lift += ((on ? perch(on.design.parts) : 0) - lift) * (1 - Math.exp(-dt * 8));
+    biscuit.root.position.set(x, y - lift);
     // Indoors he stands inside the building's outline, so lift him in front of it.
     biscuit.root.zIndex = b.inside ? place(b.inside).y + 0.5 : y;
-    biscuit.update(live * Math.min(speed, 2), b.pose, b.mood, b.heading, b.travelled);
-    s.neighbours.forEach((n, i) => neighbours[i]!.update(live, n, time));
+    biscuit.update(alive, b.pose, b.mood, b.heading, b.travelled);
+    s.neighbours.forEach((n, i) => neighbours[i]!.update(alive, n, time));
     camera.nudge = card.open ? (innerWidth > 700 ? { x: 165, y: 0 } : { x: 0, y: innerHeight * 0.2 }) : { x: 0, y: 0 };
     camera.update(dt, { x, y });
-    air.update(live, time, s.weather.kind, hour, camera.view, s.butterfly, b);
-    town.update(app, live, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y });
-    bubble.update(dt, s, world.x + x * camera.zoom, world.y + (y - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
+    air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b);
+    town.update(app, alive, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y }, s);
+    bubble.update(dt, s, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     card.update(s);
+    label.update(dt, world, camera.zoom);
     book.update(s);
     text('clock', `Day ${dayOf(s.hours)}, ${formatHour(hour)}, ${WEATHER[s.weather.kind]}`);
-    text('status', `Biscuit is ${doingNow(s)}`);
+    text('status', real ? `Biscuit is ${doingNow(s)}` : 'Mossbell has stopped for now. It starts again when his keeper is back');
   });
 
   // For screenshots and debugging from the console while developing.
-  if (import.meta.env.DEV) Object.assign(window, { mossbell: { get sim() { return sim; }, leave: (s: number) => { livedTo -= s * 1000; }, camera, sheet } });
+  if (import.meta.env.DEV) Object.assign(window, { mossbell: { live, camera, sheet } });
 }
 
 void start();
 
-// Installed on a phone, he should open without a connection too. The single-file build has no worker to register.
+// Installed on a phone, he should open without a connection too.
 if (import.meta.env.MODE === 'production' && 'serviceWorker' in navigator) {
   addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* works online only */ }); });
 }

@@ -1,0 +1,61 @@
+import { readIfThere, writeSafely } from './files';
+
+/** The most that may ever be spent in one UTC day. Settings can lower it, and nothing can raise it. */
+export const MOST_PER_DAY = 1;
+
+export type Kind = 'interest' | 'research' | 'design' | 'reflect';
+interface Book { day: string; spent: number; byKind: Partial<Record<Kind, number>>; last: Partial<Record<Kind, number>>; calls: number }
+export interface Ticket { kind: Kind; worst: number; day: string; settled: boolean }
+
+/**
+ * Money is taken out of the day's allowance before a call is made, at the most that call could cost, and the
+ * unused part is put back afterwards. If the run dies, or the answer never comes, the money stays spent.
+ */
+export class Ledger {
+  private book: Book;
+  readonly cap: number;
+  constructor(private path: string, cap: number = MOST_PER_DAY, private now: () => number = Date.now) {
+    this.cap = Math.min(MOST_PER_DAY, Number.isFinite(cap) && cap >= 0 ? cap : 0);
+    const raw = readIfThere(path);
+    if (raw === null) this.book = this.blank();
+    else {
+      // An unreadable ledger throws here, which leaves him to think for himself. Guessing could overspend.
+      const b = JSON.parse(raw) as Book;
+      if (typeof b.day !== 'string' || !Number.isFinite(b.spent) || b.spent < 0 || !b.byKind || !b.last) throw new Error('The spending ledger is damaged.');
+      this.book = b;
+    }
+    writeSafely(path, JSON.stringify(this.book));
+  }
+  private blank(): Book { return { day: this.today(), spent: 0, byKind: {}, last: {}, calls: 0 }; }
+  private today(): string { return new Date(this.now()).toISOString().slice(0, 10); }
+  private turn(): void {
+    // Only ever forward: a clock set back must not hand out a second allowance.
+    if (this.today() > this.book.day) this.book = { ...this.blank(), last: this.book.last };
+  }
+  get spent(): number { this.turn(); return this.book.spent; }
+  get calls(): number { return this.book.calls; }
+  since(kind: Kind): number { return this.now() - (this.book.last[kind] ?? 0); }
+
+  /** Set aside the worst case, or return null when it would not fit in the day or in this kind's share of it. */
+  reserve(kind: Kind, worst: number, share = 1): Ticket | null {
+    this.turn();
+    if (!Number.isFinite(worst) || worst <= 0) return null;
+    if (this.book.spent + worst > this.cap || (this.book.byKind[kind] ?? 0) + worst > this.cap * share) return null;
+    const next: Book = { ...this.book, calls: this.book.calls + 1, spent: this.book.spent + worst, byKind: { ...this.book.byKind, [kind]: (this.book.byKind[kind] ?? 0) + worst }, last: { ...this.book.last, [kind]: this.now() } };
+    // On disk first. If that fails this throws, and no call is made.
+    writeSafely(this.path, JSON.stringify(next));
+    this.book = next;
+    return { kind, worst, day: this.book.day, settled: false };
+  }
+  /** Put back what was not used. */
+  settle(t: Ticket, actual: number): void {
+    if (t.settled || !Number.isFinite(actual) || actual < 0) return;
+    t.settled = true;
+    this.turn();
+    if (t.day !== this.book.day) return;
+    const change = actual - t.worst;
+    this.book.spent = Math.max(0, this.book.spent + change);
+    this.book.byKind[t.kind] = Math.max(0, (this.book.byKind[t.kind] ?? 0) + change);
+    writeSafely(this.path, JSON.stringify(this.book));
+  }
+}

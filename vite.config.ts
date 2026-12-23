@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 
 /** Writes the service worker with the exact list of files in this build. */
 const offline = (): Plugin => ({
@@ -19,16 +18,21 @@ const offline = (): Plugin => ({
     this.emitFile({ type: 'asset', fileName: 'sw.js', source });
   },
 });
-/** The single file has nothing beside it, so it can't point at icons or a manifest. */
-const alone = (): Plugin => ({
-  name: 'alone',
-  transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/<!-- app -->[\s\S]*?<!-- \/app -->/, '<meta name="viewport" content="width=device-width, initial-scale=1">') },
+/** Changes when anything that decides how he lives changes, so that an old page can tell it is out of date. */
+const rules = (): string => {
+  const hash = createHash('sha256');
+  for (const f of ['src/config.ts', 'src/timeline.ts', ...readdirSync('src/sim').sort().map((f) => `src/sim/${f}`)]) hash.update(readFileSync(f));
+  return hash.digest('hex').slice(0, 12);
+};
+/** While developing, he is the one that `npm run keep` left in data/. */
+const local = (): Plugin => ({
+  name: 'local-life',
+  configureServer(server) {
+    server.middlewares.use('/life.json', (_, res) => { if (existsSync('data/life.json')) res.end(readFileSync('data/life.json')); else { res.statusCode = 404; res.end(); } });
+  },
 });
-
 // `base: './'` keeps every asset path relative, so dist/ works from any static host or subfolder.
-export default defineConfig(({ mode }) => ({
-  base: './',
-  publicDir: mode === 'single' ? false : 'public',
-  plugins: mode === 'single' ? [alone(), viteSingleFile()] : [offline()],
-  build: { outDir: mode === 'single' ? 'dist-single' : 'dist', chunkSizeWarningLimit: 1200 },
-}));
+export default defineConfig(({ mode }) => mode === 'keeper'
+  // The keeper is bundled whole, so running it needs Node and nothing else.
+  ? { define: { __RULES__: JSON.stringify(rules()) }, publicDir: false, build: { ssr: 'keeper/main.ts', outDir: 'dist-keeper', target: 'node22' }, ssr: { noExternal: true } }
+  : { define: { __RULES__: JSON.stringify(rules()) }, base: './', plugins: [offline(), local()], build: { chunkSizeWarningLimit: 1200 } });

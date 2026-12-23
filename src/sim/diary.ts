@@ -60,6 +60,21 @@ const LINES: Record<string, readonly string[]> = {
   'shelter:0': ['It rained on me. I took it personally.', 'I got caught in the rain and had to wait it out with my tail over my feet.', 'The sky leaked again. I hid until it was fixed.'],
   'rainwatch:0': ['I watched the rain from my window and bet on the drops. I lost to myself.', 'It poured, and I was indoors. That’s the best way round.'],
   'puddles:0': ['I got wet ON PURPOSE. It’s completely different.', 'I jumped in all of the puddles, and then I did the good one twice.'],
+  'gather:0': ['I went out with empty pockets and came back with full ones. Mostly sticks. Some of them were excellent.', 'I collected things that will be useful once I know what they’re for.'],
+  'study:0': ['I read until my question had babies and now there are more questions.', 'I looked something up. I nodded a lot, so it must have gone in.'],
+  'plan:0': ['I drew a plan. It has arrows. The arrows are the best part.', 'I had an idea and I caught it on paper before it got away.'],
+  'build:0': ['I built some more of my thing. It’s starting to look like something, and nearly the right something.', 'I worked on my building. I have a splinter and I’m proud of it.'],
+  'build:1': ['A bit fell off my building and landed on my paw. We’re not speaking.', 'I measured twice and it was still wrong. Building is mostly doing it again.'],
+  'mend:0': ['I mended the wobbly bit. It wobbles somewhere else now, but less.', 'I fixed something I made. Old things need visiting.'],
+  'made:0': ['I FINISHED IT. {what}. I made that. With these paws.', '{what} is done! I walked round it four times and it was still there every time.'],
+  'interest:0': ['I can’t stop thinking about {what}. It started today and I don’t know where it goes.', 'New favourite thing to wonder about: {what}.'],
+  'bored:0': ['I think I’m finished with {what}. We had a good time.', 'I noticed that I hadn’t thought about {what} for days.'],
+  'learned:0': ['I found out something about {what}. {fact}', 'I looked up {what}, and listen to this. {fact}'],
+  'skill:0': ['I think I’m getting good at {what}. I didn’t notice it happening. It just stopped going wrong.', 'I’m better at {what} than I used to be. Practice works. How annoying.'],
+  'fan:0': ['{who} used {what}! I watched from behind a bush so I wouldn’t put them off.', 'I saw {who} trying out {what}. Nobody asked them to. They just WANTED to.'],
+  'broke:0': ['{what} fell to bits today. I said a few words. One of them was “bits”.', 'Goodbye, {what}. You were very useful and then you were very flat.'],
+  'undone:0': ['I took {what} apart to make room. The bits will be something else soon. That’s how bits work.'],
+  'use:0': ['I spent some time with a thing I built. It still works. I still can’t believe it.', 'I went and used my own invention. No queue.'],
   'tidy:0': ['I tidied the house. I moved a sock. You can really see the difference where the sock was.', 'Big clean today: one sock, relocated.'],
 };
 
@@ -92,6 +107,11 @@ function interest(s: SimState, e: LifeEvent, day: number): number {
 }
 
 function fill(s: SimState, line: string, e: LifeEvent, rng: Rng): string {
+  if (e.what) {
+    const [what = '', more = ''] = e.what.split('|');
+    line = line.replaceAll('{what}', what).replaceAll('{fact}', more).replaceAll('{who}', more);
+    return line[0]!.toUpperCase() + line.slice(1);
+  }
   if (!e.who) return line.replaceAll('{n}', String(e.n));
   const v = villager(e.who);
   const topic = v.topics[Math.floor(rng.next() * v.topics.length)]!;

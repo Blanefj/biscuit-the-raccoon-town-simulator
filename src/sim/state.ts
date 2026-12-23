@@ -1,3 +1,4 @@
+import type { Growth } from './growth';
 import type { Mood, Pose } from './poses';
 import type { Building, SpotId } from './spots';
 import type { PlaceId, Pt } from './town';
@@ -27,6 +28,8 @@ export interface Doing {
   /** Labels of what he nearly did instead. */
   tempted: string[];
   outcome: number;
+  /** Which of his own creations is involved, if any. */
+  thing?: number | null;
   /** How many times he has had to chase a villager who moved on. */
   chased: number;
 }
@@ -47,8 +50,10 @@ export interface LifeEvent {
   n: number;
   /** 0 for the everyday, toward 1 for things you may never see. */
   rarity: number;
+  /** The name of the thing, interest or fact involved. */
+  what?: string;
 }
-export interface DiaryEntry { day: number; mood: Mood; text: string[]; about: string[]; sketch: string }
+export interface DiaryEntry { day: number; mood: Mood; text: string[]; about: string[]; sketch: string; /** Written with help from a language model rather than from his own phrases. */ helped?: true }
 
 export interface Body {
   x: number; y: number;
@@ -59,7 +64,7 @@ export interface Body {
   travelled: number;
   inside: Building | null;
 }
-export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[] }
+export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[]; /** Trying out something Biscuit made. */ visit?: { thing: number; until: number } | null }
 
 /** The whole simulation as plain data, so saving is just JSON. */
 export interface SimState {
@@ -85,6 +90,8 @@ export interface SimState {
   lastGreeted: Partial<Record<VillagerId, number>>;
   memories: Memory[];
   neighbours: Neighbour[];
+  /** Everything he has become, as opposed to everything he was given. */
+  growth: Growth;
   /** Events and hours of weather since the last diary entry. */
   today: LifeEvent[];
   sky: Record<WeatherKind, number>;

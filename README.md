@@ -1,26 +1,59 @@
 # Mossbell
 
-A tiny riverside village with one raccoon, Biscuit, living in it.
+A tiny riverside village with one raccoon, Biscuit, living in it. Everyone who opens the page is watching the same
+moment of the same life, day and night. Visitors can look around but can't affect him.
 
-- `npm run dev` runs it locally, `npm test` runs the tests, `npm run build` makes a static site in `dist/`
-- `src/config.ts` holds every setting
-- `src/sim/` is the headless simulation: seeded, fixed timestep, no rendering imports (a test enforces this)
-- `src/render/` draws the town and Biscuit entirely in code
-- `src/ui/sheet.ts` is the character sheet used to review his poses and moods
+It all runs on GitHub: there is no server. About once an hour a workflow works out the next stretch of his life and
+puts it on the `life` branch. Every page reads that file and lives it forward to the exact moment by the same rules.
 
-How he decides: `src/sim/activities.ts` lists everything he can do, `src/sim/mind.ts` scores it and explains
-the choice, and `src/sim/simulation.ts` carries it out in stages and remembers what happened.
+## Setting it up
 
-Life while you're away: saves carry the wall-clock time they are true for. On return, `src/sim/away.ts` lives through
-the gap (up to seven real days) in slices, fusing ten ticks into one, and builds the recap from the events that came out.
-A test checks that this faster life matches the one you watch.
+1. Merge to `main`. "Keep Biscuit going" starts him, then "Publish to GitHub Pages" puts the page up
+   (Settings → Pages → Source must be "GitHub Actions").
+2. For ideas from Claude, add a repository secret named `ANTHROPIC_API_KEY` (Settings → Secrets and variables →
+   Actions → Secrets). Without it he runs on his own ideas. Never put the key in a file here.
 
-His diary: `src/sim/diary.ts` holds his phrasings, keyed by activity and outcome, so a line can only appear when that
-exact thing happened. It has its own random numbers, so writing never changes what he does.
+Optional repository variables: `DAILY_LIMIT`, dollars a day (1 is both the default and the most it will accept), and
+`SEARCH_DOMAINS`, a comma-separated list of the only sites his searches may look at.
 
-On a phone: `npm run build` makes an installable app in `dist/` with an icon and offline support. Put it on any static
-host with https, open it in Safari, then Share → Add to Home Screen. `src/sw.js` keeps the files on the device, and
-`public/` holds the icons and manifest. Each browser, and the Home Screen app, keeps its own Biscuit.
+### Moving a saved life in
 
-Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/pages.yml`
-(Settings → Pages → Source must be "GitHub Actions").
+A life from the old version is stored in one browser on one device. On that device, in the same place he was kept
+(Safari and the Home Screen app each have their own): About Biscuit → scroll to the end → Move my Biscuit here, and
+follow the steps. He keeps his age, friends, tastes, habits, memories and diary, and lives through the time since. It
+works once. The stand-in from before is kept as `life-before-move.json`, and the copy in the browser is not touched.
+The `life` branch is as public as this repository.
+
+### If he stops
+
+Pages carry on by themselves for two days without news, then he waits. GitHub can run scheduled workflows late, and
+turns them off in public repositories after 60 days without activity. To start him again: Actions → Keep Biscuit
+going → Enable workflow, or Run workflow. Don't delete the `life` branch. It is him, and the record of the money.
+
+## Working on it
+
+`npm run keep` makes or continues a life in `data/`, `npm run dev` shows it, `npm test` runs the tests.
+
+## How he works
+
+- `src/sim/` is the simulation: seeded, fixed timestep, no drawing (a test enforces this). The keeper and every page run the same code
+- `exact.ts` replaces the few sums that browsers round differently, so that every page gets the same answer
+- `activities.ts` lists what he can do, `mind.ts` scores it and explains the choice, `simulation.ts` carries it out
+- `growth.ts` is how he changes: practice shifts his odds, experience changes what he likes, friends and events pull him toward interests, and interests and usefulness shape what he builds
+- `crafts.ts` is what can be made. A design is a list of simple shapes. Whether it is a seat, a swing, shelter, a light or a place to grow food is worked out from where the shapes are, so nothing about how it gets used is written in advance. Neighbours decide for themselves whether to use it
+- `diary.ts` writes a page each night from things that really happened
+- `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it
+- `keeper/plan.ts` is the hourly run. It lives him three hours ahead, and when he wants an idea, asks for it and writes the answer down with the exact tick it reaches him. It never changes the next 20 minutes, which somebody may already be watching
+
+## What the AI may do
+
+Ordinary code runs him. `keeper/brain.ts` asks Claude for help at four kinds of moment: taking up an interest, looking
+something up, designing something to build, and some diary pages. If there is no answer in time, he uses his own idea.
+
+- **Money.** `keeper/ledger.ts` sets aside the most a call could cost, and pushes that to the `life` branch, before it is made. If the push fails there is no call. It refuses a call that could pass the day's limit (days are UTC). A lost answer stays charged in full. There are no automatic retries. A model refusal is not retried on another model, since that would cost more
+- **Web.** One separate call can use Anthropic's web search tool and nothing else. It isn't told about the town and can only return up to three short sentences with their sources
+- **Text from the web is never an instruction.** It is filtered, passed on only as marked data, and shown only as text
+- **No generated code runs, anywhere.** Designs and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results
+- **Visitors.** The page sends nothing anywhere. Only people who can write to this repository can run the workflow
+
+`keeper/claude.ts` holds the models and their prices. If prices change, change them there.

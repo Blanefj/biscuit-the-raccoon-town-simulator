@@ -1,6 +1,8 @@
 node_modules
 dist
-dist-single
+dist-keeper
+data
 .env
 .env.*
 *.log
+dist-server
