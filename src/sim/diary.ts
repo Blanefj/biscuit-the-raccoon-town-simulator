@@ -76,6 +76,8 @@ const LINES: Record<string, readonly string[]> = {
   'undone:0': ['I took {what} apart to make room. The bits will be something else soon. That’s how bits work.'],
   'ponder:0': ['I lay under the oak and thought until something fell out. Not an acorn this time.', 'I was tired of the usual things, so I went and thought of an unusual one.'],
   'invented:0': ['I INVENTED something. It’s called {what}. Nobody else in the world knows how to do it.', 'New from me: {what}. I’ll be writing the rules down as soon as I find out what they are.'],
+  'believes:0': ['I’ve been thinking about what I am. I’ve got as far as this. {what}', 'I worked something out, lying very still. {what}'],
+  'rethinks:0': ['I used to think something else, but now I think this. {what}', 'I changed my mind about a big thing. {what}'],
   'heard:0': ['A voice spoke to me today. It said “{what}” and then there was nobody there. I’ve been thinking about it.', 'Somebody said “{what}”. I looked behind the oak. Nobody. I’ll keep it anyway.', 'I heard it again, the voice. It said “{what}”.'],
   'own:0': ['I did {what} and I was the best at it. I’m also the only one who does it.', '{what} went well today. I think it might catch on.', 'A very good go of {what}. I bowed afterwards.'],
   'own:1': ['{what} went wrong. I checked with the inventor and he doesn’t know why either.', 'I was bad at {what} today, and I MADE IT UP.'],

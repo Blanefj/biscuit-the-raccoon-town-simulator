@@ -2,6 +2,7 @@ import { CONFIG } from '../config';
 import { plain } from './crafts';
 import { asTheme, SUBJECTS, take, themeOf, THEMES, tidyName, type Mark, type Theme } from './growth';
 import type { Rng } from './rng';
+import { believe, checkNotice, WEIGHT, wonder, type Notice } from './self';
 import type { FoodId, SimState } from './state';
 import { PLACES, type PlaceId } from './town';
 import { VILLAGERS, type VillagerId } from './villagers';
@@ -20,9 +21,11 @@ export interface Word {
   friend: VillagerId | null;
   place: PlaceId | null;
   food: FoodId | null;
+  /** What it makes him think he is, or his world is, if it goes that deep. */
+  belief: Notice | null;
 }
 /** A word that is still going round in his head. */
-export interface Told extends Omit<Word, 'topic'> { at: number; until: number; theme: Theme | null }
+export interface Told extends Omit<Word, 'topic' | 'belief'> { at: number; until: number; theme: Theme | null }
 
 /** In-game hours that something he was told stays on his mind. */
 const LINGERS = 36;
@@ -44,7 +47,7 @@ export function checkWord(raw: unknown): Word | null {
   return {
     said, thought, feeling: typeof r.feeling === 'number' && Number.isFinite(r.feeling) ? clamp(r.feeling, -1, 1) : 0,
     topic: name && theme ? { name, theme, questions } : null,
-    friend: oneOf(r.friend, VILLAGERS.map((v) => v.id)), place: oneOf(r.place, PLACES.map((p) => p.id)), food: oneOf(r.food, FOODS),
+    friend: oneOf(r.friend, VILLAGERS.map((v) => v.id)), place: oneOf(r.place, PLACES.map((p) => p.id)), food: oneOf(r.food, FOODS), belief: checkNotice(r.belief),
   };
 }
 
@@ -81,7 +84,7 @@ export function makeOfIt(said: string): Word {
       : food ? 'A voice mentioned FOOD. I heard it quite clearly.'
         : place ? 'Somebody reminded me of a place. My feet are thinking about it.'
           : feeling < 0 ? 'Somebody said something, and it stung a bit.' : feeling > 0.5 ? 'Somebody said something nice to me. I’m keeping it.' : 'Somebody told me something. I’m turning it over.';
-  return { said, thought, feeling, topic: name ? { name, theme: theme ?? 'stories', questions: [] } : null, friend, place, food };
+  return { said, thought, feeling, topic: name ? { name, theme: theme ?? 'stories', questions: [] } : null, friend, place, food, belief: wonder(said) };
 }
 
 /** He hears it. */
@@ -93,6 +96,7 @@ export function hear(s: SimState, r: Rng, w: Word, mark: Mark): void {
   s.needs.social = clamp(s.needs.social + 0.08, 0, 1);
   s.thought = { text: w.thought, n: s.thought.n + 1 };
   mark('heard', w.said, `${s.body.pose === 'sleep' ? 'In his sleep, he heard a voice say' : 'He heard a voice say'}: “${w.said}”`, w.feeling * 0.4);
+  if (w.belief) believe(s, w.belief, WEIGHT.told, mark);
   if (!w.topic) return;
   const { name, questions } = w.topic;
   const known = g.interests.find((i) => i.name === name);

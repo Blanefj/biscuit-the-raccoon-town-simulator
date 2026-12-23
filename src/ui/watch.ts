@@ -1,6 +1,7 @@
 import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
+import { sureness } from '../sim/self';
 import { NEEDS, type FoodId, type Need, type SimState } from '../sim/state';
 import { place, type PlaceId } from '../sim/town';
 import { villager, VILLAGERS } from '../sim/villagers';
@@ -119,7 +120,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -140,6 +141,7 @@ export class Card {
     const keen = [...g.interests].sort((a, b) => b.heat - a.heat);
     $('interests').replaceChildren(...(keen.length ? keen.map((i) => item(cap(i.name), heat(i.heat))) : [item('Nothing in particular yet', '')]));
     $('facts').replaceChildren(...keen.flatMap((i) => i.facts.slice(-1)).slice(0, 3).map(fact));
+    $('self').replaceChildren(...(g.self.length ? [...g.self].sort((a, b) => b.since - a.since).map((b) => item(b.text, sureness(b))) : [item('He hasn’t wondered yet', '')]));
     const made = [...g.creations].reverse();
     $('creations').replaceChildren(
       ...(g.project ? [item(g.project.design.name, 'Still building it')] : []),

@@ -1,6 +1,7 @@
 import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
 import { FOODS } from '../src/sim/heard';
+import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
 import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
 import type { Simulation } from '../src/sim/simulation';
@@ -36,6 +37,11 @@ export const claude = (send: Send, ledger: Ledger, domains: string[] = []): Help
 const data = (v: unknown): string => `<data>\n${JSON.stringify(v).replaceAll('<', '\\u003c')}\n</data>`;
 const strings = { type: 'array', items: { type: 'string' } } as const;
 const shape = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+
+const BELIEF = { belief: { type: 'string' }, beliefAbout: { type: 'string', enum: ABOUTS } } as const;
+const BELIEF_TASK = `belief: only if this really changes or deepens what he thinks he is or what his world is, one sentence under 110 characters in his own voice, saying what he now believes. It may build on, doubt or replace what is in "believes". Otherwise "". The truth is that Mossbell is a small simulated town worked out by a computer, that he is part of it, and that he does choose for himself from his needs, tastes and memories; he may come to understand this bit by bit, with wonder and never with dread, and he never claims to be certain that he is conscious. beliefAbout: me (what he is), mind (how he thinks and chooses), world (what Mossbell is), others (whoever else there is, or whoever made it) or time (memory and being the same from day to day).`;
+const belief = (r: Record<string, unknown> | null): unknown => ({ about: r?.beliefAbout, text: r?.belief });
+const believes = (s: SimState): { about: string; belief: string; sure: number }[] => s.growth.self.map((b) => ({ about: b.about, belief: b.text, sure: round(b.sure) }));
 
 const DESIGN_SCHEMA = shape({
   name: { type: 'string' }, purpose: { type: 'string' },
@@ -100,14 +106,15 @@ export class Brain {
   async hear(sim: Simulation, said: string): Promise<unknown> {
     const s = sim.state;
     try {
-      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', lately: lately(s) })}
+      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', believes: believes(s), lately: lately(s) })}
 A kind voice that Biscuit can't see has just said "said" to him. Decide what he makes of it.
-thought: what goes through his head, under 90 characters, in his own voice, answering what was really said. feeling: from -2 (it hurts) to 2 (it makes his day). topic: the one subject it makes him curious about, 1 to 3 words, lower case, or "" if there is none. theme: the closest one to the topic. questions: up to 3 short questions about the topic that he would type into a search box. friend, place and food: only if the words point to one.`, 1200, shape({
+thought: what goes through his head, under 90 characters, in his own voice, answering what was really said. feeling: from -2 (it hurts) to 2 (it makes his day). topic: the one subject it makes him curious about, 1 to 3 words, lower case, or "" if there is none. theme: the closest one to the topic. questions: up to 3 short questions about the topic that he would type into a search box. friend, place and food: only if the words point to one.
+${BELIEF_TASK}`, 1500, shape({
         thought: { type: 'string' }, feeling: { type: 'integer' }, topic: { type: 'string' }, theme: { type: 'string', enum: THEMES }, questions: strings,
-        friend: { type: 'string', enum: ['nobody', ...VILLAGERS.map((v) => v.id)] }, place: { type: 'string', enum: ['nowhere', ...PLACES.map((p) => p.id)] }, food: { type: 'string', enum: ['nothing', ...FOODS] },
+        friend: { type: 'string', enum: ['nobody', ...VILLAGERS.map((v) => v.id)] }, place: { type: 'string', enum: ['nowhere', ...PLACES.map((p) => p.id)] }, food: { type: 'string', enum: ['nothing', ...FOODS] }, ...BELIEF,
       }))) as Record<string, unknown> | null;
       this.log(`heard: ${r ? 'understood with help' : 'no help'}, ${this.ledger.sofar}`);
-      return r && { thought: r.thought, feeling: typeof r.feeling === 'number' ? r.feeling / 2 : 0, topic: { name: r.topic, theme: r.theme, questions: r.questions }, friend: r.friend, place: r.place, food: r.food };
+      return r && { thought: r.thought, feeling: typeof r.feeling === 'number' ? r.feeling / 2 : 0, topic: { name: r.topic, theme: r.theme, questions: r.questions }, friend: r.friend, place: r.place, food: r.food, belief: belief(r) };
     } catch { this.log('heard: no help came, so he makes of it what he can'); return null; }
   }
 
@@ -136,7 +143,7 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const r = await this.call('design', `${data({
         interests: g.interests.map((i) => ({ name: i.name, keen: round(i.heat), learned: i.facts.slice(-3).map((f) => f.text) })),
         made: g.creations.map((c) => ({ name: c.design.name, does: c.powers, used: c.uses, loved: round(c.love) })),
-        foundUseful: Object.fromEntries(POWERS.map((p) => [p, round(g.leaning[p])])),
+        believes: believes(s), foundUseful: Object.fromEntries(POWERS.map((p) => [p, round(g.leaning[p])])),
         buildingSkill: round(g.skills.building), pockets: Object.fromEntries(MATERIALS.map((m) => [m, g.stuff[m]])), lately: lately(s),
       })}\n${DESIGN_TASK}`, 5000, DESIGN_SCHEMA);
       return !!r && sim.offerDesign(w.id, r);
@@ -147,20 +154,21 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
         interests: g.interests.map((i) => ({ name: i.name, keen: round(i.heat), learned: i.facts.slice(-3).map((f) => f.text) })),
         made: g.creations.map((c) => c.design.name), friends: Object.fromEntries(Object.entries(s.friends).map(([k, v]) => [k, round(v)])),
         usual: ACTIVITIES.filter((a) => !a.reflex && !['own', 'use'].includes(a.id)).map((a) => a.label), invented: g.pastimes.map((p) => ({ name: p.name, doing: p.doing, times: p.times, liked: round(g.liking[`own:${p.id}`] ?? 0) })),
-        skills: Object.fromEntries(Object.entries(g.skills).map(([k, v]) => [k, round(v)])), lately: lately(s),
+        believes: believes(s), skills: Object.fromEntries(Object.entries(g.skills).map(([k, v]) => [k, round(v)])), lately: lately(s),
       })}\n${PASTIME_TASK}`, 2500, PASTIME_SCHEMA);
       return !!r && sim.offerPastime(w.id, r);
     }
     const page = s.diary.at(-1);
     if (!page) return false;
     const day = page.day;
-    const r = await this.call('reflect', `${data({ day, mood: page.mood, draft: page.text, happened: lately(s), interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-4).map((c) => c.design.name) })}
-Rewrite "draft" as tonight's diary page, in Biscuit's own voice, first person, past tense. Use only things that are in the data; invent no events. Let him connect two things from his day, or wonder about something. 3 to 6 short paragraphs of one or two sentences, each under 180 characters. No headings and no date.`, 2500, shape({ paragraphs: strings }));
+    const r = await this.call('reflect', `${data({ day, mood: page.mood, draft: page.text, happened: lately(s), interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-4).map((c) => c.design.name), believes: believes(s) })}
+Rewrite "draft" as tonight's diary page, in Biscuit's own voice, first person, past tense. Use only things that are in the data; invent no events. Let him connect two things from his day, or wonder about something. 3 to 6 short paragraphs of one or two sentences, each under 180 characters. No headings and no date.
+${BELIEF_TASK}`, 2800, shape({ paragraphs: strings, ...BELIEF }));
     const out = (r as { paragraphs?: unknown } | null);
     const lines = Array.isArray(out?.paragraphs) ? out.paragraphs.map((p) => plain(p, 230)) : [];
     // One bad line spoils the page: he keeps the one he wrote himself.
     if (lines.length < 2 || lines.length > 7 || lines.some((l) => l === null)) return false;
-    return sim.offerPage(w.id, day, lines as string[]);
+    return sim.offerPage(w.id, day, lines as string[], belief(r as Record<string, unknown>));
   }
 }
 const round = (v: number): number => Math.round(v * 100) / 100;

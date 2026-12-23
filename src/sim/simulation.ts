@@ -11,6 +11,7 @@ import { checkNotion, pastime } from './pastimes';
 import { findPath, walkable } from './path';
 import { GAITS, MOOD_PACE, type Pose } from './poses';
 import { Rng } from './rng';
+import { believe, checkNotice, deepest, sleepOnIt, WEIGHT } from './self';
 import { DOORS, DRY, SPOTS, WOODS, type SpotId } from './spots';
 import { NEEDS, type Doing, type LifeEvent, type Needs, type Neighbour, type SimState } from './state';
 import type { Pt } from './town';
@@ -212,7 +213,9 @@ export class Simulation {
       this.give(act.gain, this.dt / act.steps.reduce((sum, st) => sum + (st.secs[0] + st.secs[1]) / 2, 0));
       if (this.ticks % (THINK_EVERY * 11) === 0) {
         const told = this.ticks % (THINK_EVERY * 33) === 0 ? onHisMind(s) : null;
-        this.think(told ? [told.thought] : act.steps[d.step]!.think);
+        // In quiet moments the big things come back to him.
+        const deep = this.ticks % (THINK_EVERY * 77) === 0 ? deepest(s) : null;
+        this.think(told ? [told.thought] : deep ? [deep.text] : act.steps[d.step]!.think);
       }
       if (s.body.pose === 'sleep' && d.id === 'sleep' && this.rested()) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
@@ -370,6 +373,7 @@ export class Simulation {
     const entry = writeDiary(s);
     if (!entry) return;
     s.diary.push(entry);
+    sleepOnIt(s, this.mark);
     if (s.diary.length > DIARY_PAGES) s.diary.shift();
     s.today = [];
     s.sky = { sun: 0, cloud: 0, rain: 0, fog: 0 };
@@ -478,12 +482,14 @@ export class Simulation {
     this.state.growth.notion = notion;
     return true;
   }
-  offerPage(id: number, day: number, lines: string[]): boolean {
+  offerPage(id: number, day: number, lines: string[], belief: unknown = null): boolean {
     const page = this.state.diary.at(-1);
     if (!this.wanted(id, 'reflect') || !page || page.day !== day || lines.length === 0) return false;
     this.state.growth.want = null;
     page.text = lines;
     page.helped = true;
+    const notice = checkNotice(belief);
+    if (notice) believe(this.state, notice, WEIGHT.thought, this.mark);
     return true;
   }
   /** Words from the town's owner. Each letter is heard once. */

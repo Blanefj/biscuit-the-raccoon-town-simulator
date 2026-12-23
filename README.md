@@ -57,6 +57,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `growth.ts` is how he changes: practice shifts his odds, experience changes what he likes, friends and events pull him toward interests, and interests and usefulness shape what he builds
 - `crafts.ts` is what can be made. A design is a list of simple shapes. Whether it is a seat, a swing, shelter, a light or a place to grow food is worked out from where the shapes are, so nothing about how it gets used is written in advance. Neighbours decide for themselves whether to use it
 - `pastimes.ts` is what he can invent to do. When he gets tired of the usual things he makes up a new one: a list of places to go and ways to move, with a name. What it does for him is worked out from the steps, he weighs it up like anything else, and he gives up the ones that go badly
+- `self.ts` is what he believes about himself and his world, at most one belief about each of five things. They come from what the owner tells him, his nightly reflection and his own life. A belief settles in over time, and new ideas can shake or replace it. They show up in his thoughts, diary, answers, choices and inventions
 - `diary.ts` writes a page each night from things that really happened
 - `src/sound/` is the music and the town's sounds, made in the browser with no recordings. `score.ts` writes the tune from the time, so everyone hears the same one, and `cues.ts` listens to the simulation without touching it
 - `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it

@@ -7,6 +7,7 @@ import type { Rng } from './rng';
 import { DOORS, SPOTS } from './spots';
 import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
 import type { Told } from './heard';
+import type { Belief } from './self';
 import type { Doing, Need, SimState } from './state';
 import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, WORLD, type Pt } from './town';
 import { VILLAGERS, type VillagerId } from './villagers';
@@ -72,6 +73,8 @@ export interface Growth {
   lastPastime: number;
   /** The last thing he was told, and the number of the letter it came in, so that none is heard twice. */
   told: Told | null;
+  /** What he believes about himself and his world. */
+  self: Belief[];
   letter: number;
   want: Want | null;
   nextId: number;
@@ -84,7 +87,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;

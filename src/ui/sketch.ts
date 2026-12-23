@@ -24,7 +24,7 @@ const FOR: Record<string, string> = {
   bun: 'bun', toast: 'bun', cheese: 'bun', bins: 'bun', wash: 'bun', berries: 'leaf', carrot: 'leaf', fish: 'fish', 'fish:2': 'boot', stones: 'sun', sunset: 'sun', watch: 'sun',
   stars: 'stars', telescope: 'stars', fireflies: 'stars', oak: 'leaf', nap: 'bed', doze: 'bed', dig: 'button', 'dig:0': 'leaf', 'dig:2': 'key', cocoa: 'mug', read: 'book', atlas: 'book',
   shelter: 'rain', rainwatch: 'rain', puddles: 'rain', chat: 'heart', explore: 'mushroom', 'explore:0': 'leaf', 'explore:2': 'stars', butterfly: 'butterfly', sniff: 'flower',
-  wish: 'well', browse: 'sun', dance: 'tail', tidy: 'tail', ghosts: 'ghost', ponder: 'leaf', invented: 'sun', own: 'stars', heard: 'heart',
+  wish: 'well', browse: 'sun', dance: 'tail', tidy: 'tail', ghosts: 'ghost', ponder: 'leaf', invented: 'sun', own: 'stars', heard: 'heart', believes: 'stars', rethinks: 'stars',
 };
 export function sketch(key: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

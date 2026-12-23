@@ -2,6 +2,7 @@ import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/g
 import { onHisMind } from './sim/heard';
 import { foodName, isOpen } from './sim/mind';
 import type { Pastime } from './sim/pastimes';
+import type { About } from './sim/self';
 import type { FoodId, Need, SimState } from './sim/state';
 import { place, PLACES, type PlaceId, type Pt } from './sim/town';
 import { villager, VILLAGERS, type VillagerId } from './sim/villagers';
@@ -68,6 +69,11 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/^ (thanks?|thank you|cheers|ta)\b/)) return pick('You’re welcome. I liked being asked.', 'Any time. Well, not while I’m eating.');
   if (has(/^ (bye|goodbye|good ?night|night|see you|later)\b/)) return pick('Bye! I’ll be here. I live here.', 'Goodbye. I’ll carry on, then.');
   if (has(/\b(i am|i feel|feeling) (so |very |really |a bit |quite )?(sad|lonely|upset|unhappy|down|worried|scared)\b/)) return pick('Oh no. When I’m like that I find somebody to sit near. Or a bun. Is there somebody you could sit near?', 'I’m sorry. You can watch me for a while, if it helps. I’ll do something silly sooner or later.');
+
+  // ---- The big questions, unless he is only being asked what he has read or why he chose his lunch.
+  const deep = has(/\b(know|learn\w*|found out|tell me( more)?|read) about\b|\bwhy\b/) ? null : has(/\b(simulat\w*|computer|numbers|this world|your world|mossbell real|is (any of )?(this|it) real)\b/) ? 'world' : has(/\b(conscious\w*|self|soul|what (do you think )?you (really )?are|who (do you think )?you (really )?are|exist\w*|aware|understand yourself)\b/) ? 'me'
+    : has(/\b(free will|make (your own )?(decisions|choices)|choose|decide for yourself)\b/) ? 'mind' : has(/\b(who made (you|this|mossbell)|creator)\b/) ? 'others' : has(/\b(believe|beliefs)\b/) && !has(/\bghosts?\b/) ? 'any' : null;
+  if (deep) return self(s, deep, n);
 
   // ---- Things with names come first: his creations, inventions, interests and neighbours.
   const named = subject(q, words, s);
@@ -153,6 +159,13 @@ function reply(q: string, s: SimState, n: number): string {
   return `${pick('I don’t know about that.', 'Hm. I turned that over, and there was nothing underneath.', 'That one’s too big for me.', 'I haven’t got an answer for that in my head.')} ${thinking(s, n)}`;
 }
 
+function self(s: SimState, about: About | 'any', n: number): string {
+  const all = s.growth.self;
+  const b = (about === 'any' ? null : all.find((x) => x.about === about)) ?? all[n % Math.max(1, all.length)];
+  if (!b) return 'I haven’t worked that out yet. I know I’m a raccoon, and that I live in a very small town made of numbers. The rest is still under the bed.';
+  const lead = about !== 'any' && b.about !== about ? 'I haven’t got to the bottom of that one. But I do think this.' : b.sure > 0.7 ? 'I’m sure about this.' : b.sure > 0.4 ? 'This is as far as I’ve got.' : 'I’m not certain, but I wonder.';
+  return `${lead} ${last(b.text)}`;
+}
 const last = (t: string): string => (/[.!?…]$/.test(t) ? t : `${t}.`);
 function best<K extends string>(love: Partial<Record<K, number>>): K | null {
   const top = (Object.entries(love) as [K, number][]).sort((a, b) => b[1] - a[1])[0];
@@ -192,7 +205,7 @@ function mood(s: SimState): string {
 }
 /** A memory in his own words. What he read is left exactly as it was. */
 function told(note: string): string {
-  const [head = '', ...fact] = note.split(/(?<=learned something|heard a voice say): /);
+  const [head = '', ...fact] = note.split(/(?<=learned something|heard a voice say|worked something out|changed his mind): /);
   return fact.length ? `${mine(head)}: ${fact.join(': ')}` : mine(note);
 }
 const why = (s: SimState): string => (s.doing?.reason ? `${mine(s.doing.reason)}` : 'I don’t know yet. I’m between reasons.');
@@ -312,6 +325,6 @@ export function suggestions(s: SimState, asked: ReadonlySet<string>): string[] {
   return [
     'What are you doing?', ...(act && !act.reflex ? ['Why that?'] : []), g.project ? `How is ${g.project.design.name} going?` : 'What have you made?', 'What are you thinking about?',
     ...(keen ? [`What do you know about ${keen.name}?`] : []), ...[...g.pastimes].reverse().slice(0, 1).map((p) => `What is ${p.name}?`),
-    'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
+    ...(g.self.length ? ['What do you think you are?'] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
   ].filter((t) => !asked.has(t)).slice(0, 3);
 }
