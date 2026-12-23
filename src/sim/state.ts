@@ -28,6 +28,8 @@ export interface Doing {
   /** Labels of what he nearly did instead. */
   tempted: string[];
   outcome: number;
+  /** How things stood when he chose it, for judging his own rules by. */
+  was?: number; so?: number;
   /** Which of his own creations is involved, if any. */
   thing?: number | null;
   /** How many times he has had to chase a villager who moved on. */

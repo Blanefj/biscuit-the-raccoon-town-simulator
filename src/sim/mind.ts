@@ -5,6 +5,7 @@ import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, read
 import { pastime, possible } from './pastimes';
 import { onHisMind, touches } from './heard';
 import { deepest, QUIET } from './self';
+import { lean, readyToTinker, ruleText } from './rules';
 import { aimReady, readyToScheme, stepOf } from './aims';
 import { buggy, readyToCode } from './code';
 import type { Mood } from './poses';
@@ -125,6 +126,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
   else if (act.id === 'scheme') { score = (score + 0.05) * (g.doings.urges.length ? 6 : 4 + itch(s.hours - g.doings.last - 3)) * atEase(s); why.push([3, g.doings.urges.length ? 'something has happened, and he means to do something about it' : 'he’s got a feeling there’s something he wants to do']); }
   else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
+  else if (act.id === 'tinker') { score = (score + 0.05) * 3; why.push([3, 'he wants to see whether his own rules are any good']); }
   else if (act.id === 'code') { score *= 3; const p = buggy(g); why.push([3, p ? `there’s a mistake in ${p.name} and it’s bothering him` : g.programs.length ? 'he has thought of something else to tell the chalk' : 'he wants to find out how instructions work']); }
   else if (act.id === 'ponder') { score *= 3; why.push([3, 'he’s a bit tired of all the usual things']); }
   else if (invented) {
@@ -169,6 +171,10 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     if (stale < 0.05 && last !== undefined) score *= 1.15;
   }
 
+  const own_ = lean(s, act.id, who);
+  score *= own_.by;
+  if (own_.rule && own_.rule.more) why.push([2 + own_.rule.much, `he has a rule about it: ${ruleText(own_.rule).replace(/\.$/, '').replace(/^When/, 'when')}`]);
+
   if (act.why) why.push([1, act.why]);
 
   const mood = s.body.mood;
@@ -202,6 +208,7 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'gather' && !shortOfStuff(s)) return false;
   if (act.id === 'plan' && (!readyToPlan(s) || s.growth.want)) return false;
   if (act.id === 'scheme' && !readyToScheme(s)) return false;
+  if (act.id === 'tinker' && !readyToTinker(s)) return false;
   if (act.id === 'code' && (!readyToCode(s) || s.growth.want)) return false;
   if (act.id === 'ponder' && (!readyToPonder(s) || s.growth.want)) return false;
   if (act.id === 'study' && (!curiousAbout(s) || s.growth.want)) return false;

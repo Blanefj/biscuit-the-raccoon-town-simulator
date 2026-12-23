@@ -8,6 +8,7 @@ import { DOORS, SPOTS } from './spots';
 import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
 import type { Told } from './heard';
 import { buggy, coded, type Draft, type Program } from './code';
+import { newCode, type Code } from './rules';
 import { aimAct, newDoings, settle, type Doings } from './aims';
 import type { Belief } from './self';
 import type { Doing, Need, SimState } from './state';
@@ -83,6 +84,8 @@ export interface Growth {
   lastCode: number;
   /** What he is trying to do, and everything that has come of it. */
   doings: Doings;
+  /** Rules of his own, which only he writes. */
+  code: Code;
   /** What he has done a lot of lately, fading over a few days. */
   rut: Record<string, { n: number; at: number }>;
   letter: number;
@@ -97,7 +100,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), code: newCode(hours), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;

@@ -1,4 +1,5 @@
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
+import { onTrial, ruleText } from './sim/rules';
 import { aimName, itemName, KINDS, mutter, stepText } from './sim/aims';
 import { listing, onSlate } from './sim/code';
 import { onHisMind } from './sim/heard';
@@ -75,6 +76,11 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\b(your |a |the )(plan|plans|scheme|aim|goal|goals|mission)\b|\b(trying to do|planning|scheming|hoping to|want to do)\b/)) return aboutAim(s, n);
   if (has(/\b(carrying|holding|in your (bag|pockets?|paws)|have you got)\b/)) return g.doings.bag.length ? `${cap(list(g.doings.bag.map(itemName)))}. It’s for something.` : 'Nothing. My paws are free and it feels strange.';
   if (has(/\b(experiments?|worked out|tested|proved?)\b/) && g.doings.known.length) return g.doings.known[g.doings.known.length - 1 - (n % g.doings.known.length)]!.text;
+  if (has(/\b(rules?|your own code|rewr[io]t\w*)\b/)) {
+    const k = g.code;
+    const r = k.rules[n % (k.rules.length || 1)];
+    return r ? `${n % 3 === 2 && k.changes.length ? 'Last thing I changed: ' + k.changes.at(-1)!.text.replace(/^He /, 'I ').replace(/\bhis\b/g, 'my').replace(/\bhimself\b/g, 'myself') : `One of mine says: “${ruleText(r)}” ${onTrial(r) ? 'I’m still testing it. I toss a coin.' : r.worth > 0.015 ? 'It’s a good one.' : 'I’ve got my doubts.'}`}` : 'I haven’t written any yet. I’m watching how things go first.';
+  }
   const coded = s.growth.programs.find((p) => q.includes(` ${bare(p.name)} `));
   if (coded || !has(/\b(good|better|best|bad) at\b/) && has(/\b(cod(e|es|ing)|program\w*|bugs?|chalk|debug\w*|algorithms?)\b/)) return aboutCode(s, coded ?? null, q, n);
   // ---- The big questions, unless he is only being asked what he has read or why he chose his lunch.

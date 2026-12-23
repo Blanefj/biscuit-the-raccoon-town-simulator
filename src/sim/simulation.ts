@@ -6,6 +6,7 @@ import { writeDiary } from './diary';
 import { checkDesign, sittable } from './crafts';
 import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
 import { checkWord, hear, onHisMind } from './heard';
+import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled } from './aims';
 import { buggy, checkProgram } from './code';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
@@ -106,8 +107,10 @@ export class Simulation {
   protected decide(): ReturnType<typeof decide> { return decide(this.state, this.rng); }
   protected choose(): void {
     const s = this.state;
+    toss(s, this.rng);
     const { pick, tempted } = this.decide();
     this.begin(pick.act, pick.who, explain(s, pick), tempted.map(optionLabel), pick.thing ?? null);
+    Object.assign(s.doing!, { was: wellbeing(s), so: soNow(s) });
     // Looking something up or designing something is when an outside mind may lend a hand.
     const hot = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0] ?? null;
     const about = pick.act.id === 'study' ? curiousAbout(s) : hot;
@@ -474,7 +477,9 @@ export class Simulation {
   /** What it leads to. */
   protected followUp(d: Doing): void {
     const s = this.state;
-    if (d.id === 'scheme') hatch(s, this.rng, this.mark);
+    learned(s, d);
+    if (d.id === 'tinker') tinker(s, this.rng, this.mark);
+    else if (d.id === 'scheme') hatch(s, this.rng, this.mark);
     else if (d.id === 'aim') carryOn(s, this.rng, d, this.mark, (t) => this.think([t]));
     else noted(s, this.rng, d, this.mark);
   }

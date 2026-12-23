@@ -209,6 +209,8 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'ponder', label: 'dreaming up something nobody has done before', idea: ['I have done everything. I need a new everything.', 'What if there was a game, and I was the only one who knew it?'], hours: [7, 21], rest: 20, weather: ['sun', 'cloud', 'fog'], traits: { curious: 1 },
     steps: [{ at: 'oakShade', pose: 'stargaze', secs: [45, 65], think: ['What if you did it backwards?', 'It needs rules. Or no rules. That’s a rule.', 'Has anybody ever… no. Nobody has.'] }],
     gain: { curiosity: 0.35, fun: 0.2 }, outcomes: [ok('cheer', 0.35, 'I’ve INVENTED something!')] },
+  { id: 'tinker', label: 'rewriting his own rules', idea: ['Time to have a look at how I work.', 'Some of my rules need looking at.'], hours: [7, 22], rest: 8, traits: { curious: 0.5 },
+    steps: [{ at: 'here', pose: 'read', secs: [16, 24], think: ['Who wrote this? Oh. Me.', 'If this, then… no. If NOT this…', 'That one stays. That one’s on thin ice.'] }], gain: { curiosity: 0.2, comfort: 0.05 }, outcomes: [ok('cheer', 0.15, 'Better. Probably.')] },
   { id: 'scheme', label: 'hatching a plan', idea: ['I want something, and I’m about to find out what.', 'Shh. I’m having an idea.'], hours: [6.5, 21], rest: 3, weather: ['sun', 'cloud', 'fog'], traits: { curious: 0.6 },
     steps: [{ at: 'here', pose: 'sit', secs: [14, 22], think: ['If I did that, then… ooh. And THEN…', 'Step one. There ought to be a step one.', 'What do I actually want? Apart from that.'] }], gain: { curiosity: 0.1, fun: 0.08, comfort: 0.05 }, outcomes: [ok('cheer', 0.12, 'I’ve got a PLAN.')] },
   // Stands in for whatever his plan needs next. What he does, where and with whom come from the plan.
