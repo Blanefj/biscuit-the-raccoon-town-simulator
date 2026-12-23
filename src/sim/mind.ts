@@ -3,6 +3,7 @@ import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
 import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, readyToPonder, shortOfStuff, themeOf, useOptions } from './growth';
 import { pastime, possible } from './pastimes';
+import { onHisMind, touches } from './heard';
 import type { Mood } from './poses';
 import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
@@ -101,6 +102,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     const i = g.interests.find((x) => x.heat === keen);
     if (i) why.push([0.7 + keen, `he can’t stop thinking about ${i.name}`]);
   }
+  const told = onHisMind(s);
+  if (told && touches(s, told, act.id, thing, who, placeId, act.food)) { score *= 1.7; why.push([2.8, 'he can’t stop thinking about what somebody told him']); }
   if (act.id === 'study') {
     const i = curiousAbout(s);
     if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }

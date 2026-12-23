@@ -5,6 +5,7 @@ import { HOURS_PER_SECOND, STEP } from './clock';
 import { writeDiary } from './diary';
 import { checkDesign, sittable } from './crafts';
 import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, tempts, visited, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
+import { checkWord, hear, onHisMind } from './heard';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { findPath, walkable } from './path';
@@ -209,7 +210,10 @@ export class Simulation {
     const act = actOf(s, d.id, d.thing);
     if (d.stage === 'perform') {
       this.give(act.gain, this.dt / act.steps.reduce((sum, st) => sum + (st.secs[0] + st.secs[1]) / 2, 0));
-      if (this.ticks % (THINK_EVERY * 11) === 0) this.think(act.steps[d.step]!.think);
+      if (this.ticks % (THINK_EVERY * 11) === 0) {
+        const told = this.ticks % (THINK_EVERY * 33) === 0 ? onHisMind(s) : null;
+        this.think(told ? [told.thought] : act.steps[d.step]!.think);
+      }
       if (s.body.pose === 'sleep' && d.id === 'sleep' && this.rested()) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
     }
@@ -442,7 +446,7 @@ export class Simulation {
     if (s.memories.length > 120) s.memories.shift();
   }
 
-  // ---- Help from outside: only ever these five kinds, already checked, and only while he still wants it
+  // ---- Help from outside: only ever these kinds, already checked, and all but the last only while he still wants it
   private wanted(id: number, kind: Want['kind']): Want | null {
     const w = this.state.growth.want;
     return w && w.id === id && w.kind === kind ? w : null;
@@ -480,6 +484,14 @@ export class Simulation {
     this.state.growth.want = null;
     page.text = lines;
     page.helped = true;
+    return true;
+  }
+  /** Words from the town's owner. Each letter is heard once. */
+  offerWord(letter: number, raw: unknown): boolean {
+    const w = checkWord(raw);
+    if (!w || !Number.isInteger(letter) || letter <= this.state.growth.letter) return false;
+    this.state.growth.letter = letter;
+    hear(this.state, this.rng, w, this.mark);
     return true;
   }
   private finish(d: Doing, _act: Activity): void {

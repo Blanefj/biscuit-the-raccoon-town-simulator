@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Away } from '../src/sim/away';
 import { Simulation } from '../src/sim/simulation';
+import { makeOfIt } from '../src/sim/heard';
 import type { SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
 
@@ -17,7 +18,12 @@ export interface Plan {
   /** Asks for help with whatever he wants, if it is worth it. The answer comes back through sim.offer…. */
   help: (sim: Simulation) => Promise<boolean> | null;
   clock?: () => number;
+  /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. */
+  words?: readonly { id: number; said: string }[];
+  hear?: (sim: Simulation, said: string) => Promise<unknown>;
 }
+/** The last letter he has heard or is about to hear. */
+export const lastLetter = (file: LifeFile): number => file.gifts.reduce((m, g) => (g.kind === 'heard' ? Math.max(m, g.args[0]) : m), file.state.growth?.letter ?? 0);
 
 const starting = (state: SimState, now: number, movedIn: boolean): LifeFile => ({ v: 3, rules: '', start: now, n: 0, state, gifts: [], movedIn });
 export const firstDay = (now: number): LifeFile => starting(new Simulation(undefined, randomInt(2 ** 31)).save(), now, false);
@@ -34,7 +40,7 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   const late = life.stopped(now);
   const target = life.tickAt(now);
@@ -55,10 +61,21 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now 
     if (ok) fresh.push({ n: life.n, kind, args } as unknown as Gift);
     return ok;
   };
+  // Heard as soon as every page can be sure to know, in order, and with a moment between them.
+  const first = Math.max(n + LEAD, ...file.gifts.filter((g) => g.kind === 'heard').map((g) => g.n + HOUR / 30));
+  const heard = lastLetter(file);
+  const post = words.filter((w) => w.id > heard).map((w, i) => ({ ...w, at: Math.ceil(first + (i * HOUR) / 30) }));
   const end = n + AHEAD;
   const deadline = clock() + ASKING_MS;
   while (life.n < end) {
     life.step();
+    if (post[0] && life.n >= post[0].at) {
+      const { id, said } = post.shift()!;
+      const own = makeOfIt(said);
+      const made = clock() > deadline ? null : ((await hear?.(sim, said)) ?? null);
+      const offer = wrap('heard', sim.offerWord);
+      if (!made || !offer(id, { ...made, said })) offer(id, own);
+    }
     if (life.n <= settled || !sim.state.growth.want || clock() > deadline) continue;
     const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage };
     sim.offerInterest = wrap('interest', kept.i);

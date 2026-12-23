@@ -1,4 +1,5 @@
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
+import { onHisMind } from './sim/heard';
 import { foodName, isOpen } from './sim/mind';
 import type { Pastime } from './sim/pastimes';
 import type { FoodId, Need, SimState } from './sim/state';
@@ -82,6 +83,11 @@ function reply(q: string, s: SimState, n: number): string {
     return pick('That’s a good idea, but I can only do the things I decide on by myself. I tried being told once. It didn’t take.', `I heard you! I’m going to carry on, though. I’m ${mine(doingNow(s))}.`, 'I’ll do what I was going to do anyway. If it turns out to be the same thing, we’ll both be pleased.');
   }
   if (has(/\b(real|alive|ai|a? ?robot|a computer|a program|chat ?gpt|gemini|claude|a bot)\b/) && has(/\b(you|your)\b/)) return pick('I’m a raccoon in a very small town made of numbers. What I tell you is really what’s in my head, and nobody is making it up for me.', 'Real enough to be hungry. I live in a computer, but I decide things for myself in here.');
+  if (has(/\b(did you hear|do you remember what i|what did i (say|tell)|what have i (said|told)|(the|a) voice|what i (said|told))\b/)) {
+    const m = [...s.memories].reverse().find((x) => x.act === 'heard');
+    if (!m) return 'I haven’t heard anything yet. I’m listening, though.';
+    return `${cap(dayAgo(s, m.hours))}: ${told(m.text)}${onHisMind(s) ? ` ${s.growth.told!.thought}` : ' I still think about it sometimes.'}`;
+  }
   if (has(/\b(can|do) you (hear|see|know) (me|i|that i|who i)\b/)) return pick('I can tell that somebody’s asking. I can’t see you. Are you a raccoon?', 'I can hear the question, but not the person. It’s like post.');
   if (has(/\b(love|like|miss) me\b/)) return pick('I don’t know you very well, but you ask good questions, and that’s how it usually starts.', 'You came to visit, didn’t you? That counts for a lot with me.');
   if (has(/\b(who are you|your name|what are you$|what are you $|about yourself|what kind of animal)\b/) || q === ' what are you ') return `I’m Biscuit. I’m a raccoon. I live in Mossbell, and I’ve been here for ${Math.floor(s.hours / 24) + 1} days. I like snacks and finding things out.`;
@@ -186,7 +192,7 @@ function mood(s: SimState): string {
 }
 /** A memory in his own words. What he read is left exactly as it was. */
 function told(note: string): string {
-  const [head = '', ...fact] = note.split(/(?<=learned something): /);
+  const [head = '', ...fact] = note.split(/(?<=learned something|heard a voice say): /);
   return fact.length ? `${mine(head)}: ${fact.join(': ')}` : mine(note);
 }
 const why = (s: SimState): string => (s.doing?.reason ? `${mine(s.doing.reason)}` : 'I don’t know yet. I’m between reasons.');
@@ -271,7 +277,9 @@ function aboutFriend(s: SimState, id: VillagerId, q: string, n: number): string 
 }
 function thinking(s: SimState, n: number): string {
   const keen = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0];
+  const heard = onHisMind(s);
   const options = [
+    ...(heard ? [`Somebody told me something: “${heard.said}” ${heard.thought}`] : []),
     ...(keen ? [`Mostly I’m thinking about ${keen.name}.${keen.questions.length ? ` ${last(keen.questions[n % keen.questions.length]!)}` : ''}`] : []),
     `Right now I’m thinking this: ${s.thought.text}`,
     ...(s.growth.project ? [`Part of me is always thinking about ${s.growth.project.design.name}.`] : []),

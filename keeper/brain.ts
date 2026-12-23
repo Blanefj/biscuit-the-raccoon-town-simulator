@@ -1,16 +1,20 @@
 import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
+import { FOODS } from '../src/sim/heard';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
 import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
 import type { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
+import { PLACES } from '../src/sim/town';
+import { VILLAGERS } from '../src/sim/villagers';
 import { ask, lastJson, type Reply, type Send } from './claude';
 import type { Kind, Ledger } from './ledger';
 
 const HOUR = 3600_000;
 /** Real time to leave between calls of each kind, and how much of the day's money it may use, so there is some left by evening. */
 export const PACE: Record<Kind, { every: number; share: number }> = {
-  interest: { every: 1 * HOUR, share: 0.1 }, research: { every: 1.3 * HOUR, share: 0.3 }, design: { every: 2.5 * HOUR, share: 0.3 }, pastime: { every: 2 * HOUR, share: 0.18 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  interest: { every: 1 * HOUR, share: 0.1 }, research: { every: 1.3 * HOUR, share: 0.26 }, design: { every: 2.5 * HOUR, share: 0.26 }, pastime: { every: 2 * HOUR, share: 0.18 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  heard: { every: 0, share: 0.08 },
 };
 
 const HIM = `You are helping with a gentle, family-friendly storybook town. Biscuit is a raccoon who lives there: very curious, loves food, sociable, a bit lazy and not at all tidy. He is sincere, never sarcastic, and funny without knowing it. His neighbours are Marnie (hedgehog, baker), Otto (badger, librarian), Wren (rabbit, gardener) and Fergus (frog, retired ferryman).
@@ -90,6 +94,21 @@ export class Brain {
       this.log(`thought failed (${status !== undefined && typeof reason === 'string' && reason ? `${status} ${reason}` : status ?? (e instanceof Error ? e.name : 'unknown')}); he carries on by himself`);
       return false;
     }).finally(() => { this.busy = false; });
+  }
+
+  /** What would he make of this? Null when nobody could say, and then he works it out by himself. */
+  async hear(sim: Simulation, said: string): Promise<unknown> {
+    const s = sim.state;
+    try {
+      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', lately: lately(s) })}
+A kind voice that Biscuit can't see has just said "said" to him. Decide what he makes of it.
+thought: what goes through his head, under 90 characters, in his own voice, answering what was really said. feeling: from -2 (it hurts) to 2 (it makes his day). topic: the one subject it makes him curious about, 1 to 3 words, lower case, or "" if there is none. theme: the closest one to the topic. questions: up to 3 short questions about the topic that he would type into a search box. friend, place and food: only if the words point to one.`, 1200, shape({
+        thought: { type: 'string' }, feeling: { type: 'integer' }, topic: { type: 'string' }, theme: { type: 'string', enum: THEMES }, questions: strings,
+        friend: { type: 'string', enum: ['nobody', ...VILLAGERS.map((v) => v.id)] }, place: { type: 'string', enum: ['nowhere', ...PLACES.map((p) => p.id)] }, food: { type: 'string', enum: ['nothing', ...FOODS] },
+      }))) as Record<string, unknown> | null;
+      this.log(`heard: ${r ? 'understood with help' : 'no help'}, $${this.ledger.spent.toFixed(3)} of $${this.ledger.cap.toFixed(2)} today`);
+      return r && { thought: r.thought, feeling: typeof r.feeling === 'number' ? r.feeling / 2 : 0, topic: { name: r.topic, theme: r.theme, questions: r.questions }, friend: r.friend, place: r.place, food: r.food };
+    } catch { this.log('heard: no help came, so he makes of it what he can'); return null; }
   }
 
   private call(kind: Kind, user: string, maxTokens: number, schema: Record<string, unknown>): Promise<unknown> {

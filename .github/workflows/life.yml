@@ -7,6 +7,9 @@ on:
     - cron: '17 * * * *'
   push:
     branches: [main]
+  # Something to tell him. Only the owner's letters count.
+  issues:
+    types: [opened]
   workflow_dispatch:
     inputs:
       biscuit:
@@ -15,16 +18,19 @@ on:
 
 permissions:
   contents: write
+  # To close a letter once he has it.
+  issues: write
 
 # One at a time, so that there is only ever one of him and one record of the money.
 concurrency:
-  group: life
+  # An issue that isn't for him mustn't take a real run's place in the queue.
+  group: ${{ (github.event_name != 'issues' || (github.event.issue.user.id == github.event.repository.owner.id && startsWith(github.event.issue.title, 'To Biscuit'))) && 'life' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   keep:
     # Copies of this repository don't get a life of their own by accident.
-    if: github.ref_name == github.event.repository.default_branch
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name != 'issues' || (github.event.issue.user.id == github.event.repository.owner.id && startsWith(github.event.issue.title, 'To Biscuit')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -57,5 +63,6 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DAILY_LIMIT: ${{ vars.DAILY_LIMIT }}
           SEARCH_DOMAINS: ${{ vars.SEARCH_DOMAINS }}
+          LETTERS_TOKEN: ${{ github.token }}
           SAVED_BISCUIT: ${{ inputs.biscuit }}
         run: node dist-keeper/main.js

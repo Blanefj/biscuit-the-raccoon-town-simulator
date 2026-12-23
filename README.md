@@ -1,7 +1,8 @@
 # Mossbell
 
 A tiny riverside village with one raccoon, Biscuit, living in it. Everyone who opens the page is watching the same
-moment of the same life, day and night. Visitors can look around but can't affect him.
+moment of the same life, day and night. Visitors can look around and
+ask him things but can't affect him. Only the owner of this repository can tell him something that he really hears.
 
 It all runs on GitHub: there is no server. About once an hour a workflow works out the next stretch of his life and
 puts it on the `life` branch. Every page reads that file and lives it forward to the exact moment by the same rules.
@@ -29,6 +30,14 @@ follow the steps. He keeps his age, friends, tastes, habits, memories and diary,
 works once. The stand-in from before is kept as `life-before-move.json`, and the copy in the browser is not touched.
 The `life` branch is as public as this repository.
 
+### Telling him something
+
+In the page's Ask panel, type "I'm your owner" once on each device. That shows a Tell button. It opens a GitHub issue
+called "To Biscuit" with your words in it, and pressing Create there sends it. About 20 minutes later he hears it, at
+the same moment on every page. It becomes a thought and a memory, can start an interest, and leans on what he feels like
+doing for a day and a half of his time. He still decides for himself. The page shows it on its way, and the issue closes
+itself. The words are public. Anyone can find the Tell button, but letters from any other account are ignored.
+
 ### If he stops
 
 Pages carry on by themselves for two days without news, then he waits. GitHub can run scheduled workflows late, and
@@ -54,7 +63,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 
 ## What the AI may do
 
-Ordinary code runs him. `keeper/brain.ts` asks Claude, Gemini or Groq for help at five kinds of moment: taking up an interest, looking
+Ordinary code runs him. `keeper/brain.ts` asks Claude, Gemini or Groq for help at six kinds of moment: being told something by the owner, taking up an interest, looking
 something up, designing something to build, inventing something new to do, and some diary pages. If there is no answer in time, he uses his own idea.
 
 - **Money.** `keeper/ledger.ts` sets aside the most a call could cost, and pushes that to the `life` branch, before it is made. If the push fails there is no call. It refuses a call that could pass the day's limit (days are UTC). A lost answer stays charged in full. When Gemini is busy it is asked again a few times, on two models, and the money goes back if every try was turned away, since Google doesn't charge for those. Where a lost answer may have cost something, the same service isn't tried again. A model refusal is not retried on another model, since that would cost more
@@ -63,5 +72,6 @@ something up, designing something to build, inventing something new to do, and s
 - **Text from the web is never an instruction.** It is filtered, passed on only as marked data, and shown only as text
 - **No generated code runs, anywhere.** Designs, invented activities and pages are checked piece by piece against fixed lists and limits. The older search tool is used because the newer ones let the model run code to filter results
 - **Visitors.** They can ask him questions, and `src/talk.ts` answers on the page from what is really in his head, with no AI. A question isn't sent or kept, and he never knows he was asked. The page sends nothing anywhere. Only people who can write to this repository can run the workflow
+- **The owner's words.** `keeper/inbox.ts` reads issues called "To Biscuit" and checks the account number GitHub puts on them. The words are filtered, given to the model only as marked data, and `src/sim/heard.ts` limits what they can do to him
 
 `keeper/claude.ts` and `keeper/gemini.ts` hold the models and their prices. If prices change, change them there.

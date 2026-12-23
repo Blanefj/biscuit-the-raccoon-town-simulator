@@ -38,6 +38,14 @@ export class Live {
   /** How far into the current tick we are, from 0 to 1. */
   get part(): number { return this.stopped ? 1 : Math.min(1, Math.max(0, (this.now - this.life!.file.start) / TICK_MS - this.life!.n)); }
 
+  /** Words that are on their way to him, and how many minutes off they are. */
+  get coming(): { said: string; minutes: number } | null {
+    const t = this.life;
+    const g = t?.file.gifts.find((x) => x.kind === 'heard' && x.n > t.n);
+    const said = g?.kind === 'heard' ? (g.args[1] as { said?: unknown }).said : null;
+    return g && t && typeof said === 'string' ? { said, minutes: Math.max(1, Math.ceil(((g.n - t.n) * TICK_MS) / 60_000)) } : null;
+  }
+
   /** Live up to the present. False while there is still some way to go. */
   run(beforeStep: () => void): boolean {
     // With nothing on screen yet, hurry.

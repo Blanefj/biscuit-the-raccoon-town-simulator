@@ -93,10 +93,12 @@
   <button type="button" id="ask-close" aria-label="Close">×</button>
   <h2>Ask Biscuit</h2>
   <div id="ask-log" role="log" aria-live="polite" tabindex="0"></div>
+  <p id="ask-coming" role="status" hidden></p>
   <div id="ask-ideas"></div>
   <form id="ask-form" autocomplete="off">
     <input type="text" id="ask-text" aria-label="Your question" placeholder="Ask him anything" maxlength="200" enterkeyhint="send">
     <button type="submit">Ask</button>
+    <button type="button" id="ask-tell" hidden>Tell</button>
   </form>
 </section>
 <section id="sound" aria-label="Sound" hidden>

@@ -6,6 +6,7 @@ import { walkable } from './path';
 import type { Rng } from './rng';
 import { DOORS, SPOTS } from './spots';
 import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
+import type { Told } from './heard';
 import type { Doing, Need, SimState } from './state';
 import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, WORLD, type Pt } from './town';
 import { VILLAGERS, type VillagerId } from './villagers';
@@ -32,7 +33,7 @@ const OF_POWER: Record<Power, Theme> = { seat: 'people', swing: 'music', roof: '
 /** What each neighbour can't help talking about. */
 const TALKS_OF: Record<VillagerId, Theme> = { marnie: 'food', otto: 'stories', wren: 'plants', fergus: 'water' };
 /** Starting points for when he has nobody but himself to ask. */
-const SUBJECTS: Record<Theme, readonly string[]> = {
+export const SUBJECTS: Record<Theme, readonly string[]> = {
   water: ['lighthouses', 'canals', 'tides', 'rafts', 'waterfalls', 'otters', 'watermills'], sky: ['comets', 'the moon', 'constellations', 'kites', 'sundials', 'auroras'], plants: ['bonsai', 'moss', 'sunflowers', 'orchards', 'tree rings', 'ferns'],
   creatures: ['moths', 'snails', 'owls', 'honey bees', 'hedgehogs', 'fireflies'], food: ['sourdough', 'cheesemaking', 'honey', 'picnics', 'mushrooms', 'jam'], stories: ['pirates', 'fairy tales', 'riddles', 'detectives', 'letters', 'puppets'],
   places: ['maps', 'mountains', 'lighthouse islands', 'caves', 'treehouses', 'deserts'], digging: ['fossils', 'buttons', 'crystals', 'pottery', 'old coins', 'mosaics'], music: ['bells', 'drums', 'whistles', 'lullabies', 'music boxes'],
@@ -69,6 +70,9 @@ export interface Growth {
   /** How tired he is of the same old things. At 1 he thinks of something new. */
   restless: number;
   lastPastime: number;
+  /** The last thing he was told, and the number of the letter it came in, so that none is heard twice. */
+  told: Told | null;
+  letter: number;
   want: Want | null;
   nextId: number;
   lastInterest: number;
@@ -80,7 +84,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;

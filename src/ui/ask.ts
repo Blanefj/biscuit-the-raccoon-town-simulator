@@ -1,15 +1,23 @@
 import type { SimState } from '../sim/state';
+import { REPO } from '../live';
 import { answer, newChat, suggestions } from '../talk';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const MOST = 40;
+const OWNER = 'mossbell.owner';
+const remembered = (): boolean => { try { return localStorage.getItem(OWNER) === 'yes'; } catch { return false; } };
 
-/** Asking him things. Questions are answered here on the page. They are never sent or kept, and he never feels them. */
+/**
+ * Asking him things. Questions are answered here on the page. They are never sent or kept, and he never feels them.
+ * Telling him something is different: that goes to him as a letter on GitHub, and only the owner's are read.
+ */
 export class AskPanel {
   private chat = newChat();
   private asked = new Set<string>();
   private key = '';
-  constructor(private state: () => SimState | null, private onToggle: (open: boolean) => void) {
+  constructor(private state: () => SimState | null, private onToggle: (open: boolean) => void, private coming: () => { said: string; minutes: number } | null) {
+    $('ask-tell').hidden = !remembered();
+    $('ask-tell').addEventListener('click', () => this.tell());
     $('open-ask').addEventListener('click', () => this.toggle());
     $('ask-close').addEventListener('click', () => this.toggle(false));
     addEventListener('keydown', (e) => { if (e.key === 'Escape') this.toggle(false); });
@@ -19,7 +27,7 @@ export class AskPanel {
       const q = box.value.trim().slice(0, 200);
       if (!q) return;
       box.value = '';
-      this.ask(q);
+      if (!this.owner(q)) this.ask(q);
     });
     // A phone's keyboard slides over the page, so sit on top of it.
     const seen = window.visualViewport;
@@ -42,6 +50,26 @@ export class AskPanel {
     // On a phone this would throw the keyboard up over him before anyone had asked for it.
     if (open && matchMedia('(hover: hover)').matches) $('ask-text').focus();
   }
+  /** Only decides whether this device shows the button. Whose words reach him is up to GitHub, which knows who is signed in. */
+  private owner(q: string): boolean {
+    const m = /^(?:i am|i['’]?m) (not )?(?:your|the) owner[.!]*$/i.exec(q);
+    if (!m) return false;
+    try { if (m[1]) localStorage.removeItem(OWNER); else localStorage.setItem(OWNER, 'yes'); } catch { /* until the page is closed, then */ }
+    $('ask-tell').hidden = !!m[1];
+    this.say(q, 'you');
+    this.say(m[1] ? 'All right. Then we’ll just talk.' : 'Oh! It’s YOU. Write something and press Tell, and I’ll really hear it.', 'him');
+    return true;
+  }
+  /** Opens a letter on GitHub with the words filled in. Nothing is sent until they press the button there. */
+  private tell(): void {
+    const box = $<HTMLInputElement>('ask-text');
+    const q = box.value.trim().slice(0, 200);
+    if (!q) { this.say('Write what you want to tell him first.', 'note'); box.focus(); return; }
+    window.open(`https://github.com/${REPO}/issues/new?${new URLSearchParams({ title: 'To Biscuit', body: q }).toString()}`, '_blank', 'noopener');
+    box.value = '';
+    this.say(q, 'you');
+    this.say('Press Create on GitHub to send it. Anyone can read it there. He’ll hear it about 20 minutes later.', 'note');
+  }
   private ask(q: string): void {
     const s = this.state();
     if (!s) return;
@@ -50,7 +78,7 @@ export class AskPanel {
     this.say(answer(q, s, this.chat), 'him');
     this.key = '';
   }
-  private say(text: string, who: 'you' | 'him'): void {
+  private say(text: string, who: 'you' | 'him' | 'note'): void {
     const log = $('ask-log');
     const p = document.createElement('p');
     p.className = who;
@@ -61,6 +89,9 @@ export class AskPanel {
   }
   update(s: SimState): void {
     if (!this.open) return;
+    const c = this.coming();
+    const line = c ? `On its way to him: “${c.said}” About ${c.minutes} min.` : '';
+    if ($('ask-coming').textContent !== line) { $('ask-coming').textContent = line; $('ask-coming').hidden = !line; }
     const now = suggestions(s, this.asked);
     if (now.join() === this.key) return;
     this.key = now.join();

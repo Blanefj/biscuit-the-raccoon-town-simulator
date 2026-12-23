@@ -90,11 +90,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #ask-log .you { background: var(--ink); color: var(--paper); align-self: flex-end; border-bottom-right-radius: 5px; }
 #ask-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
 #ask-ideas button { background: var(--edge); max-width: 100%; height: auto; min-height: 40px; white-space: normal; text-align: left; line-height: 1.2; padding-block: 6px 4px; }
+#ask-log .note, #ask-coming { font-size: 14px; }
+#ask-log .note { max-width: 100%; padding: 2px 6px; }
+#ask-coming { margin: 0 6px; overflow-wrap: anywhere; }
 #ask-form { display: flex; gap: 6px; }
 /* Any smaller than 16px and an iPhone zooms in on it. */
 #ask-text { flex: 1; height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: #fff8e6; border: 2px solid var(--edge); border-radius: 12px; padding: 4px 12px 0; }
 #ask-text::placeholder { color: #6d6175; opacity: 1; }
 #ask-form button { height: 44px; background: var(--ink); color: var(--paper); }
+#ask-form #ask-tell { background: var(--red); color: #fff; }
 @media (max-width: 700px) {
   #ask { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(108px + max(10px, var(--b) - 8px)); height: 50vh; }
   #ask.typing { bottom: calc(var(--keys) + 8px); height: 250px; }
