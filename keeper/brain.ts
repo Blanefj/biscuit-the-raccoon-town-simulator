@@ -151,7 +151,8 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const subject = plain(w.subject, 40);
       const question = plain(w.question, 100);
       if (!subject || !question) return false;
-      return sim.offerFacts(w.id, await this.helper.research({ subject, question, share: PACE.research.share, known: s.growth.interests.find((i) => i.name === w.subject)?.facts.length ?? 0 }));
+      const found = await this.helper.research({ subject, question, share: PACE.research.share, known: s.growth.interests.find((i) => i.name === w.subject)?.facts.length ?? 0 });
+      return sim.offerFacts(w.id, found) && found.length > 0;
     }
     if (w.kind === 'design') {
       const g = s.growth;

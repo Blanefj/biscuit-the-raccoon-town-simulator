@@ -468,11 +468,13 @@ export class Simulation {
     take(this.state, this.rng, w.theme, { name, questions }, this.mark);
     return true;
   }
+  /** True even if there was nothing new in them: he has still stopped wondering, and every page has to know. */
   offerFacts(id: number, facts: readonly Fact[]): boolean {
     const w = this.wanted(id, 'research');
     if (!w) return false;
     this.state.growth.want = null;
-    return discovered(this.state, w, facts, this.mark);
+    discovered(this.state, w, facts, this.mark);
+    return true;
   }
   offerDesign(id: number, raw: unknown): boolean {
     const design = this.wanted(id, 'design') && checkDesign(raw);

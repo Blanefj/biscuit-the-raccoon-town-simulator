@@ -70,6 +70,9 @@ describe('what he is told', () => {
     expect(makeOfIt('You should read about pirates and treasure')).toMatchObject({ topic: { name: 'pirates', theme: 'stories' } });
     expect(makeOfIt('Have you thought about hot air balloons?').topic?.name).toBe('hot air balloons');
     expect(makeOfIt('go and see Otto at the library')).toMatchObject({ friend: 'otto', place: 'library', topic: null });
+    for (const t of ['I got to the bottom of the box', 'cotton candy is pink', 'I need a wrench']) expect(makeOfIt(t).friend, t).toBeNull();
+    expect(makeOfIt('tell me about cotton').topic?.name).toBe('cotton');
+    expect(makeOfIt('Is that Wren’s hat?').friend).toBe('wren');
     expect(makeOfIt('I was thinking about you').topic).toBeNull();
     expect(makeOfIt('I love you, you are the best').feeling).toBeGreaterThan(0.5);
     expect(makeOfIt('I hate your flag').feeling).toBeLessThan(0);

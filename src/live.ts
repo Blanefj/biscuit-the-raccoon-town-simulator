@@ -82,6 +82,8 @@ export class Live {
       const f = (await r.json()) as LifeFile;
       if (f.v !== 3 || f.rules !== __RULES__) this.refresh();
       if (f.v !== 3 || (this.life && f.start === this.life.file.start && f.n <= this.life.file.n)) return;
+      // Already on the way there, and further along than this file starts. Beginning again could go on for ever on a slow phone.
+      if (this.next && f.start === this.next.file.start && f.n <= this.next.n) return;
       this.next = new Timeline(f);
     } catch { /* what we have is still good for a day or two */ } finally { this.looking = false; }
   }

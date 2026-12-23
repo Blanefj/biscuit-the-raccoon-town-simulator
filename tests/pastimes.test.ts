@@ -8,7 +8,7 @@ import { gemini, type GeminiSend } from '../keeper/gemini';
 import { Ledger } from '../keeper/ledger';
 import { firstDay, plan } from '../keeper/plan';
 import { Away } from '../src/sim/away';
-import { ask } from '../src/sim/growth';
+import { ask, hourly } from '../src/sim/growth';
 import { checkNotion, dream, gains } from '../src/sim/pastimes';
 import { Rng } from '../src/sim/rng';
 import { Simulation } from '../src/sim/simulation';
@@ -81,6 +81,20 @@ describe('inventing something to do', () => {
     expect(done[0]).toMatchObject({ what: 'Leaf Racing', first: true });
     expect([RACE.well, RACE.badly]).toContain(done[0]!.note);
     expect(life.state.diary.some((d) => d.text.join(' ').includes('Leaf Racing'))).toBe(true);
+  });
+  it('is never forgotten in the middle of doing it', () => {
+    const s = sim();
+    const g = s.state.growth;
+    g.pastimes.push({ ...checkNotion(RACE, s.state)!, id: 900, made: s.state.hours - 24 * 41, times: 1 });
+    s.state.lastDone['own:900'] = s.state.hours - 24 * 41;
+    s.state.doing = { id: 'own', who: null, stage: 'perform', step: 1, left: 200, total: 200, spot: null, reason: '', tempted: [], outcome: 0, chased: 0, thing: 900 };
+    hourly(s.state, new Rng(1), () => {});
+    expect(g.pastimes).toHaveLength(1);
+    for (let i = 0; i < 1200; i++) s.step();
+    s.state.doing = null;
+    s.state.lastDone['own:900'] = s.state.hours - 24 * 41;
+    hourly(s.state, new Rng(1), () => {});
+    expect(g.pastimes).toHaveLength(0);
   });
   it('can be done with a neighbour', () => {
     const { events } = act({ ...RACE, turns: [RACE.turns[2], { at: 'who', pose: 'chat', secs: 12, think: 'You had to be there.' }], friend: 'otto' });

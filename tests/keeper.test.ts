@@ -228,6 +228,20 @@ describe('the one town', () => {
     const page = arrive(file, NOON + AHEAD * TICK_MS);
     expect(page.taken).toEqual(file.gifts);
   });
+  it('stays the same everywhere when he looks something up and finds nothing new', async () => {
+    const start = firstDay(NOON);
+    start.state.growth.interests.push({ name: 'comets', theme: 'sky', heat: 0.9, since: start.state.hours, facts: [], questions: ['What are comets?'], tries: 0 });
+    let keeper: Simulation | null = null;
+    const file = await plan(start, { rules: 'r', now: NOON, help: (s) => {
+      keeper = s;
+      const w = s.state.growth.want!;
+      return w.kind === 'research' ? Promise.resolve(s.offerFacts(w.id, [])) : null;
+    } });
+    expect(file.gifts.some((g) => g.kind === 'research')).toBe(true);
+    const page = arrive(file, NOON + AHEAD * TICK_MS);
+    expect(page.taken).toEqual(file.gifts);
+    expect(JSON.stringify(page.sim.save())).toBe(JSON.stringify(keeper!.save()));
+  });
   it('never changes a moment that somebody may already be watching', async () => {
     const first = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: nobody });
     const now = NOON + HOUR * TICK_MS;
