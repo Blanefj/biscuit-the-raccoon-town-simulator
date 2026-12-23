@@ -128,8 +128,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
   else if (act.id === 'scheme') { score = (score + 0.05) * (g.doings.urges.length ? 6 : 4 + itch(s.hours - g.doings.last - 3)) * atEase(s); why.push([3, g.doings.urges.length ? 'something has happened, and he means to do something about it' : 'he’s got a feeling there’s something he wants to do']); }
   else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
-  else if (act.id === 'dairy') { score = (score + 0.05) * 2.5; why.push([3, 'he still hasn’t got cheese worked out']); }
-  else if (act.id === 'taste') { score = (score + 0.05) * 5; why.push([3, 'his cheese should be ready']); }
+  else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }
+  else if (act.id === 'taste') { score = (score + 0.05) * 3; why.push([3, 'his cheese should be ready']); }
   else if (act.id === 'tinker') { score = (score + 0.05) * 3; why.push([3, 'he wants to see whether his own rules are any good']); }
   else if (act.id === 'code') { score *= 3; const p = buggy(g); why.push([3, p ? `there’s a mistake in ${p.name} and it’s bothering him` : g.programs.length ? 'he has thought of something else to tell the chalk' : 'he wants to find out how instructions work']); }
   else if (act.id === 'ponder') { score *= 3; why.push([3, 'he’s a bit tired of all the usual things']); }
@@ -185,7 +185,10 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   if (act.lively) score *= mood === 'sleepy' ? 0.35 : mood === 'joyful' ? 1.35 : mood === 'lonely' ? 0.7 : 1;
   if (mood === 'joyful' && act.lively) why.push([1.2, 'he’s in high spirits']);
   if (who || act.id === 'cocoa' || act.id === 'watch') score *= mood === 'lonely' ? 1.5 : mood === 'grumpy' ? 0.55 : 1;
-  if (mood === 'grumpy' && (act.gain.comfort ?? 0) > 0.2) { score *= 1.3; why.push([1.3, 'he’s out of sorts and wants comforting']); }
+  // Running low, he looks after himself before he gets on with anything.
+  if (s.needs.comfort < 0.3 && (act.gain.comfort ?? 0) >= 0.18) { score *= 1.9; why.push([3.2, 'he’s out of sorts and wants comforting']); }
+  if (s.needs.social < 0.3 && (who || (act.gain.social ?? 0) >= 0.2)) { score *= 1.6; why.push([3.1, 'he could do with some company']); }
+  if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
 
   if (spot) {
     const far = hypot(spot.x - s.body.x, spot.y - s.body.y);

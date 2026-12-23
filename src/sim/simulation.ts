@@ -10,7 +10,7 @@ import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled } from './aims';
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
-import { start, taste } from './dairy';
+import { share, start, taste } from './dairy';
 import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
@@ -495,7 +495,10 @@ export class Simulation {
     else if (d.id === 'aim') carryOn(s, this.rng, d, this.mark, (t) => this.think([t]));
     else if (d.id === 'dairy') start(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
-    else noted(s, this.rng, d, this.mark);
+    else {
+      if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
+      noted(s, this.rng, d, this.mark);
+    }
   }
   /** Everything worth knowing about goes through here: the diary, his memory and whoever is listening. */
   protected record(e: Omit<LifeEvent, 'hours'>): void {

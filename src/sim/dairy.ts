@@ -5,6 +5,7 @@
 import type { Rng } from './rng';
 import type { Mark } from './growth';
 import type { SimState } from './state';
+import { villager, type VillagerId } from './villagers';
 
 export const CHOICES = {
   warmth: ['cold', 'warm', 'hot'], add: ['nothing', 'berries', 'nettles', 'a button'], press: ['loose', 'pressed'],
@@ -16,8 +17,8 @@ const KEYS = Object.keys(CHOICES) as Key[];
 const HOURS: Record<Recipe['wait'], number> = { 'a little while': 3, overnight: 14, 'for days': 70 };
 
 export interface Try { r: Recipe; q: number; got: string; hours: number }
-export interface Dairy { batch: { r: Recipe; ready: number } | null; tries: Try[]; known: string[]; count: number }
-export const newDairy = (): Dairy => ({ batch: null, tries: [], known: [], count: 0 });
+export interface Dairy { batch: { r: Recipe; ready: number } | null; tries: Try[]; known: string[]; count: number; /** Something good enough that somebody else should try it. */ share: string | null }
+export const newDairy = (): Dairy => ({ batch: null, tries: [], known: [], count: 0, share: null });
 
 /** What really happens. Sour things curdle warm or hot milk; nettles need it warm, since heat spoils what does the work. */
 export function outcome(r: Recipe): { q: number; got: string } {
@@ -99,6 +100,7 @@ export function taste(s: SimState, mark: Mark, think: (line: string) => void): v
   const before = best(d)?.q ?? -1;
   const found = learn(d, t);
   d.batch = null;
+  if (t.q >= 3) d.share = t.got;
   d.tries.push(t);
   if (d.tries.length > 30) d.tries.splice(d.tries.findIndex((x) => x !== best(d)), 1);
   s.spirits = Math.max(-1, Math.min(1, s.spirits + (t.q - 2) * 0.06));
@@ -108,4 +110,19 @@ export function taste(s: SimState, mark: Mark, think: (line: string) => void): v
   if (t.q > before && t.q >= 3) mark('aimed', `I made ${t.got}! Me! Here is how, so I never lose it: ${recipeText(t.r)}.`, `He made ${t.got}.`, 0.7);
   else if (found) mark('aimed', `Cheese news. ${found} I checked by changing only that.`, `He worked out that ${found[0]!.toLowerCase()}${found.slice(1, -1)}.`, 0.2);
   else mark('aimed', `Cheese attempt number ${d.count}: ${t.got}. I tasted it so that nobody else has to.`, `His cheese came out as ${t.got}.`, (t.q - 2) * 0.1);
+}
+
+/** The next neighbour he stops to talk to gets some. */
+export function share(s: SimState, who: VillagerId, mark: Mark, think: (line: string) => void): void {
+  const got = s.growth.dairy.share;
+  if (!got) return;
+  s.growth.dairy.share = null;
+  const name = villager(who).name;
+  const m = s.folk?.[who];
+  if (m) m.thought = { text: 'Is that… cheese? Go on, then.', n: m.thought.n + 1 };
+  s.needs.social = Math.min(1, s.needs.social + 0.25);
+  s.needs.comfort = Math.min(1, s.needs.comfort + 0.2);
+  s.friends[who] = Math.min(1, s.friends[who] + 0.03);
+  think('Try it. Tell me it’s cheese.');
+  mark('aimed', `${name} tried my cheese. It was ${got}, and they ate all of it, or most. I watched their whole face.`, `${name} tried his cheese.`, 0.3);
 }
