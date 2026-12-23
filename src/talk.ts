@@ -1,3 +1,4 @@
+import { recipeText } from './sim/dairy';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
 import { onTrial, ruleText } from './sim/rules';
@@ -77,6 +78,12 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\b(your |a |the )(plan|plans|scheme|aim|goal|goals|mission)\b|\b(trying to do|planning|scheming|hoping to|want to do)\b/)) return aboutAim(s, n);
   if (has(/\b(carrying|holding|in your (bag|pockets?|paws)|have you got)\b/)) return g.doings.bag.length ? `${cap(list(g.doings.bag.map(itemName)))}. It’s for something.` : 'Nothing. My paws are free and it feels strange.';
   if (has(/\b(experiments?|worked out|tested|proved?)\b/) && g.doings.known.length) return g.doings.known[g.doings.known.length - 1 - (n % g.doings.known.length)]!.text;
+  if ((g.dairy.batch || g.dairy.tries.length) && has(/\bchees\w*\b/) && has(/\b(mak(e|es|ing)|made|batch|your|going|learn\w*|recipe|how)\b/)) {
+    const d = g.dairy;
+    const last = d.tries.at(-1);
+    if (d.batch && (!last || n % 2 === 0)) return `There’s one on the go: ${recipeText(d.batch.r)}. I’m trying not to peek.`;
+    return d.known.length && n % 3 === 2 ? `I’ve found this out: ${d.known[n % d.known.length]}` : `My last go came out as ${last!.got}. That was ${recipeText(last!.r)}.`;
+  }
   if (has(/\b(rules?|your own code|rewr[io]t\w*)\b/)) {
     const k = g.code;
     const r = k.rules[n % (k.rules.length || 1)];

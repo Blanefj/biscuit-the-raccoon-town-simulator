@@ -1,3 +1,4 @@
+import { newDairy, type Dairy } from './dairy';
 import { exp, hypot } from './exact';
 import { CONFIG } from '../config';
 import { activity, type Activity, type Outcome } from './activities';
@@ -84,6 +85,8 @@ export interface Growth {
   lastCode: number;
   /** What he is trying to do, and everything that has come of it. */
   doings: Doings;
+  /** What he has tried with milk. */
+  dairy: Dairy;
   /** Rules of his own, which only he writes. */
   code: Code;
   /** What he has done a lot of lately, fading over a few days. */
@@ -100,7 +103,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), code: newCode(hours), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), code: newCode(hours), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;

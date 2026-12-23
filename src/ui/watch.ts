@@ -2,6 +2,7 @@ import { stageOf } from '../sim/loss';
 import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
+import { recipeText } from '../sim/dairy';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, stepText } from '../sim/aims';
 import { listing, type Program } from '../sim/code';
@@ -141,7 +142,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.code.rev}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -177,6 +178,13 @@ export class Card {
     }
     $('known-part').hidden = known.length === 0;
     $('known').replaceChildren(...[...known].reverse().slice(0, 5).map((k) => item(k.text, when(s, k.hours))));
+    const { dairy } = g;
+    $('dairy-part').hidden = !dairy.batch && !dairy.tries.length;
+    $('dairy').replaceChildren(
+      ...(dairy.batch ? [item(`Waiting: ${recipeText(dairy.batch.r)}`, '')] : []),
+      ...dairy.tries.slice(-3).reverse().map((t) => item(`${t.got[0]!.toUpperCase()}${t.got.slice(1)} (${recipeText(t.r)})`, '')),
+      ...dairy.known.slice(-3).map((k) => item(`He’s found: ${k}`, '')),
+    );
     const { rules, changes } = g.code;
     $('rules-part').hidden = rules.length === 0;
     $('rules').replaceChildren(...rules.map((r) => item(ruleText(r), `${ruleSource(r)}. ${onTrial(r) ? `Testing it: obeyed ${r.obeyed} times, set aside ${r.ignored}` : r.worth > 0.015 ? 'His tests say it helps' : r.worth < 0 ? 'It failed its test' : 'His tests can’t tell'}`)),

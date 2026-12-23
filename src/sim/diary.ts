@@ -79,6 +79,8 @@ const LINES: Record<string, readonly string[]> = {
   'invented:0': ['I INVENTED something. It’s called {what}. Nobody else in the world knows how to do it.', 'New from me: {what}. I’ll be writing the rules down as soon as I find out what they are.'],
   'aimed:0': ['{what}'],
   'rewrote:0': ['{what}'],
+  'dairy:0': ['I did some things to a jug of milk. It and I are now waiting.', 'More milk business today. I have high hopes and a wet paw.'],
+  'taste:0': ['I tried what the milk turned into. I am still here.', 'Tasting day. Chewed carefully, with one eye shut.'],
   'tinker:0': ['I read my own rules. Some of them are very good. One was written in a hurry.'],
   'scheme:0': ['I sat down and had an idea on purpose.'],
   'aim:0': ['I got on with my plan. It’s a real plan. It has steps.'],

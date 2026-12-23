@@ -31,9 +31,26 @@ function planted(p: Pen, l: Lying): void {
 export class Litter {
   private shown = new Map<number, { key: string; node: Graphics }>();
   private held = new Graphics();
+  private dairy = new Graphics();
+  private churned = '';
   private inHand: Kind | null = null;
-  constructor(private objects: Container) { objects.addChild(this.held); }
+  constructor(private objects: Container) { objects.addChild(this.held, this.dairy); }
+  /** His jug by the front door, and any cheeses he has to show for it. */
+  private crock(s: SimState): void {
+    const d = s.growth.dairy;
+    const wheels = Math.min(3, d.tries.filter((t) => t.q >= 4).length);
+    const key = `${!!d.batch}.${wheels}`;
+    if (key === this.churned) return;
+    this.churned = key;
+    this.dairy.clear();
+    this.dairy.position.set(550, 538);
+    this.dairy.zIndex = 538;
+    const p = new Pen(this.dairy);
+    if (d.batch) p.oval(0, 0, 13, 4, C.ink, 0.2).poly([[-10, -2], [10, -2], [8, -20], [-8, -20]], C.cream).oval(0, -20, 9, 3, C.stone).oval(0, -23, 4, 2.5, C.timber).line([[-9, -10], [9, -10]], 2, C.water);
+    for (let i = 0; i < wheels; i++) p.oval(22 + i * 17, -3, 8, 4.5, C.mustardDark).oval(22 + i * 17, -6, 8, 4, C.mustard);
+  }
   update(s: SimState, him: { x: number; y: number }): void {
+    this.crock(s);
     const { lying, bag } = s.growth.doings;
     for (const l of lying) {
       const key = `${l.kind}${l.buried ? l.stage : 'x'}`;
