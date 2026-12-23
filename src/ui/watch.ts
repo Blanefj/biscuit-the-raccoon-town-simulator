@@ -1,3 +1,4 @@
+import { settle, type Box, type Side } from './bubbles';
 import { stageOf } from '../sim/loss';
 import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
@@ -217,6 +218,8 @@ export class Bubble {
   private seen = -1;
   private left = 0;
   private held = 0;
+  private side: Side = 'own';
+  private at = { x: 0, box: null as Box | null };
   /** `top` is as high as it may be pushed: Biscuit’s stays clear of the buttons, the others stay over their own heads. */
   constructor(el: HTMLElement = $('thought'), private top = 150) { this.el = el; }
   update(dt: number, thought: SimState['thought'] | null, x: number, y: number): void {
@@ -235,7 +238,22 @@ export class Bubble {
     // Stay clear of the card when it sits to the side.
     const right = !card.hidden && innerWidth > 700 ? card.offsetLeft : innerWidth;
     const cx = Math.max(half, Math.min(right - half, x));
-    this.el.style.translate = `calc(${cx}px - 50%) calc(${Math.max(y, this.top)}px - 100%)`;
-    this.el.style.setProperty('--tail', `${x - cx}px`);
+    this.at = { x, box: show ? { x: cx, y: Math.max(y, this.top), w: this.el.offsetWidth, h: this.el.offsetHeight, side: this.side } : null };
+    if (!show) this.draw(cx, Math.max(y, this.top));
+  }
+  private draw(cx: number, y: number): void {
+    this.el.style.translate = `calc(${cx}px - 50%) calc(${y}px - 100%)`;
+    // The dots lean towards whoever is thinking, without leaving the bubble.
+    const reach = Math.max(0, this.el.offsetWidth / 2 - 14);
+    this.el.style.setProperty('--tail', `${Math.max(-reach, Math.min(reach, this.at.x - cx))}px`);
+  }
+  /** Once they have all been updated: draws the ones showing, clear of each other. The first gets first say. */
+  static arrange(all: readonly Bubble[]): void {
+    const up = all.filter((b) => b.at.box);
+    settle(up.map((b) => b.at.box!), innerWidth).forEach((box, i) => {
+      const b = up[i]!;
+      b.side = box.side;
+      b.draw(box.x, box.y);
+    });
   }
 }

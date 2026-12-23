@@ -189,6 +189,7 @@ async function start(): Promise<void> {
       const thought = n.home || n.down || sy > innerHeight - 100 ? null : s.folk?.[n.id]?.thought ?? null;
       theirs[i]!.update(dt, thought, world.x + n.x * camera.zoom, sy);
     });
+    Bubble.arrange([bubble, ...theirs]);
     card.update(s);
     talk.update(s);
     label.update(dt, world, camera.zoom);
