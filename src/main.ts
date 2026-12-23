@@ -14,7 +14,7 @@ import { Live } from './live';
 import { offerMove } from './save';
 import { perch } from './render/creations';
 import { recapFrom } from './sim/away';
-import { dayOf, formatHour, hourOf, STEP } from './sim/clock';
+import { dayOf, formatHour, hourOf } from './sim/clock';
 import { MOODS } from './sim/poses';
 import { creation } from './sim/growth';
 import { place } from './sim/town';
@@ -97,43 +97,41 @@ async function start(): Promise<void> {
     $('moods').append(b);
   }
 
-  // ---- Watching. There is one Biscuit, he lives on the server, and this page can only look.
+  // ---- Watching. There is one Biscuit, and this page can only look.
   const SEEN = 'mossbell.seen';
   let greeted = false;
-  live.onStory = (story) => {
-    book.update(story);
-    const now = live.sim;
-    if (greeted || !now) return;
+  const greet = (): void => {
     greeted = true;
+    const s = live.sim!.state;
     // What happened since this device last looked in.
     const seen = ((): { hours: number; at: number } | null => {
       try { return JSON.parse(localStorage.getItem(SEEN) ?? 'null') as { hours: number; at: number } | null; } catch { return null; }
     })();
-    if (!seen || story.hours < seen.hours || Date.now() - seen.at < CONFIG.time.recapAfterMinutes * 60_000) return;
-    homecoming.show(recapFrom(story, seen.hours), duration((Date.now() - seen.at) / 1000), doingNow(now.state), Math.floor(seen.hours / 24) + 1);
+    if (!seen || s.hours < seen.hours || Date.now() - seen.at < CONFIG.time.recapAfterMinutes * 60_000) return;
+    book.update(s);
+    homecoming.show(recapFrom(s, seen.hours), duration((Date.now() - seen.at) / 1000), doingNow(s), Math.floor(seen.hours / 24) + 1);
   };
   const noteSeen = (): void => {
-    if (!live.current || !greeted) return;
+    if (!greeted) return;
     try { localStorage.setItem(SEEN, JSON.stringify({ hours: live.sim!.state.hours, at: Date.now() })); } catch { /* no recap next time */ }
   };
-  setInterval(noteSeen, 10_000);
+  setInterval(() => { if (!document.hidden) noteSeen(); }, 10_000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) noteSeen(); });
 
-  let owed = 0;
-  /** Where he was drawn, less where he should be. Fades away, so a correction from the server never shows as a jump. */
+  /** Where he was drawn, less where he should be. Fades away, so that a correction never shows as a jump. */
   const drift = { x: 0, y: 0 };
   let drawn: { x: number; y: number } | null = null;
-  live.onNote = () => {
+  live.onArrive = () => {
     if (homecoming.isWaiting) homecoming.done();
     const { body } = live.sim!.state;
-    owed = 0;
     last = { x: body.x, y: body.y };
     if (drawn && Math.hypot(drawn.x - body.x, drawn.y - body.y) < 160) { drift.x = drawn.x - body.x; drift.y = drawn.y - body.y; }
     else { drift.x = drift.y = 0; camera.jump(); }
+    if (!greeted) greet();
+    offerMove(live);
   };
   homecoming.waiting('Looking for Biscuit…');
   live.start();
-  void offerMove();
 
   let time = 0;
   let last = { x: 0, y: 0 };
@@ -144,28 +142,21 @@ async function start(): Promise<void> {
   app.ticker.add((ticker) => {
     const dt = Math.min(0.1, ticker.deltaMS / 1000);
     time += dt;
-    const sim = live.sim;
-    // Out of touch for too long: hold still rather than make things up.
-    const real = live.current;
-    if (sim && real) {
-      owed = Math.min(1, owed + ticker.deltaMS / 1000);
-      while (owed >= STEP) {
-        last = { x: sim.state.body.x, y: sim.state.body.y };
-        sim.step();
-        owed -= STEP;
-      }
-    }
+    const here = live.run(() => { const { x, y } = live.sim!.state.body; last = { x, y }; });
+    if (!live.sim && live.missing) homecoming.waiting('Biscuit hasn’t moved in yet');
+    const real = !live.stopped;
     if (sheet.visible) {
       const key = `${app.screen.width}x${app.screen.height}x${$('bar').offsetHeight}`;
       if (key !== resizeKey) { resizeKey = key; sheet.layout(); }
       sheet.update(dt);
       return;
     }
-    if (!sim) return;
-    const s = sim.state;
+    // Coming back to a page that was asleep, there is some living to catch up on first.
+    if (!live.sim || !here) return;
+    const s = live.sim.state;
     const b = s.body;
     const hour = hourOf(s.hours);
-    const k = owed / STEP;
+    const k = live.part;
     const fade = Math.exp(-dt * 5);
     drift.x *= fade;
     drift.y *= fade;
@@ -187,8 +178,9 @@ async function start(): Promise<void> {
     bubble.update(dt, s, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     card.update(s);
     label.update(dt, world, camera.zoom);
+    book.update(s);
     text('clock', `Day ${dayOf(s.hours)}, ${formatHour(hour)}, ${WEATHER[s.weather.kind]}`);
-    text('status', real ? `Biscuit is ${doingNow(s)}` : 'Lost sight of him. Looking again…');
+    text('status', real ? `Biscuit is ${doingNow(s)}` : 'Mossbell has stopped for now. It starts again when his keeper is back');
   });
 
   // For screenshots and debugging from the console while developing.
@@ -197,7 +189,7 @@ async function start(): Promise<void> {
 
 void start();
 
-// Installed on a phone, he should open without a connection too. 
+// Installed on a phone, he should open without a connection too.
 if (import.meta.env.MODE === 'production' && 'serviceWorker' in navigator) {
   addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* works online only */ }); });
 }

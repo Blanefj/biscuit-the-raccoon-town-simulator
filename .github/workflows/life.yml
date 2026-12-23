@@ -1,0 +1,58 @@
+name: Keep Biscuit going
+
+# About once an hour, works out the next stretch of his life and puts it on the `life` branch, where every page reads it.
+# If GitHub is late, nobody notices: pages can carry on by themselves for two days.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      biscuit:
+        description: Moving a saved Biscuit in? Paste him here. Otherwise leave this empty.
+        required: false
+
+permissions:
+  contents: write
+
+# One at a time, so that there is only ever one of him and one record of the money.
+concurrency:
+  group: life
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    # Copies of this repository don't get a life of their own by accident.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --mode keeper
+      - name: Fetch his life
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Only a clear "there is no such branch" may start a first day. Any other trouble stops here.
+          code=0; git ls-remote --exit-code --heads origin refs/heads/life > /dev/null || code=$?
+          case $code in
+            0) git fetch --depth 1 origin life && git worktree add --detach ../life FETCH_HEAD ;;
+            2) git worktree add --orphan -b life ../life ;;
+            *) exit "$code" ;;
+          esac
+      - name: Live
+        env:
+          LIFE_DIR: ../life
+          LIFE_BRANCH: life
+          # Only this step sees the key. Without it he runs on his own ideas.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DAILY_LIMIT: ${{ vars.DAILY_LIMIT }}
+          SEARCH_DOMAINS: ${{ vars.SEARCH_DOMAINS }}
+          SAVED_BISCUIT: ${{ inputs.biscuit }}
+        run: node dist-keeper/main.js

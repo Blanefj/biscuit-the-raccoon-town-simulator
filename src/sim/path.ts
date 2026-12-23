@@ -1,3 +1,4 @@
+import { hypot } from './exact';
 import { isSolid, PATH_WIDTH, pathDistance, WORLD, type Pt } from './town';
 
 export const CELL = 16;
@@ -23,7 +24,7 @@ function nearestOpen(p: Pt): number {
   let bestD = Infinity;
   for (let r = r0 - 6; r <= r0 + 6; r++)
     for (let c = c0 - 6; c <= c0 + 6; c++) {
-      const d = (c - c0) ** 2 + (r - r0) ** 2;
+      const d = (c - c0) * (c - c0) + (r - r0) * (r - r0);
       if (costAt(c, r) > 0 && d < bestD) { bestD = d; best = r * COLS + c; }
     }
   return best;
@@ -75,7 +76,7 @@ const dear = (i: number, cost: number): number => (cost > 0 && clutter.has(i) ? 
 
 /** Is the straight line open, and never on dearer ground than the route it would replace? */
 function clearLine(a: Pt, b: Pt, maxCost: number): boolean {
-  const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)) || 1;
+  const n = Math.ceil(hypot(b.x - a.x, b.y - a.y)) || 1;
   for (let i = 0; i <= n; i++) {
     const col = Math.floor((a.x + ((b.x - a.x) * i) / n) / CELL);
     const row = Math.floor((a.y + ((b.y - a.y) * i) / n) / CELL);

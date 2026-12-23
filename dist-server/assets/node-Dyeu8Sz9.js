@@ -1,0 +1,13 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as crypto from "node:crypto";
+import * as zlib from "node:zlib";
+import * as buffer from "node:buffer";
+import * as child_process from "node:child_process";
+import events from "node:events";
+import * as os from "node:os";
+import * as readline from "node:readline";
+import * as stream from "node:stream";
+import * as util from "node:util";
+import * as worker_threads from "node:worker_threads";
+export { fs as a, stream as c, zlib as d, events as i, util as l, child_process as n, os as o, path, crypto as r, readline as s, buffer as t, worker_threads as u };

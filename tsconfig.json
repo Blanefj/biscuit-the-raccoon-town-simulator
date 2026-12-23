@@ -6,5 +6,5 @@
     "noFallthroughCasesInSwitch": true, "noUncheckedIndexedAccess": true,
     "skipLibCheck": true, "noEmit": true
   },
-  "include": ["src", "server", "tests", "vite.config.ts"]
+  "include": ["src", "keeper", "tests", "vite.config.ts"]
 }

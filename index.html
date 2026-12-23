@@ -56,11 +56,11 @@
   <button type="button" id="move-close" aria-label="Close">×</button>
   <h2 id="move-title">Move my Biscuit here</h2>
   <p id="move-day"></p>
-  <form id="move-form">
-    <label for="move-code">Your private move code</label>
-    <input id="move-code" type="password" autocomplete="off" required>
-    <button type="submit" id="move-go">Move him in</button>
-  </form>
+  <ol>
+    <li><button type="button" id="move-copy" disabled>Copy him</button></li>
+    <li><a id="move-link" target="_blank" rel="noopener">Open his page on GitHub</a>, signed in, and choose “Run workflow”.</li>
+    <li>Paste him into the box and press the green button. He arrives within about ten minutes.</li>
+  </ol>
   <p id="move-said" role="status"></p>
 </section>
 <section id="diary" aria-label="Biscuit's diary" hidden>

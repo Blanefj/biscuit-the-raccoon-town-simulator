@@ -1,3 +1,4 @@
+import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
 import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, shortOfStuff, themeOf, useOptions } from './growth';
@@ -24,7 +25,7 @@ export const DRAIN: Needs = {
 const VOICE: Needs = { hunger: 1.9, energy: 1.35, fun: 0.9, social: 0.75 + 0.3 * me.social, comfort: 0.8, curiosity: 0.55 + 0.4 * me.curious };
 
 /** Discomfort grows faster the emptier a need gets, so he shrugs off a small want and drops everything for a big one. */
-const ache = (n: number): number => (1 - n) ** 2.2;
+const ache = (n: number): number => pow(1 - n, 2.2);
 
 export function within(hour: number, [from, to]: readonly [number, number]): boolean {
   return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
@@ -127,7 +128,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     if (!who && thing === null && act.id !== 'sleep') { score *= 1 + 0.35 * me.curious; why.push([0.35, FIRST_TIME[act.label.length % FIRST_TIME.length]!]); }
   } else {
     const rest = act.rest ?? 6;
-    score *= 1 - 0.92 * Math.exp(-(((s.hours - last) / rest) ** 2));
+    score *= 1 - 0.92 * exp(-((s.hours - last) / rest) * ((s.hours - last) / rest));
     if (s.hours - last > 60) why.push([0.8, 'it has been days']);
   }
 
@@ -140,7 +141,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   if (mood === 'grumpy' && (act.gain.comfort ?? 0) > 0.2) { score *= 1.3; why.push([1.3, 'he’s out of sorts and wants comforting']); }
 
   if (spot) {
-    const far = Math.hypot(spot.x - s.body.x, spot.y - s.body.y);
+    const far = hypot(spot.x - s.body.x, spot.y - s.body.y);
     score /= 1 + (far / 2600) * (0.6 + me.lazy) * (mood === 'sleepy' ? 2 : 1);
     if (far < 170) why.push([0.5, 'he’s right beside it']);
   }
@@ -186,7 +187,7 @@ export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[]
   options.sort((a, b) => b.score - a.score);
   const top = options[0]!;
   const few = options.slice(0, 4).filter((o) => o.score > top.score * 0.55);
-  const weights = few.map((o) => o.score ** 2.5);
+  const weights = few.map((o) => pow(o.score, 2.5));
   let roll = rng.next() * weights.reduce((a, b) => a + b, 0);
   const pick = few[Math.max(0, weights.findIndex((w) => (roll -= w) <= 0))]!;
   return { pick, tempted: options.filter((o) => o !== pick).slice(0, 2) };

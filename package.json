@@ -5,10 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:server": "vite build --mode server && PAGES_DIR=dist PLAIN_DISK_IS_FINE=yes node dist-server/main.js",
-    "build": "tsc --noEmit && vite build && vite build --mode server",
-    "build:page": "tsc --noEmit && vite build",
-    "start": "node dist-server/main.js",
+    "keep": "vite build --mode keeper && node dist-keeper/main.js",
+    "build": "tsc --noEmit && vite build && vite build --mode keeper",
     "test": "vitest run"
   },
   "dependencies": {

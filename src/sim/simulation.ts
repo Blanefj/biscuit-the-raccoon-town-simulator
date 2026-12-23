@@ -1,3 +1,4 @@
+import { atan2, cos, exp, hypot, sin } from './exact';
 import { CONFIG } from '../config';
 import { activity, type Activity, type Outcome } from './activities';
 import { HOURS_PER_SECOND, STEP } from './clock';
@@ -15,7 +16,7 @@ import { slotAt, villager, VILLAGERS, type VillagerId } from './villagers';
 import { nextWeather } from './weather';
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
-const away = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
+const away = (a: Pt, b: Pt): number => hypot(a.x - b.x, a.y - b.y);
 const TICK_HOURS = STEP * HOURS_PER_SECOND;
 const DIARY_PAGES = 120;
 const THINK_EVERY = CONFIG.time.ticksPerSecond;
@@ -149,7 +150,7 @@ export class Simulation {
       s.lastGreeted[n.id] = s.hours;
       if (s.body.mood === 'grumpy') return;
       const name = villager(n.id).name;
-      s.body.heading = Math.atan2(n.y - s.body.y, n.x - s.body.x);
+      s.body.heading = atan2(n.y - s.body.y, n.x - s.body.x);
       s.aside = { pose: 'wave', left: 2.4 };
       s.friends[n.id] = clamp(s.friends[n.id] + 0.01);
       this.give({ social: 0.04 });
@@ -177,7 +178,7 @@ export class Simulation {
     for (let i = 0; i < 12; i++) {
       const a = this.rng.range(0, Math.PI * 2);
       const r = this.rng.range(70, 130);
-      const p = { x: body.x + Math.cos(a) * r, y: body.y + Math.sin(a) * r };
+      const p = { x: body.x + cos(a) * r, y: body.y + sin(a) * r };
       let clear = true;
       for (let k = 0.05; k <= 1; k += 0.05) clear &&= walkable({ x: body.x + (p.x - body.x) * k, y: body.y + (p.y - body.y) * k });
       if (clear) return p;
@@ -293,7 +294,7 @@ export class Simulation {
       const dist = away(next, b);
       const move = Math.min(dist, budget);
       if (dist > 0.01) {
-        b.heading = Math.atan2(next.y - b.y, next.x - b.x);
+        b.heading = atan2(next.y - b.y, next.x - b.x);
         b.x += ((next.x - b.x) / dist) * move;
         b.y += ((next.y - b.y) / dist) * move;
         b.travelled += move;
@@ -336,7 +337,7 @@ export class Simulation {
     }
     if (d.who) {
       const n = this.state.neighbours.find((x) => x.id === d.who)!;
-      b.heading = Math.atan2(n.y - b.y, n.x - b.x);
+      b.heading = atan2(n.y - b.y, n.x - b.x);
       n.heading = b.heading + Math.PI;
       n.talking = 40;
     }
@@ -511,7 +512,7 @@ export class Simulation {
       const dist = away(next, n);
       const move = Math.min(dist, budget);
       if (dist > 0.01) {
-        n.heading = Math.atan2(next.y - n.y, next.x - n.x);
+        n.heading = atan2(next.y - n.y, next.x - n.x);
         n.x += ((next.x - n.x) / dist) * move;
         n.y += ((next.y - n.y) / dist) * move;
         n.travelled += move;
@@ -548,7 +549,7 @@ const beside = (c: Creation | Project, pose: Pose): Pt => (pose === 'sit' || pos
 
 function grownFrom(s: SimState): Growth {
   const g = newGrowth(s.hours);
-  const did = (...ids: string[]): number => 1 - Math.exp(-ids.reduce((n, id) => n + (s.timesDone[id] ?? 0), 0) / 140);
+  const did = (...ids: string[]): number => 1 - exp(-ids.reduce((n, id) => n + (s.timesDone[id] ?? 0), 0) / 140);
   const past: Partial<Growth['skills']> = {
     fishing: did('fish'), throwing: did('stones'), digging: did('dig', 'bins'), reading: did('read', 'atlas'), dancing: did('dance'), talking: did('chat'), cooking: did('toast'),
     noticing: did('explore', 'stars', 'telescope', 'sniff', 'butterfly', 'fireflies'),

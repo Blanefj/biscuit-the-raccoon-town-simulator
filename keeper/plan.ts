@@ -1,0 +1,72 @@
+import { randomInt } from 'node:crypto';
+import { Away } from '../src/sim/away';
+import { Simulation } from '../src/sim/simulation';
+import type { SimState } from '../src/sim/state';
+import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
+
+/** Pages may already have worked out this much, so nothing before it may change. Covers the time to publish and to be noticed. */
+export const LEAD = HOUR / 3;
+/** How far ahead to look for moments when he could use an idea. Longer than the gap between runs, since GitHub is often late. */
+export const AHEAD = 3 * HOUR;
+/** No new questions this long after starting, so that the answers are out before anyone gets there. */
+const ASKING_MS = 6 * 60_000;
+
+export interface Plan {
+  rules: string;
+  now: number;
+  /** Asks for help with whatever he wants, if it is worth it. The answer comes back through sim.offer…. */
+  help: (sim: Simulation) => Promise<boolean> | null;
+  clock?: () => number;
+}
+
+const starting = (state: SimState, now: number, movedIn: boolean): LifeFile => ({ v: 3, rules: '', start: now, n: 0, state, gifts: [], movedIn });
+export const firstDay = (now: number): LifeFile => starting(new Simulation(undefined, randomInt(2 ** 31)).save(), now, false);
+/** A life from the old page, brought up to now. */
+export function movedIn(kept: { state: SimState; at: number }, now: number): LifeFile {
+  const sim = new Simulation(kept.state);
+  const away = new Away(sim, (now - kept.at) / 1000);
+  while (!away.slice());
+  return starting(sim.save(), now, true);
+}
+
+/**
+ * Carries him from where the last file left him up to now, then lives the next few hours ahead of time. Whenever he
+ * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
+ * page can hand it to him at that same instant.
+ */
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now }: Plan): Promise<LifeFile> {
+  const life = new Timeline(file);
+  const late = life.stopped(now);
+  const target = life.tickAt(now);
+  while (life.n < target) life.step();
+  const { n } = life;
+  const state = life.sim.save();
+  const before = life.taken.length;
+
+  const last = file.gifts.reduce((m, g) => Math.max(m, g.n), 0);
+  // A life nobody has seen yet can take ideas from the start.
+  const settled = Math.max(last, file.n === 0 && n === 0 ? 0 : n + LEAD);
+  const fresh: Gift[] = [];
+  const { sim } = life;
+  const wrap = <A extends unknown[]>(kind: Gift['kind'], offer: (...a: A) => boolean) => (...a: A): boolean => {
+    // Exactly what will be read back from the file, and nothing that JSON would lose.
+    const args = JSON.parse(JSON.stringify(a)) as A;
+    const ok = offer.apply(sim, args);
+    if (ok) fresh.push({ n: life.n, kind, args } as unknown as Gift);
+    return ok;
+  };
+  const end = n + AHEAD;
+  const deadline = clock() + ASKING_MS;
+  while (life.n < end) {
+    life.step();
+    if (life.n <= settled || !sim.state.growth.want || clock() > deadline) continue;
+    const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, p: sim.offerPage };
+    sim.offerInterest = wrap('interest', kept.i);
+    sim.offerFacts = wrap('research', kept.f);
+    sim.offerDesign = wrap('design', kept.d);
+    sim.offerPage = wrap('reflect', kept.p);
+    try { await help(sim); } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPage = kept.p; }
+  }
+  // If he had to stop and wait, his clock starts again from now.
+  return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh], movedIn: file.movedIn };
+}

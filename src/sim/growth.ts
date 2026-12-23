@@ -1,3 +1,4 @@
+import { hypot } from './exact';
 import { CONFIG } from '../config';
 import { activity, type Activity, type Outcome } from './activities';
 import { balanced, cost, invent, MATERIALS, nothing, plain, powers, POWERS, type Design, type Material, type Power, type Stuff } from './crafts';
@@ -232,7 +233,7 @@ function planned(s: SimState, r: Rng, mark: Mark): void {
   const hottest = [...g.interests].sort((a, b) => b.heat - a.heat)[0] ?? null;
   const dearest = [...g.creations].sort((a, b) => b.love - a.love)[0];
   // Useful things are worth making again, but a fifth swing is less use than a first lamp.
-  const drawn = Object.fromEntries(POWERS.map((k) => [k, g.leaning[k] / (1 + g.creations.filter((c) => c.powers.includes(k)).length) ** 2])) as Record<Power, number>;
+  const drawn = Object.fromEntries(POWERS.map((k) => [k, g.leaning[k] / square(1 + g.creations.filter((c) => c.powers.includes(k)).length)])) as Record<Power, number>;
   const design = g.idea ?? invent(r, drawn, hottest?.name ?? null, dearest && dearest.love > 0.3 && r.next() < 0.4 ? dearest.design : null);
   // No two things in one small village may share a name.
   const taken = g.creations.map((c) => c.design.name);
@@ -275,6 +276,7 @@ function worked(s: SimState, r: Rng, mark: Mark): void {
   mark('made', p.design.name, `He finished making ${p.design.name}${quality < 0.4 ? ', and it wobbles' : ''}.`, 0.7);
 }
 
+const square = (v: number): number => v * v;
 const FIXED: readonly Pt[] = [...LAMPS, ...BENCHES, { x: 2210, y: 590 }];
 /** Somewhere off the lanes with room for it, near a place he likes, or near something it would go well with. */
 export function findSite(s: SimState, r: Rng, design: Design): Pt | null {
@@ -291,14 +293,14 @@ export function findSite(s: SimState, r: Rng, design: Design): Pt | null {
     // Never in front of a building, or on top of a spot somebody uses.
     if (PLACES.some((q) => ['house', 'library', 'bakery', 'cafe', 'garden', 'market'].includes(q.id) && p.x > q.clear.x - half && p.x < q.clear.x + q.clear.w + half && p.y > q.clear.y && p.y < q.clear.y + q.clear.h + 40)) continue;
     if (keep.some((q) => Math.abs(q.x - p.x) < half + 26 && q.y < p.y + 30 && q.y > p.y - 95)) continue;
-    if (s.growth.creations.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 135)) continue;
+    if (s.growth.creations.some((c) => hypot(c.x - p.x, c.y - p.y) < 135)) continue;
     // Not where a tree would hide it, nor on top of the lamps, benches and telescope.
     if (Math.abs(p.x - OAK.x) < 150 + half && p.y > OAK.y - 290 && p.y < OAK.y + 20) continue;
     if (PLANTS.some((t) => t.kind !== 'bush' && Math.abs(t.x - p.x) < half + 48 && p.y < t.y + 6 && p.y > t.y - 135)) continue;
     if (FIXED.some((q) => Math.abs(q.x - p.x) < half + 34 && Math.abs(q.y - p.y) < 70)) continue;
     let score = r.next() * 0.5 - lane / 400;
-    for (const q of PLACES) score += Math.max(0, 1 - Math.hypot(q.x - p.x, q.y - p.y) / 420) * (0.35 + (s.placeLove[q.id] ?? 0));
-    for (const c of s.growth.creations) if (goesWith(kinds, c.powers)) score += Math.max(0, 1 - Math.hypot(c.x - p.x, c.y - p.y) / 320) * 0.8;
+    for (const q of PLACES) score += Math.max(0, 1 - hypot(q.x - p.x, q.y - p.y) / 420) * (0.35 + (s.placeLove[q.id] ?? 0));
+    for (const c of s.growth.creations) if (goesWith(kinds, c.powers)) score += Math.max(0, 1 - hypot(c.x - p.x, c.y - p.y) / 320) * 0.8;
     if (score > most) { most = score; best = p; }
   }
   return best;
@@ -314,7 +316,7 @@ type Gains = Partial<Record<Need, number>>;
 export function usefulness(s: SimState, c: Creation): Gains {
   const hour = s.hours % 24;
   const dark = hour > 19 || hour < 5.5;
-  const near = s.growth.creations.filter((o) => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 240).flatMap((o) => o.powers);
+  const near = s.growth.creations.filter((o) => o !== c && hypot(o.x - c.x, o.y - c.y) < 240).flatMap((o) => o.powers);
   const all = new Set<Power>([...c.powers, ...near]);
   const own = new Set(c.powers);
   const sum: Record<Need, number> = { hunger: 0, energy: 0, fun: 0, social: 0, comfort: 0, curiosity: 0 };
@@ -377,7 +379,7 @@ function weather(s: SimState, r: Rng, mark: Mark): void {
     c.wear += ((rain ? 2.4 : 1) * (1.5 - c.quality)) / (G.lifeInDays * 24);
     c.love *= 0.9995;
     if (c.powers.includes('grow')) {
-      const watered = rain || g.creations.some((o) => o.powers.includes('basin') && Math.hypot(o.x - c.x, o.y - c.y) < 240);
+      const watered = rain || g.creations.some((o) => o.powers.includes('basin') && hypot(o.x - c.x, o.y - c.y) < 240);
       if (c.stock < 4 && r.next() < (watered ? 0.14 : 0.07)) c.stock++;
     }
     if (c.wear >= 1) { scrap(g, c); mark('broke', c.design.name, `${c.design.name} finally fell to bits.`, -0.3); }
@@ -393,7 +395,7 @@ export function tempts(s: SimState, id: VillagerId, from: Pt, r: Rng): Creation 
   let best: Creation | null = null;
   let most = rain ? 0 : 0.55;
   for (const c of s.growth.creations) {
-    const far = Math.hypot(c.x - from.x, c.y - from.y);
+    const far = hypot(c.x - from.x, c.y - from.y);
     if (far > (rain ? 280 : 520) || c.wear > 0.85 || s.neighbours.some((n) => n.id !== id && n.visit?.thing === c.id)) continue;
     if (rain && !c.powers.includes('roof')) continue;
     const pull = c.powers.filter((p) => TASTES[id].includes(p)).length * 0.5 + c.quality * 0.4 + (rain ? 1 : 0) - far / 900 + r.next() * 0.4;

@@ -9,7 +9,7 @@ export interface Ticket { kind: Kind; worst: number; day: string; settled: boole
 
 /**
  * Money is taken out of the day's allowance before a call is made, at the most that call could cost, and the
- * unused part is put back afterwards. If the server dies, or the answer never comes, the money stays spent.
+ * unused part is put back afterwards. If the run dies, or the answer never comes, the money stays spent.
  */
 export class Ledger {
   private book: Book;

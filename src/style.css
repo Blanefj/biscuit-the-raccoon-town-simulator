@@ -89,11 +89,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #move h2 { margin: 0 34px 0 0; font-size: 24px; line-height: 1.1; font-weight: 750; }
 #move p { margin: 10px 0 0; }
 #move-said:empty { display: none; }
-#move form { display: grid; gap: 8px; margin-top: 14px; }
-#move label { font-weight: 600; font-size: 15px; }
-#move input { font: inherit; color: var(--ink); background: #fffaf0; border: 2px solid var(--edge); border-radius: 10px; height: 44px; padding: 2px 12px 0; }
-#move-go { height: 44px; background: var(--ink); color: var(--paper); }
-#move-go:disabled { opacity: 0.55; }
+#move ol { margin: 14px 0 0; padding-left: 22px; display: grid; gap: 12px; line-height: 1.35; }
+#move a { color: var(--ink); font-weight: 600; }
+#move-copy { height: 44px; padding-inline: 18px; background: var(--ink); color: var(--paper); }
+#move-copy:disabled { opacity: 0.55; }
 #move-close { position: absolute; right: 8px; top: 8px; font-size: 22px; padding: 0; }
 
 #open-diary { position: relative; }

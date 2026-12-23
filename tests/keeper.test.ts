@@ -1,19 +1,17 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { Brain, facts } from '../server/brain';
-import { ask as call, costOf, READER, THINKER, worstCase, type Reply, type Send } from '../server/claude';
-import { serve } from '../server/http';
-import { Ledger } from '../server/ledger';
-import { Life } from '../server/life';
-import { unpack } from '../server/move';
+import { Brain, facts } from '../keeper/brain';
+import { ask as call, costOf, READER, THINKER, worstCase, type Reply, type Send } from '../keeper/claude';
+import { Ledger } from '../keeper/ledger';
+import { unpack } from '../keeper/move';
+import { AHEAD, firstDay, LEAD, movedIn, plan } from '../keeper/plan';
 import { ask } from '../src/sim/growth';
 import { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
-import type { Note } from '../src/wire';
+import { HOUR, STOP_AFTER, TICK_MS, Timeline, type LifeFile } from '../src/timeline';
 
 const root = mkdtempSync(join(tmpdir(), 'mossbell-'));
 afterAll(() => rmSync(root, { recursive: true }));
@@ -169,123 +167,91 @@ describe('his outside help', () => {
   });
 });
 
-/** A server on a spare port, and a clock the test controls. */
-async function town(over: { code?: string; from?: string; dir?: string } = {}) {
-  const dir = over.dir ?? folder();
-  const pages = folder();
-  writeFileSync(join(pages, 'index.html'), '<title>Mossbell</title>');
-  writeFileSync(join(root, 'secret.txt'), 'secret');
-  const clock = { now: Date.now() };
-  const life = new Life(dir, () => clock.now);
-  const server = serve({ life, pages, code: over.code, from: over.from });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { dir, clock, life, at, close: () => { server.closeAllConnections(); server.close(); } };
-}
-async function watch(at: string) {
-  const r = await fetch(`${at}/api/life`);
-  const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let text = '';
-  return { next: async (): Promise<Note> => {
-    for (;;) {
-      const end = text.indexOf('\n\n');
-      if (end >= 0) { const block = text.slice(0, end); text = text.slice(end + 2); if (block.startsWith('data: ')) return JSON.parse(block.slice(6)) as Note; continue; }
-      text += (await reader.read()).value ?? '';
-    }
-  } };
-}
+const nobody = () => null;
+const MIN = 60_000;
+/** Answers at once with something different each time, the way a real model would. */
+const ideas = (now: number) => {
+  let i = 0;
+  const send: Send = async (b) => {
+    i++;
+    if (b.tools) return reply('', { content: [cited(`- Fact number ${i} about ice is a surprising one.`)] as unknown as Reply['content'] });
+    const asked = JSON.stringify(b.output_config);
+    if (asked.includes('questions')) return reply(JSON.stringify({ name: ['comets', 'kites', 'moss', 'teapots'][i % 4], questions: ['How do they work?'] }));
+    if (asked.includes('paragraphs')) return reply('{"paragraphs":["I had a good day of it.","Goodnight, everyone."]}');
+    return reply(JSON.stringify({ name: `The Seat ${'abcdefgh'[i % 8]}`, purpose: 'For sitting.', parts: [{ shape: 'box', x: 0, y: 0, w: 60, h: 20, colour: 'plum', moves: false }] }));
+  };
+  return new Brain(send, new Ledger(join(folder(), 'l'), 1, () => now), [], () => {}, () => now);
+};
+/** Somebody arriving at this moment, with only the file to go by. */
+const arrive = (f: LifeFile, now: number): Timeline => { const t = new Timeline(JSON.parse(JSON.stringify(f)) as LifeFile); while (t.n < t.tickAt(now)) t.step(); return t; };
 
 describe('the one town', () => {
-  it('shows everyone the same moment, and a page left to run keeps to it', async () => {
-    const t = await town();
-    const [a, b] = [await watch(t.at), await watch(t.at)];
-    const [first, other] = [await a.next(), await b.next()];
-    expect(first).toEqual(other);
-    const mine = new Simulation({ ...first.s, growth: first.growth!, diary: [], today: [], tally: {}, diaryUsed: {} });
-    // Five seconds on: the page's own copy must be exactly where the server's is.
-    for (let i = 0; i < 100; i++) { mine.step(); t.clock.now += 50; t.life.tick(); }
-    expect(mine.state.body).toEqual(t.life.sim.state.body);
-    expect(mine.save().rng).toBe(t.life.sim.save().rng);
-    // An update goes out at least every five seconds, however long it was since the last one.
-    for (let i = 0; i < 110; i++) { t.clock.now += 50; t.life.tick(); }
-    let [x, y] = [await a.next(), await b.next()];
-    while (x.s.hours < mine.state.hours - 0.02) [x, y] = [await a.next(), await b.next()];
-    expect(x).toEqual(y);
-    t.close();
+  it('is the same for a page left open on old news and one that has just arrived', async () => {
+    let now = NOON;
+    let brain = ideas(now);
+    let file = await plan(firstDay(now), { rules: 'r', now, help: (s) => brain.consider(s) });
+    let gifts = 0;
+    // Late, early and on time, as GitHub does it.
+    for (const wait of [60, 95, 41, 60]) {
+      const old = file;
+      now += wait * MIN;
+      brain = ideas(now);
+      file = await plan(JSON.parse(JSON.stringify(old)) as LifeFile, { rules: 'r', now, help: (s) => brain.consider(s) });
+      gifts += file.gifts.length;
+      // Up to 19 minutes later somebody may still be on the old file.
+      const seen = now + 19 * MIN;
+      const [a, b] = [arrive(old, seen), arrive(file, seen)];
+      expect(b.n).toBe(a.n);
+      expect(JSON.stringify(b.sim.save())).toBe(JSON.stringify(a.sim.save()));
+    }
+    expect(gifts).toBeGreaterThan(2);
+  }, 60_000);
+  it('gives him his ideas on every page, at the same instant', async () => {
+    const brain = ideas(NOON);
+    const file = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: (s) => brain.consider(s) });
+    expect(file.gifts.length).toBeGreaterThan(0);
+    const page = arrive(file, NOON + AHEAD * TICK_MS);
+    expect(page.taken).toEqual(file.gifts);
   });
-  it('lives through the time the server was off, and never loses him', async () => {
-    const dir = folder();
-    const one = new Life(dir, () => NOON);
-    const from = one.sim.state.hours;
-    let now = NOON + 3 * 3600_000;
-    const two = new Life(dir, () => now);
-    do { two.tick(); now += 50; } while (two.busy);
-    expect(two.sim.state.hours - from).toBeGreaterThan(179.9);
-    // A half-written file falls back to the copy; with both gone he is left alone rather than replaced.
-    writeFileSync(two.file, '{"state":');
-    expect(new Life(dir, () => now).sim.state.hours).toBeGreaterThanOrEqual(from);
-    writeFileSync(two.file, 'x');
-    writeFileSync(`${two.file}.copy`, 'x');
-    expect(() => new Life(dir, () => now)).toThrow();
-    expect(readFileSync(two.file, 'utf8')).toBe('x');
+  it('never changes a moment that somebody may already be watching', async () => {
+    const first = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: nobody });
+    const now = NOON + HOUR * TICK_MS;
+    const brain = ideas(now);
+    const next = await plan(first, { rules: 'r', now, help: (s) => brain.consider(s) });
+    for (const g of next.gifts) expect(g.n).toBeGreaterThan(next.n + LEAD);
   });
-  it('gives visitors nothing to press: every way of sending something is refused', async () => {
-    const t = await town();
-    const before = JSON.stringify(t.life.sim.save());
-    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) for (const path of ['/', '/api/life', '/api/diary', '/api/health', '/api/feed'])
-      expect((await fetch(t.at + path, { method, body: method === 'DELETE' ? undefined : '{"hunger":0}' })).status, `${method} ${path}`).toBe(405);
-    expect((await fetch(`${t.at}/api/move`, { method: 'POST', body: '{}' })).status).toBe(404);
-    for (const path of ['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/api/ledger', '/life.json']) expect((await fetch(t.at + path)).status, path).toBe(404);
-    expect(JSON.stringify(t.life.sim.save())).toBe(before);
-    expect((await fetch(t.at)).headers.get('content-security-policy')).toContain("script-src 'self'");
-    t.close();
+  it('waits, in the same moment for everyone, if his keeper is gone for days, and then goes on', async () => {
+    const f = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: nobody });
+    const later = NOON + STOP_AFTER * TICK_MS + 5 * DAY;
+    expect(new Timeline(f).tickAt(later)).toBe(STOP_AFTER);
+    expect(new Timeline(f).stopped(later)).toBe(true);
+    // Shortened, since the rule is the same however far he got.
+    const near: LifeFile = { ...f, start: later - (STOP_AFTER + 100) * TICK_MS };
+    const back = new Timeline(near);
+    expect(back.stopped(later)).toBe(true);
+    const resumed: LifeFile = { ...near, start: later - f.n * TICK_MS };
+    expect(new Timeline(resumed).stopped(later)).toBe(false);
   });
 });
 
 describe('moving in', () => {
-  const CODE = 'a-long-private-code-1234';
   const old = (): { state: SimState; at: number } => {
     const sim = new Simulation(undefined, 77);
     for (let i = 0; i < 24 * 60 * 2 * 4; i++) sim.step(10);
     const state = sim.save() as Partial<SimState>;
     delete state.growth;
     state.friends = { marnie: 0.61, otto: 0.2, wren: 0.1, fergus: 0.05 };
-    return { state: state as SimState, at: Date.now() - 1000 };
+    return { state: state as SimState, at: NOON - 1000 };
   };
-  const send = (at: string, code: string, body: unknown, origin = 'https://old.example') => fetch(`${at}/api/move`, { method: 'POST', headers: { Authorization: `Bearer ${code}`, Origin: origin }, body: typeof body === 'string' ? body : JSON.stringify(body) });
-
-  it('carries over his age, friends and diary, once, and keeps the stand-in too', async () => {
-    const t = await town({ code: CODE, from: 'https://old.example' });
+  it('carries over his age, friends and diary, and starts from now', async () => {
     const life = old();
-    expect(((await (await fetch(`${t.at}/api/health`)).json()) as { awaiting: boolean }).awaiting).toBe(true);
-    expect((await send(t.at, 'wrong', life)).status).toBe(403);
-    expect((await send(t.at, CODE, { state: { version: 1, hours: 'x' } })).status).toBe(422);
-    expect((await send(t.at, CODE, 'nonsense')).status).toBe(422);
-    const ok = await send(t.at, CODE, life);
-    expect(ok.status).toBe(200);
-    expect(ok.headers.get('access-control-allow-origin')).toBe('https://old.example');
-    const s = t.life.sim.state;
-    expect(s.hours).toBeCloseTo(life.state.hours, 2);
-    expect(s.friends.marnie).toBe(0.61);
-    expect(s.diary.map((d) => d.text)).toEqual(life.state.diary.map((d) => d.text));
-    expect(s.timesDone).toEqual(life.state.timesDone);
-    expect((await send(t.at, CODE, life)).status).toBe(404);
-    expect(readdirSync(t.dir)).toContain('life-before-move.json');
-    t.close();
-    // And the door stays shut after a restart.
-    const again = await town({ code: CODE, dir: t.dir });
-    expect((await send(again.at, CODE, life)).status).toBe(404);
-    expect(again.life.sim.state.friends.marnie).toBe(0.61);
-    again.close();
-  });
-  it('stops listening after too many wrong codes, and ignores a code that is too short to be safe', async () => {
-    const t = await town({ code: CODE });
-    for (let i = 0; i < 10; i++) expect((await send(t.at, `guess${i}`, {})).status).toBe(403);
-    expect((await send(t.at, CODE, old())).status).toBe(429);
-    t.close();
-    const weak = await town({ code: 'biscuit' });
-    expect((await send(weak.at, 'biscuit', old())).status).toBe(404);
-    weak.close();
+    const f = movedIn(unpack(JSON.parse(JSON.stringify(life)), NOON)!, NOON);
+    expect(f).toMatchObject({ movedIn: true, n: 0, start: NOON });
+    expect(f.state.hours).toBeCloseTo(life.state.hours, 1);
+    expect(f.state.friends.marnie).toBe(0.61);
+    expect(f.state.diary.map((d) => d.text)).toEqual(life.state.diary.map((d) => d.text));
+    expect(f.state.timesDone).toEqual(life.state.timesDone);
+    expect((await plan(f, { rules: 'r', now: NOON, help: nobody })).movedIn).toBe(true);
   });
   it('takes nothing on trust from a tampered file', () => {
     const { state, at } = old();

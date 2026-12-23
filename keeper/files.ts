@@ -14,12 +14,3 @@ export function readIfThere(path: string): string | null {
     throw e;
   }
 }
-/** Is this folder on a disk of its own? In a container, a plain folder is lost on every restart, and the day's spending with it. */
-export function onItsOwnDisk(dir: string): boolean {
-  try {
-    return readFileSync('/proc/self/mounts', 'utf8').split('\n').some((l) => {
-      const at = l.split(' ')[1];
-      return at !== undefined && at !== '/' && (dir === at || dir.startsWith(`${at}/`));
-    });
-  } catch { return false; }
-}
