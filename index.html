@@ -87,6 +87,11 @@
     </div>
   </div>
 </section>
+<section id="sound" aria-label="Sound" hidden>
+  <label for="sound-music">Music</label><input type="range" id="sound-music" min="0" max="100">
+  <label for="sound-town">Town</label><input type="range" id="sound-town" min="0" max="100">
+  <button type="button" id="sound-off"></button>
+</section>
 <div id="bar">
   <div class="row" id="town-tools">
     <span id="clock"></span>
@@ -97,6 +102,7 @@
     <button type="button" id="follow">Follow him</button>
     <button type="button" id="open-card" aria-expanded="false" aria-controls="card">About Biscuit</button>
     <button type="button" id="open-diary" aria-expanded="false" aria-controls="diary">Diary</button>
+    <button type="button" id="open-sound" aria-expanded="false" aria-controls="sound">Sound</button>
   </div>
   <div class="row" id="sheet-tools" hidden>
     <button type="button" id="left" aria-label="Turn him left">↺</button>

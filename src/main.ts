@@ -21,6 +21,7 @@ import { place } from './sim/town';
 import { VILLAGERS } from './sim/villagers';
 import { Book, duration, Return } from './ui/book';
 import { CharacterSheet } from './ui/sheet';
+import { SoundPanel } from './ui/sound';
 import { Bubble, Card, doingNow, Label } from './ui/watch';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -53,6 +54,7 @@ async function start(): Promise<void> {
   const book = new Book(() => card.toggle(false));
   const homecoming = new Return(book);
   $('open-card').addEventListener('click', () => card.toggle());
+  const sound = new SoundPanel(() => live.now, () => { card.toggle(false); book.toggle(false); });
   const bubble = new Bubble();
   const label = new Label();
   const follow = $<HTMLButtonElement>('follow');
@@ -77,7 +79,7 @@ async function start(): Promise<void> {
   const show = (character: boolean): void => {
     for (const id of ['town-tools', 'status', 'thought']) $(id).hidden = character;
     for (const id of ['sheet-tools', 'moods']) $(id).hidden = !character;
-    if (character) { card.toggle(false); book.toggle(false); }
+    if (character) { card.toggle(false); book.toggle(false); sound.toggle(false); }
     pressed($('view-town'), !character);
     pressed($('view-sheet'), character);
     world.visible = !character;
@@ -178,6 +180,7 @@ async function start(): Promise<void> {
     bubble.update(dt, s, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     card.update(s);
     label.update(dt, world, camera.zoom);
+    sound.update(s, alive, camera.view, camera.zoom);
     book.update(s);
     text('clock', `Day ${dayOf(s.hours)}, ${formatHour(hour)}, ${WEATHER[s.weather.kind]}`);
     text('status', real ? `Biscuit is ${doingNow(s)}` : 'Mossbell has stopped for now. It starts again when his keeper is back');
