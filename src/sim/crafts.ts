@@ -70,6 +70,9 @@ export function balanced(parts: readonly Part[]): boolean {
   return middle >= left - 2 && middle <= right + 2 && right - left >= 10;
 }
 
+/** How far it stretches to either side. */
+export const reach = (parts: readonly Part[]): number => Math.max(16, ...parts.map((p) => Math.abs(p.x) + p.w / 2));
+
 /** Flat, wide enough, low enough, and with nothing in the way. */
 const sat = (p: Part, parts: readonly Part[]): boolean =>
   (p.shape === 'box' || p.shape === 'board' || p.shape === 'stone') && p.w >= 26 && top(p) >= 9 && top(p) <= 34

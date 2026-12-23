@@ -10,7 +10,7 @@ import type { Told } from './heard';
 import { buggy, coded, type Draft, type Program } from './code';
 import type { Belief } from './self';
 import type { Doing, Need, SimState } from './state';
-import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, WORLD, type Pt } from './town';
+import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, TELESCOPE, WORLD, type Pt } from './town';
 import { VILLAGERS, type VillagerId } from './villagers';
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
@@ -337,7 +337,7 @@ function worked(s: SimState, r: Rng, mark: Mark): void {
 }
 
 const square = (v: number): number => v * v;
-const FIXED: readonly Pt[] = [...LAMPS, ...BENCHES, { x: 2210, y: 590 }];
+const FIXED: readonly Pt[] = [...LAMPS, ...BENCHES, TELESCOPE];
 /** Somewhere off the lanes with room for it, near a place he likes, or near something it would go well with. */
 export function findSite(s: SimState, r: Rng, design: Design): Pt | null {
   const kinds = powers(design.parts);

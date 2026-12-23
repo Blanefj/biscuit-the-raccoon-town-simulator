@@ -3,6 +3,7 @@ import { activity } from './activities';
 import { creation, newGrowth, tempts, visited } from './growth';
 import { decide, drainOf, feel, weigh, type Temperament } from './mind';
 import { Rng } from './rng';
+import type { Thing } from './path';
 import type { Simulation } from './simulation';
 import type { Doing, LifeEvent, Mind, Needs, Neighbour, SimState } from './state';
 import type { Pt } from './town';
@@ -78,6 +79,7 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
       Object.defineProperty(this, 'state', { value: viewOf(town, id) });
       this.rng = new Rng(town.folk![id]!.rng);
     }
+    protected override get things(): readonly Thing[] { const g = this.town.growth; return g.project ? [...g.creations, g.project] : g.creations; }
     protected override get appetite(): Needs { return this.needRate; }
 
     turn(ticks: number, fused: number): void {

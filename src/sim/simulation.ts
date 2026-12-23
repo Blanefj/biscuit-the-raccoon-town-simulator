@@ -10,7 +10,7 @@ import { buggy, checkProgram } from './code';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
-import { findPath, walkable } from './path';
+import { findPath, taken, walkable, type Thing } from './path';
 import { GAITS, MOOD_PACE, type Pose } from './poses';
 import { Rng } from './rng';
 import { believe, checkNotice, deepest, sleepOnIt, WEIGHT } from './self';
@@ -183,14 +183,20 @@ export class Simulation {
       this.give({ fun: 0.06, curiosity: 0.04 });
     }
   }
+  /** Everything anyone has built or is building, all of it to be walked round. */
+  protected get things(): readonly Thing[] { const g = this.state.growth; return g.project ? [...g.creations, g.project] : g.creations; }
   protected dashPoint(): Pt | null {
     const { body } = this.state;
+    const { things } = this;
     for (let i = 0; i < 12; i++) {
       const a = this.rng.range(0, Math.PI * 2);
       const r = this.rng.range(70, 130);
       const p = { x: body.x + cos(a) * r, y: body.y + sin(a) * r };
       let clear = true;
-      for (let k = 0.05; k <= 1; k += 0.05) clear &&= walkable({ x: body.x + (p.x - body.x) * k, y: body.y + (p.y - body.y) * k });
+      for (let j = 1; j <= 100 && clear; j++) {
+        const q = { x: body.x + ((p.x - body.x) * j) / 100, y: body.y + ((p.y - body.y) * j) / 100 };
+        clear = walkable(q) && !taken(q, things);
+      }
       if (clear) return p;
     }
     return null;
@@ -200,7 +206,9 @@ export class Simulation {
     if (!aside) return;
     body.pose = aside.pose;
     aside.left -= this.dt;
-    if (aside.left <= 0) this.state.aside = null;
+    if (aside.left > 0) return;
+    this.state.aside = null;
+    if (this.state.doing?.stage === 'walk') this.state.doing.left += aside.left;
   }
 
   // ---- Doing ----------------------------------------------------------------------
@@ -233,7 +241,13 @@ export class Simulation {
     else if (d.stage === 'arrive') this.perform(d, act);
     else if (d.stage === 'perform') {
       if (d.step + 1 < act.steps.length) { d.step++; this.setOff(d, act); } else this.react(d, act);
-    } else this.finish(d, act);
+    } else {
+      this.finish(d, act);
+      // Straight on to the next thing, or every fused step would waste a moment here.
+      if (!s.doing) this.choose();
+      s.doing!.left += spill;
+      return;
+    }
     if ((d as Doing).stage === 'walk') d.left = spill;
     else d.left += spill;
   }
@@ -252,7 +266,7 @@ export class Simulation {
     if (step.at === 'who') {
       const n = s.neighbours.find((x) => x.id === d.who)!;
       const side = b.x < n.x ? -1 : 1;
-      to = [side, -side].map((k) => ({ x: n.x + k * 50, y: n.y + 5 })).find(walkable) ?? { x: n.x, y: n.y + 34 };
+      to = [side, -side].map((k) => ({ x: n.x + k * 50, y: n.y + 5 })).find((p) => walkable(p) && !taken(p, this.things)) ?? { x: n.x, y: n.y + 34 };
     } else if (step.at === 'near') {
       to = this.dashPoint() ?? b;
       if (step.run) s.butterfly = { x: to.x, y: to.y };
@@ -290,8 +304,7 @@ export class Simulation {
     const from = b.inside ? DOORS[b.inside] : b;
     const goal = into ? DOORS[into] : to;
     s.route = b.inside ? [{ ...from, inside: null }] : [];
-    const around = [...s.growth.creations, ...(s.growth.project ? [s.growth.project] : [])];
-    s.route.push(...findPath(from, goal, around));
+    s.route.push(...findPath(from, goal, this.things));
     if (into) s.route.push({ ...goal, inside: into }, { x: to.x, y: to.y });
   }
 
