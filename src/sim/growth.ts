@@ -1,4 +1,4 @@
-import { hypot } from './exact';
+import { exp, hypot } from './exact';
 import { CONFIG } from '../config';
 import { activity, type Activity, type Outcome } from './activities';
 import { balanced, cost, invent, MATERIALS, nothing, plain, powers, POWERS, type Design, type Material, type Power, type Stuff } from './crafts';
@@ -8,6 +8,7 @@ import { DOORS, SPOTS } from './spots';
 import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
 import type { Told } from './heard';
 import { buggy, coded, type Draft, type Program } from './code';
+import { aimAct, newDoings, settle, type Doings } from './aims';
 import type { Belief } from './self';
 import type { Doing, Need, SimState } from './state';
 import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, TELESCOPE, WORLD, type Pt } from './town';
@@ -47,7 +48,7 @@ export interface Interest { name: string; theme: Theme; heat: number; since: num
 export interface Creation { id: number; design: Design; powers: Power[]; x: number; y: number; made: number; quality: number; wear: number; uses: number; fans: VillagerId[]; stock: number; love: number }
 export interface Project { design: Design; x: number; y: number; needs: Stuff; total: number; began: number }
 /** Something an outside mind could help with. He never waits for it: the moment passes and he manages on his own. */
-export interface Want { id: number; kind: 'interest' | 'research' | 'design' | 'reflect' | 'pastime' | 'program'; since: number; subject: string | null; question: string | null; theme: Theme | null }
+export interface Want { id: number; kind: 'interest' | 'research' | 'design' | 'reflect' | 'pastime' | 'program' | 'aim'; since: number; subject: string | null; question: string | null; theme: Theme | null }
 export interface Growth {
   skills: Record<Skill, number>;
   /** How each activity has tended to turn out for him, learned by doing it. */
@@ -80,6 +81,10 @@ export interface Growth {
   programs: Program[];
   draft: Draft | null;
   lastCode: number;
+  /** What he is trying to do, and everything that has come of it. */
+  doings: Doings;
+  /** What he has done a lot of lately, fading over a few days. */
+  rut: Record<string, { n: number; at: number }>;
   letter: number;
   want: Want | null;
   nextId: number;
@@ -92,7 +97,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;
@@ -105,6 +110,11 @@ export function themeOf(s: SimState, id: string, thing: number | null | undefine
   return c ? OF_POWER[c.powers[0] ?? 'show'] : (ABOUT[id] ?? null);
 }
 export const interestIn = (s: SimState, theme: Theme | null): number => (theme ? Math.max(0, ...s.growth.interests.filter((i) => i.theme === theme).map((i) => i.heat)) : 0);
+
+const FADE = 60;
+/** How stale something has become: 0 when fresh, about 3 for something he does every single day. */
+export const staleness = (s: SimState, key: string): number => { const x = s.growth.rut[key]; return x ? x.n * exp(-(s.hours - x.at) / FADE) : 0; };
+const again = (s: SimState, key: string): void => { s.growth.rut[key] = { n: staleness(s, key) + 1, at: s.hours }; };
 
 /** Practice shifts the odds: the good endings get likelier and the bad ones rarer. */
 export function odds(s: SimState, act: Activity, thing: number | null | undefined = null): number[] {
@@ -122,6 +132,8 @@ export function learn(s: SimState, r: Rng, d: Doing, o: Outcome, mark: Mark): vo
   // He expects from things what he has got from them before; a surprise moves that more than another ordinary day.
   const was = g.liking[key] ?? 0;
   g.liking[key] = clamp(was + (o.joy - was) * 0.12, -1);
+  again(s, d.who && d.id === 'chat' ? `chat:${d.who}` : key);
+  if (d.id === 'own') again(s, 'own');
 
   const skill = skillOf(s, d.id, d.thing);
   if (skill) {
@@ -181,6 +193,7 @@ export function hourly(s: SimState, r: Rng, mark: Mark): void {
     mark('bored', i.name, `He has moved on from ${i.name}.`, 0.05);
   }
   weather(s, r, mark);
+  settle(s, r, mark);
 
   // What he hasn't bothered with for weeks he has forgotten, unless he is in the middle of it.
   const busy = s.doing?.id === 'own' ? s.doing.thing : null;
@@ -400,6 +413,7 @@ const DOING: Record<Power, string> = { swing: 'swinging on', seat: 'sitting on',
 /** The activity he is really doing: for his own things it depends on the thing. */
 export function actOf(s: SimState, id: string, thing: number | null | undefined): Activity {
   const base = activity(id);
+  if (id === 'aim') return aimAct(s, base);
   if (id === 'code') { const p = buggy(s.growth); return p ? { ...base, label: `looking for the mistake in ${p.name}` } : base; }
   if (id === 'build' && s.growth.project) return { ...base, label: `building ${s.growth.project.design.name}` };
   if (id === 'study') { const i = curiousAbout(s) ?? s.growth.interests[0]; return i ? { ...base, label: `reading up on ${i.name}` } : base; }

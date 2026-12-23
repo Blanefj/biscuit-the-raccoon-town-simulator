@@ -1,6 +1,7 @@
 import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
+import { aimName, itemName, stepText } from '../sim/aims';
 import { listing, type Program } from '../sim/code';
 import { sureness } from '../sim/self';
 import { NEEDS, type FoodId, type Need, type SimState } from '../sim/state';
@@ -138,7 +139,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -160,6 +161,20 @@ export class Card {
     $('interests').replaceChildren(...(keen.length ? keen.map((i) => item(cap(i.name), heat(i.heat))) : [item('Nothing in particular yet', '')]));
     $('facts').replaceChildren(...keen.flatMap((i) => i.facts.slice(-1)).slice(0, 3).map(fact));
     $('self').replaceChildren(...(g.self.length ? [...g.self].sort((a, b) => b.since - a.since).map((b) => item(b.text, sureness(b))) : [item('He hasn’t wondered yet', '')]));
+    const { aim, bag, known } = g.doings;
+    $('aim-part').hidden = !aim;
+    if (aim) {
+      const waiting = s.hours < aim.touched + (aim.steps[aim.at]?.wait ?? 0);
+      $('aim').replaceChildren(item(cap(aimName(aim)), `${aim.why}${bag.length ? ` He’s carrying ${bag.map(itemName).join(', ').replace(/, (?=[^,]*$)/, ' and ')}.` : ''}`));
+      $('aim-steps').replaceChildren(...aim.steps.slice(0, aim.at + 1).map((t, i) => {
+        const li = document.createElement('li');
+        li.textContent = `${cap(stepText(t))}${i === aim.at && waiting ? ', but not yet' : ''}`;
+        li.className = i < aim.at ? 'done' : 'now';
+        return li;
+      }), ...(aim.at + 1 < aim.steps.length ? [Object.assign(document.createElement('li'), { textContent: 'And then he’ll see' })] : []));
+    }
+    $('known-part').hidden = known.length === 0;
+    $('known').replaceChildren(...[...known].reverse().slice(0, 5).map((k) => item(k.text, when(s, k.hours))));
     const made = [...g.creations].reverse();
     $('creations').replaceChildren(
       ...(g.project ? [item(g.project.design.name, 'Still building it')] : []),

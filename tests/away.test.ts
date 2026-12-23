@@ -28,7 +28,7 @@ describe('while you were away', () => {
     expect((long as unknown as { total: number }).total * 0.05).toBeCloseTo(7 * 24 * 3600, 3);
   });
   it('is the same sort of life as the one you watch', () => {
-    // Luck alone moves the average of one life by 0.04 to 0.14 (measured over 48 lives), so it takes a good few to compare.
+    // Measured over 36 lives, the real gap is 0.03 to 0.04. Lives branch on what happens in them, so with twelve, luck moves the most variable need (fun) by another 0.05 either way.
     const LIVES = 12;
     const measure = (fuse: number) => {
       const mean = Object.fromEntries(NEEDS.map((n) => [n, 0]));
@@ -46,7 +46,7 @@ describe('while you were away', () => {
     };
     const fine = measure(1);
     const coarse = measure(COARSE);
-    for (const n of NEEDS) expect(Math.abs(fine.mean[n]! - coarse.mean[n]!), n).toBeLessThan(0.1);
+    for (const n of NEEDS) expect(Math.abs(fine.mean[n]! - coarse.mean[n]!), n).toBeLessThan(0.15);
     expect(coarse.events / fine.events).toBeGreaterThan(0.92);
     expect(coarse.events / fine.events).toBeLessThan(1.08);
   }, 90_000);

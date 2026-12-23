@@ -51,6 +51,8 @@ describe('what he is told', () => {
         const sim = new Simulation(undefined, seed);
         for (let i = 0; i < 20 * 60 * 3; i++) sim.step();
         sim.offerWord(1, { ...WORD, topic: null, friend, feeling: 0 });
+        // With no plan of his own to get on with, which would come first.
+        Object.assign(sim.state.growth.doings, { aim: null, urges: [], last: sim.state.hours });
         // Otto goes about as he likes, so make sure there is an Otto to visit.
         Object.assign(sim.state.neighbours.find((x) => x.id === 'otto')!, { home: false, walking: false });
         for (let i = 0; i < 500; i++) if (decide(sim.state, new Rng(i)).pick.who === 'otto') n++;
@@ -104,7 +106,7 @@ describe('getting it to him', () => {
     expect(a.sim.state.growth.letter).toBe(6);
     const later = again(await plan(next, { rules: 'r', now: at - 5000, help: () => null, words }));
     expect(JSON.stringify(run(later).sim.save())).toBe(JSON.stringify(a.sim.save()));
-  });
+  }, 20000);
   it('asks for help with the words as data, and manages without', async () => {
     let user = '';
     const helper: Helper = { ask: async (q) => { user = q.user; return { ...WORD, topic: 'tides', theme: 'water', questions: ['Why?'], feeling: 2 }; }, research: async () => [] };

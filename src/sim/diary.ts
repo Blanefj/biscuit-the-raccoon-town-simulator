@@ -76,6 +76,10 @@ const LINES: Record<string, readonly string[]> = {
   'undone:0': ['I took {what} apart to make room. The bits will be something else soon. That’s how bits work.'],
   'ponder:0': ['I lay under the oak and thought until something fell out. Not an acorn this time.', 'I was tired of the usual things, so I went and thought of an unusual one.'],
   'invented:0': ['I INVENTED something. It’s called {what}. Nobody else in the world knows how to do it.', 'New from me: {what}. I’ll be writing the rules down as soon as I find out what they are.'],
+  'aimed:0': ['{what}'],
+  'scheme:0': ['I sat down and had an idea on purpose.'],
+  'aim:0': ['I got on with my plan. It’s a real plan. It has steps.'],
+  'aim:1': ['My plan hit a snag. I think that’s what the middle of a plan is.'],
   'code:0': ['I wrote some instructions in chalk. Chalk is a very good listener.'],
   'code:1': ['The chalk did something I didn’t ask for. Then I read it again, and I had asked for it.'],
   'coded:0': ['I WROTE A PROGRAM. It’s called {what}, and it did what I told it. Nobody has ever done what I told them before.', 'New program: {what}. I wrote “again” and it did it AGAIN.'],
@@ -119,12 +123,16 @@ const usable = (line: string, n: number): boolean => n > 1 || !line.includes('{n
 
 /** How much he would want to write about it. */
 function interest(s: SimState, e: LifeEvent, day: number): number {
-  const last = s.diaryUsed[lineKey(e)];
+  const last = e.id === 'aimed' ? undefined : s.diaryUsed[lineKey(e)];
   const stale = last === undefined ? 0 : Math.max(0, 1 - (day - last) / 6);
+  // The plan itself is worth writing down, and has its own words. Getting on with it isn't.
+  if (e.id === 'aim' || e.id === 'scheme') return e.first ? 0.3 : 0.02;
   return Math.abs(e.joy) + e.rarity * 0.6 + (e.first ? 0.45 : 0) + (e.extra ? 0.6 : 0) + (e.who ? 0.12 : 0) - stale * 0.8;
 }
 
 function fill(s: SimState, line: string, e: LifeEvent, rng: Rng): string {
+  // These come with their own words.
+  if (e.id === 'aimed') return e.what ?? '';
   if (e.what) {
     const [what = '', more = ''] = e.what.split('|');
     line = line.replaceAll('{what}', what).replaceAll('{fact}', more).replaceAll('{who}', more);
@@ -155,12 +163,12 @@ export function writeDiary(s: SimState): DiaryEntry | null {
 
   const ranked = s.today
     // Leave out anything he could only describe in words he used yesterday.
-    .filter((e) => LINES[lineKey(e)]?.some((l, i) => usable(l, e.n) && day - (s.diaryUsed[`${lineKey(e)}#${i}`] ?? -99) >= 1.5))
+    .filter((e) => e.id === 'aimed' || LINES[lineKey(e)]?.some((l, i) => usable(l, e.n) && day - (s.diaryUsed[`${lineKey(e)}#${i}`] ?? -99) >= 1.5))
     .map((e) => ({ e, v: interest(s, e, day) + rng.next() * 0.15 }))
     .sort((a, b) => b.v - a.v)
     .map(({ e }) => e);
   const chosen: LifeEvent[] = [];
-  for (const e of ranked) if (chosen.length < 4 && !chosen.some((c) => lineKey(c) === lineKey(e))) chosen.push(e);
+  for (const e of ranked) if (chosen.length < 4 && chosen.filter((c) => lineKey(c) === lineKey(e)).length < (e.id === 'aimed' ? 2 : 1)) chosen.push(e);
   if (chosen.length === 0) return null;
   if (chosen.length === 4 && rng.next() < 0.4) chosen.pop();
   const about = chosen[0]!;

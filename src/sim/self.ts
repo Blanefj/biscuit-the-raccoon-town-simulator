@@ -8,7 +8,7 @@ import type { SimState } from './state';
  */
 export const ABOUTS = ['me', 'mind', 'world', 'others', 'time'] as const;
 export type About = (typeof ABOUTS)[number];
-export interface Belief { about: About; text: string; /** From 0 to 1. */ sure: number; since: number }
+export interface Belief { about: About; text: string; /** From 0 to 1. */ sure: number; since: number; /** When it last came back to him. */ mused?: number }
 export type Notice = Pick<Belief, 'about' | 'text'>;
 
 /** How much weight each source carries against a belief he already has. */
@@ -68,4 +68,11 @@ export function wonder(said: string): Notice | null {
 /** Things he does when he has something big to turn over. */
 export const QUIET: readonly string[] = ['oak', 'watch', 'wish', 'sunset', 'stars', 'telescope', 'ponder'];
 export const deepest = (s: SimState): Belief | null => s.growth.self.reduce<Belief | null>((a, b) => (!a || b.since > a.since ? b : a), null);
+/** The one he hasn't thought about for longest, if it has been a good while. A thought that comes round every hour isn't a thought. */
+export function muse(s: SimState): string | null {
+  const b = s.growth.self.reduce<Belief | null>((a, x) => (!a || (x.mused ?? 0) < (a.mused ?? 0) ? x : a), null);
+  if (!b || s.hours - Math.max(0, ...s.growth.self.map((x) => x.mused ?? 0)) < 9) return null;
+  b.mused = s.hours;
+  return b.text;
+}
 export const sureness = (b: Belief): string => (b.sure > 0.7 ? 'Sure of it' : b.sure > 0.4 ? 'Fairly sure' : b.sure > 0.2 ? 'Still wondering' : 'Having doubts');

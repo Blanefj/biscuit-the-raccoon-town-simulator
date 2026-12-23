@@ -6,6 +6,7 @@ import { writeDiary } from './diary';
 import { checkDesign, sittable } from './crafts';
 import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
 import { checkWord, hear, onHisMind } from './heard';
+import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled } from './aims';
 import { buggy, checkProgram } from './code';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
@@ -13,7 +14,7 @@ import { makeFolk } from './folk';
 import { findPath, taken, walkable, type Thing } from './path';
 import { GAITS, MOOD_PACE, type Pose } from './poses';
 import { Rng } from './rng';
-import { believe, checkNotice, deepest, sleepOnIt, WEIGHT } from './self';
+import { believe, checkNotice, muse, sleepOnIt, WEIGHT } from './self';
 import { DOORS, DRY, SPOTS, WOODS, type SpotId } from './spots';
 import { NEEDS, type Doing, type LifeEvent, type Needs, type SimState } from './state';
 import type { Pt } from './town';
@@ -113,6 +114,7 @@ export class Simulation {
     if (pick.act.id === 'study' && about) ask(s, { kind: 'research', subject: about.name, question: about.questions[0] ?? null, theme: about.theme });
     if (pick.act.id === 'ponder') ask(s, { kind: 'pastime', subject: hot?.name ?? null, question: null, theme: hot?.theme ?? null });
     if (pick.act.id === 'code' && !buggy(s.growth)) ask(s, { kind: 'program', subject: null, question: null, theme: 'making' });
+    if (pick.act.id === 'scheme' && !s.growth.want && !puzzled(s.growth.doings)) ask(s, { kind: 'aim', subject: null, question: null, theme: null });
     if (pick.act.id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
   }
   protected begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
@@ -122,7 +124,7 @@ export class Simulation {
     s.route = [];
     s.butterfly = null;
     s.body.pose = act.reflex ? 'peer' : 'idle';
-    this.think(who ? [`I wonder what ${villager(who).name} is up to.`, ...act.idea] : act.idea);
+    this.think(who && act.id !== 'aim' ? [`I wonder what ${villager(who).name} is up to.`, ...act.idea] : act.idea);
   }
 
   /** Once a second: does anything justify dropping what he's doing? */
@@ -149,6 +151,14 @@ export class Simulation {
       return;
     }
     this.whim(d);
+    this.lookAbout();
+  }
+  /** Whatever lies about, or has gone missing, where he happens to be. */
+  protected lookAbout(): void {
+    const seen = lookAbout(this.state, this.mark);
+    if (!seen) return;
+    this.think([seen]);
+    if (!this.state.aside && this.state.doing?.stage === 'walk') this.state.aside = { pose: 'peer', left: 3 };
   }
 
   /** Small unplanned moments on the way to somewhere else. */
@@ -227,9 +237,11 @@ export class Simulation {
       this.give(act.gain, this.dt / act.steps.reduce((sum, st) => sum + (st.secs[0] + st.secs[1]) / 2, 0));
       if (this.ticks % (THINK_EVERY * 11) === 0) {
         const told = this.ticks % (THINK_EVERY * 33) === 0 ? onHisMind(s) : null;
-        // In quiet moments the big things come back to him.
-        const deep = this.ticks % (THINK_EVERY * 77) === 0 ? deepest(s) : null;
-        this.think(told ? [told.thought] : deep ? [deep.text] : act.steps[d.step]!.think);
+        const awake = s.body.pose !== 'sleep' && d.id !== 'sleep';
+        // In quiet moments the big things come back to him, and so does whatever he means to do next.
+        const deep = awake && this.ticks % (THINK_EVERY * 77) === 0 ? muse(s) : null;
+        const plan = awake && this.ticks % (THINK_EVERY * 55) === 0 ? mutter(s) : null;
+        this.think(told ? [told.thought] : deep ? [deep] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
       }
       if (s.body.pose === 'sleep' && d.id === 'sleep' && this.rested()) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
@@ -457,6 +469,14 @@ export class Simulation {
     };
     this.record(event);
     learn(s, this.rng, d, o, this.mark);
+    this.followUp(d);
+  }
+  /** What it leads to. */
+  protected followUp(d: Doing): void {
+    const s = this.state;
+    if (d.id === 'scheme') hatch(s, this.rng, this.mark);
+    else if (d.id === 'aim') carryOn(s, this.rng, d, this.mark, (t) => this.think([t]));
+    else noted(s, this.rng, d, this.mark);
   }
   /** Everything worth knowing about goes through here: the diary, his memory and whoever is listening. */
   protected record(e: Omit<LifeEvent, 'hours'>): void {
@@ -508,6 +528,13 @@ export class Simulation {
     if (!draft) return false;
     this.state.growth.want = null;
     this.state.growth.draft = draft;
+    return true;
+  }
+  offerScheme(id: number, raw: unknown): boolean {
+    const scheme = this.wanted(id, 'aim') && checkScheme(raw, this.state);
+    if (!scheme) return false;
+    this.state.growth.want = null;
+    this.state.growth.doings.scheme = scheme;
     return true;
   }
   offerPage(id: number, day: number, lines: string[], belief: unknown = null): boolean {

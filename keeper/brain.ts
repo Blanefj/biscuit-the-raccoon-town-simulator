@@ -1,6 +1,7 @@
 import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
 import { FOODS } from '../src/sim/heard';
+import { ACTS, GROUND, KINDS, TRIES } from '../src/sim/aims';
 import { BYS, CHALKS, listing, MAX_LINES, WHENS as IFS, WORDS } from '../src/sim/code';
 import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
@@ -15,8 +16,9 @@ import type { Kind, Ledger } from './ledger';
 const HOUR = 3600_000;
 /** Real time to leave between calls of each kind, and how much of the day's money it may use, so there is some left by evening. */
 export const PACE: Record<Kind, { every: number; share: number }> = {
-  interest: { every: 1 * HOUR, share: 0.09 }, research: { every: 1.3 * HOUR, share: 0.24 }, design: { every: 2.5 * HOUR, share: 0.22 }, pastime: { every: 2 * HOUR, share: 0.16 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  interest: { every: 1 * HOUR, share: 0.09 }, research: { every: 1.3 * HOUR, share: 0.2 }, design: { every: 2.5 * HOUR, share: 0.18 }, pastime: { every: 2 * HOUR, share: 0.13 }, reflect: { every: 3 * HOUR, share: 0.12 },
   program: { every: 1.5 * HOUR, share: 0.09 },
+  aim: { every: 0.75 * HOUR, share: 0.11 },
   heard: { every: 0, share: 0.08 },
 };
 
@@ -89,6 +91,17 @@ It has 4 to ${MAX_LINES} lines, worked through from the top. The pen starts in t
 by multiplies n: one (leaves it as it is), round (which time round the loop this is, from 1), hour (0 to 23), friends (how many he has, 0 to 4), things (how many he has made), day (0 to 29).
 Work out the picture before you answer: closed shapes turn 360 in total, or a multiple of it. It is scaled to fit, and it must draw something at any hour and in any weather, using under 300 strokes.
 name: what he calls it, under 28 characters. says: one sentence in his own voice about what it does or what he found out by writing it, under 110 characters, true of what it really draws.`;
+
+const AIM_SCHEMA = shape({
+  name: { type: 'string' }, why: { type: 'string' },
+  steps: { type: 'array', items: shape({ do: { type: 'string', enum: ACTS }, what: { type: 'string', enum: ['nothing', ...KINDS] }, who: { type: 'string', enum: ['nobody', ...VILLAGERS.map((v) => v.id)] }, where: { type: 'string', enum: ['nowhere', ...GROUND] }, pose: { type: 'string', enum: ['none', ...TRIES] }, wait: { type: 'integer' }, think: { type: 'string' } }) },
+});
+const AIM_TASK = `Biscuit has sat down to work out what he wants. Give him one plan of his own for the next day or two: something he would really want because of what is in the data, that he can carry out in steps and that might not work. Best of all is a plan that follows from something that just happened, tries out something he believes or wonders about, or changes something between him and his neighbours. It must not be like any in "before".
+It has 2 to 6 steps. Each has all seven fields, and those that don't matter are "nothing", "nobody", "nowhere", "none" or 0:
+- get: find one of "what". give: hand "what" to "who". leave: put "what" down at "where" for anyone to find, or for "who". bury: bury "what" at "where", soft ground only (not laneBench, parkBench, oakShade, plaza, well, dockEnd, dockSide, bridge or woodsEast)
+- look: go back and see what has become of things at "where". ask: talk to "who" about it. try: do "pose" at "where"
+He can only give, leave or bury what is in "carrying" or what he got in an earlier step, and can carry 4 things. Things he leaves may be taken, and some things grow. You don't know how it will turn out, so never say. wait: in-game hours to let pass before the step, 0 to 36, for when something needs time.
+name: what he wants to do, starting with a small-letter verb and fitting after "He decided to", about him as "he", under 58 characters. why: his reason in his own voice, first person, under 115 characters. think: what goes through his head during the step, in his own voice, under 85 characters.`;
 
 /** Turns what he wants into questions for the model, and answers into plain checked data. Nothing here can act on the town except by offering. */
 export class Brain {
@@ -181,6 +194,17 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
         friends: Object.fromEntries(Object.entries(s.friends).map(([k, v]) => [k, round(v)])), lately: lately(s),
       })}\n${PROGRAM_TASK}`, 2500, PROGRAM_SCHEMA);
       return !!r && sim.offerProgram(w.id, r);
+    }
+    if (w.kind === 'aim') {
+      const g = s.growth;
+      const o = g.doings;
+      const r = await this.call('aim', `${data({
+        believes: believes(s), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
+        lyingAbout: o.lying.filter((l) => l.by === 'biscuit').slice(-8).map((l) => ({ what: l.kind, where: l.spot, buried: l.buried })), made: g.creations.slice(-4).map((c) => c.design.name),
+        friends: Object.fromEntries(VILLAGERS.map((v) => [v.id, { job: v.job, closeness: round(s.friends[v.id]), likes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) > 0.25), dislikes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) < 0) }])),
+        before: o.past.slice(-12).map((p) => ({ plan: p.name, worked: p.done })), mood: s.body.mood, lately: lately(s),
+      })}\n${AIM_TASK}`, 2500, AIM_SCHEMA);
+      return !!r && sim.offerScheme(w.id, r);
     }
     const page = s.diary.at(-1);
     if (!page) return false;

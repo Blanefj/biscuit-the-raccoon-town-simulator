@@ -16,7 +16,7 @@ const NATURE: Record<string, Temperament> = {
   fergus: { curious: 0.4, lazy: 0.9, social: 0.7, foodie: 0.6, tidy: 0.35 },
 };
 /** Inventing, building and programming still belong to Biscuit alone. */
-const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend']);
+const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim']);
 /** Ticks between turns when standing still. Divides a second exactly. */
 const STRIDE = 10;
 const AT_HOME: ReadonlySet<string> = new Set(['bed', 'pantry', 'homeWindow']);
@@ -64,7 +64,12 @@ export function viewOf(town: SimState, id: VillagerId): SimState {
 /** Handed the class to build on, so that this file and the simulation don't have to load each other in a circle. */
 export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks: number, fused: number): void }[] {
   town.folk ??= {};
-  for (const v of VILLAGERS) town.folk[v.id] ??= newMind(town, v, town.neighbours.find((n) => n.id === v.id)!);
+  for (const v of VILLAGERS) {
+    const mind = (town.folk[v.id] ??= newMind(town, v, town.neighbours.find((n) => n.id === v.id)!));
+    // Minds from before a field existed pick up its default.
+    const blank = newGrowth(town.hours);
+    mind.growth = { ...blank, ...mind.growth, skills: { ...blank.skills, ...mind.growth.skills } };
+  }
 
   class Folk extends Base {
     private me: Villager;
@@ -166,6 +171,8 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
       if (s.memories.length > 60) s.memories.shift();
     }
     protected override writeUp(): void {}
+    protected override lookAbout(): void {}
+    protected override followUp(): void {}
     protected override live(): void {}
   }
   return VILLAGERS.map((v) => new Folk(town, v.id));

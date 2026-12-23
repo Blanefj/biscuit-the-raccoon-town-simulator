@@ -1,10 +1,11 @@
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
-import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, readyToPonder, shortOfStuff, themeOf, useOptions } from './growth';
+import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, readyToPonder, shortOfStuff, staleness, themeOf, useOptions } from './growth';
 import { pastime, possible } from './pastimes';
 import { onHisMind, touches } from './heard';
 import { deepest, QUIET } from './self';
+import { aimReady, readyToScheme, stepOf } from './aims';
 import { buggy, readyToCode } from './code';
 import type { Mood } from './poses';
 import type { Rng } from './rng';
@@ -51,6 +52,12 @@ function firstSpot(act: Activity): Pt & { place: PlaceId | null } | null {
   const at = act.steps[0]!.at;
   return at in SPOTS ? SPOTS[at as SpotId] : null;
 }
+
+/** Plans are for a raccoon whose own needs are seen to. A hungry one has lunch, but a bored one is just the raccoon for it. */
+const atEase = (s: SimState): number => clamp((Math.min(s.needs.hunger, s.needs.energy, s.needs.comfort) - 0.1) * 2.8, 0.05);
+
+/** Easy to put off at first, and harder the longer he leaves it. */
+const itch = (hours: number): number => clamp(hours / 3, 0, 4);
 
 /** Score one option. Every factor that matters also leaves a phrase behind, so the card can say why. */
 export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing: number | null = null, me: Temperament = BISCUIT): Option {
@@ -116,6 +123,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     const i = curiousAbout(s);
     if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }
   } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
+  else if (act.id === 'scheme') { score = (score + 0.05) * (g.doings.urges.length ? 6 : 4 + itch(s.hours - g.doings.last - 3)) * atEase(s); why.push([3, g.doings.urges.length ? 'something has happened, and he means to do something about it' : 'he’s got a feeling there’s something he wants to do']); }
+  else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
   else if (act.id === 'code') { score *= 3; const p = buggy(g); why.push([3, p ? `there’s a mistake in ${p.name} and it’s bothering him` : g.programs.length ? 'he has thought of something else to tell the chalk' : 'he wants to find out how instructions work']); }
   else if (act.id === 'ponder') { score *= 3; why.push([3, 'he’s a bit tired of all the usual things']); }
   else if (invented) {
@@ -153,6 +162,13 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     if (s.hours - last > 60) why.push([0.8, 'it has been days']);
   }
 
+  // However much he likes something, a week of it every day takes the shine off.
+  if (!['sleep', 'aim', 'work', 'visit'].includes(act.id)) {
+    const stale = staleness(s, act.id === 'chat' && who ? `chat:${who}` : invented ? `own:${thing}` : thing !== null ? `use:${thing}` : act.id) + (invented ? 0.4 * staleness(s, 'own') : 0);
+    score /= 1 + 0.22 * Math.max(0, stale - 1);
+    if (stale < 0.05 && last !== undefined) score *= 1.15;
+  }
+
   if (act.why) why.push([1, act.why]);
 
   const mood = s.body.mood;
@@ -177,7 +193,7 @@ export const foodName = (f: FoodId): string => FOOD_NAMES[f];
 
 /** Is this possible right now at all? */
 export function available(s: SimState, act: Activity): boolean {
-  if (act.reflex || act.id === 'chat' || act.id === 'use' || act.id === 'mend' || act.id === 'own') return false;
+  if (act.reflex || act.id === 'chat' || act.id === 'use' || act.id === 'mend' || act.id === 'own' || act.id === 'aim') return false;
   return suits(s, act);
 }
 function suits(s: SimState, act: Activity): boolean {
@@ -185,6 +201,7 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'build' && !canBuild(s)) return false;
   if (act.id === 'gather' && !shortOfStuff(s)) return false;
   if (act.id === 'plan' && (!readyToPlan(s) || s.growth.want)) return false;
+  if (act.id === 'scheme' && !readyToScheme(s)) return false;
   if (act.id === 'code' && (!readyToCode(s) || s.growth.want)) return false;
   if (act.id === 'ponder' && (!readyToPonder(s) || s.growth.want)) return false;
   if (act.id === 'study' && (!curiousAbout(s) || s.growth.want)) return false;
@@ -201,6 +218,11 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
     const possible = !never.has(act.id) && available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
     if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' || act.id === 'code' ? actOf(s, act.id, null) : act, null, null, me));
+  }
+  if (!never.has('aim') && aimReady(s)) {
+    const act = actOf(s, 'aim', null);
+    const next = stepOf(s)!;
+    if (suits(s, act)) options.push(weigh(s, act, next.do === 'leave' ? null : next.who, null, me));
   }
   for (const p of s.growth.pastimes) {
     const act = actOf(s, 'own', p.id);
