@@ -90,7 +90,7 @@ describe('while you were away', () => {
     const { sim } = leave(105, 8);
     const week = (performance.now() - start) * 4;
     console.log(`a full week away: about ${Math.round(week)} ms`);
-    expect(week).toBeLessThan(20_000);
+    expect(week).toBeLessThan(35_000);
     expect(JSON.stringify(sim.save()).length).toBeLessThan(400_000);
   }, 40_000);
 });

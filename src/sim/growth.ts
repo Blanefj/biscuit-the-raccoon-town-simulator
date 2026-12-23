@@ -140,7 +140,7 @@ export function learn(s: SimState, r: Rng, d: Doing, o: Outcome, mark: Mark): vo
   };
   if (theme) nudge(theme, 0.05 + Math.max(0, o.joy) * 0.28);
   // Friends rub off on him, the closer the more.
-  if (d.who) nudge(TALKS_OF[d.who], 0.05 + s.friends[d.who] * 0.16);
+  if (d.who) nudge(TALKS_OF[d.who] ?? 'making', 0.05 + s.friends[d.who] * 0.16);
 
   const find = (n: number, from: readonly Material[]): void => {
     const need = g.project?.needs;

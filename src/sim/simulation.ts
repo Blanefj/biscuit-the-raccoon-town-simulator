@@ -4,17 +4,18 @@ import { activity, type Activity, type Outcome } from './activities';
 import { HOURS_PER_SECOND, STEP } from './clock';
 import { writeDiary } from './diary';
 import { checkDesign, sittable } from './crafts';
-import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, tempts, visited, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
+import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
 import { checkWord, hear, onHisMind } from './heard';
 import { buggy, checkProgram } from './code';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
+import { makeFolk } from './folk';
 import { findPath, walkable } from './path';
 import { GAITS, MOOD_PACE, type Pose } from './poses';
 import { Rng } from './rng';
 import { believe, checkNotice, deepest, sleepOnIt, WEIGHT } from './self';
 import { DOORS, DRY, SPOTS, WOODS, type SpotId } from './spots';
-import { NEEDS, type Doing, type LifeEvent, type Needs, type Neighbour, type SimState } from './state';
+import { NEEDS, type Doing, type LifeEvent, type Needs, type SimState } from './state';
 import type { Pt } from './town';
 import { slotAt, villager, VILLAGERS, type VillagerId } from './villagers';
 import { nextWeather } from './weather';
@@ -27,10 +28,11 @@ const THINK_EVERY = CONFIG.time.ticksPerSecond;
 
 export class Simulation {
   readonly state: SimState;
-  private rng: Rng;
-  private ticks = 0;
+  protected rng: Rng;
+  private folk: { turn(ticks: number, fused: number): void }[] | null = null;
+  protected ticks = 0;
   /** Seconds covered by the current step. */
-  private dt = STEP;
+  protected dt = STEP;
   private readonly mark: Mark = (id, what, note, joy) => this.record({ id, what, note, joy, outcome: 0, who: null, extra: null, first: false, n: 1, rarity: 0.9 });
   /** Called whenever he finishes something. */
   onEvent: ((e: LifeEvent) => void) | null = null;
@@ -59,7 +61,7 @@ export class Simulation {
     this.ticks += ticks;
     this.dt = STEP * ticks;
     s.hours += TICK_HOURS * ticks;
-    for (const n of s.neighbours) this.moveNeighbour(n);
+    this.live(ticks);
     this.drain();
     if (this.ticks % THINK_EVERY === 0) {
       if (s.hours >= s.weather.until) s.weather = nextWeather(s.weather.kind, s.hours, this.rng);
@@ -73,35 +75,37 @@ export class Simulation {
   }
 
   // ---- Body ------------------------------------------------------------------
-  private drain(): void {
+  protected get appetite(): Needs { return DRAIN; }
+  protected drain(): void {
     const s = this.state;
     const DT_HOURS = this.dt * HOURS_PER_SECOND;
     const asleep = s.body.pose === 'sleep';
-    for (const n of NEEDS) s.needs[n] -= DRAIN[n] * DT_HOURS * (asleep ? 0.2 : 1);
+    for (const n of NEEDS) s.needs[n] -= this.appetite[n] * DT_HOURS * (asleep ? 0.2 : 1);
     if (s.weather.kind === 'rain' && !this.dry) s.needs.comfort -= 0.45 * DT_HOURS;
     for (const n of NEEDS) s.needs[n] = clamp(s.needs[n]);
     s.spirits *= 1 - 0.75 * DT_HOURS;
   }
   /** Indoors, or tucked under something. */
-  private get dry(): boolean {
+  protected get dry(): boolean {
     const { doing, body } = this.state;
     if (body.inside !== null) return true;
     if (!doing || doing.stage === 'walk' || doing.stage === 'decide') return false;
     return doing.id === 'shelter' || (doing.id === 'use' && !!creation(this.state, doing.thing)?.powers.includes('roof'));
   }
-  private give(gain: Partial<Needs>, share = 1): void {
+  protected give(gain: Partial<Needs>, share = 1): void {
     for (const n of NEEDS) this.state.needs[n] = clamp(this.state.needs[n] + (gain[n] ?? 0) * share);
   }
-  private think(lines: readonly string[]): void {
+  protected think(lines: readonly string[]): void {
     const { thought } = this.state;
     const others = lines.length > 1 ? lines.filter((l) => l !== thought.text) : lines;
     this.state.thought = { text: others[Math.floor(this.rng.next() * others.length)]!, n: thought.n + 1 };
   }
 
   // ---- Choosing ------------------------------------------------------------------
-  private choose(): void {
+  protected decide(): ReturnType<typeof decide> { return decide(this.state, this.rng); }
+  protected choose(): void {
     const s = this.state;
-    const { pick, tempted } = decide(s, this.rng);
+    const { pick, tempted } = this.decide();
     this.begin(pick.act, pick.who, explain(s, pick), tempted.map(optionLabel), pick.thing ?? null);
     // Looking something up or designing something is when an outside mind may lend a hand.
     const hot = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0] ?? null;
@@ -111,7 +115,7 @@ export class Simulation {
     if (pick.act.id === 'code' && !buggy(s.growth)) ask(s, { kind: 'program', subject: null, question: null, theme: 'making' });
     if (pick.act.id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
   }
-  private begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
+  protected begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
     const s = this.state;
     const left = act.reflex ? 0.8 : this.rng.range(2.4, 3.8);
     s.doing = { id: act.id, who, stage: 'decide', step: 0, left, total: left, spot: null, reason, tempted, outcome: 0, chased: 0, thing };
@@ -122,7 +126,7 @@ export class Simulation {
   }
 
   /** Once a second: does anything justify dropping what he's doing? */
-  private notice(): void {
+  protected notice(): void {
     const s = this.state;
     const d = s.doing;
     if (!d) return;
@@ -148,7 +152,7 @@ export class Simulation {
   }
 
   /** Small unplanned moments on the way to somewhere else. */
-  private whim(d: Doing): void {
+  protected whim(d: Doing): void {
     const s = this.state;
     if (d.stage !== 'walk' || s.aside || s.butterfly || s.body.inside || s.weather.kind === 'rain') return;
     for (const n of s.neighbours) {
@@ -179,7 +183,7 @@ export class Simulation {
       this.give({ fun: 0.06, curiosity: 0.04 });
     }
   }
-  private dashPoint(): Pt | null {
+  protected dashPoint(): Pt | null {
     const { body } = this.state;
     for (let i = 0; i < 12; i++) {
       const a = this.rng.range(0, Math.PI * 2);
@@ -191,7 +195,7 @@ export class Simulation {
     }
     return null;
   }
-  private runAside(): void {
+  protected runAside(): void {
     const { aside, body } = this.state;
     if (!aside) return;
     body.pose = aside.pose;
@@ -200,7 +204,7 @@ export class Simulation {
   }
 
   // ---- Doing ----------------------------------------------------------------------
-  private act(): void {
+  protected act(): void {
     const s = this.state;
     if (!s.doing) {
       this.choose();
@@ -233,12 +237,12 @@ export class Simulation {
     if ((d as Doing).stage === 'walk') d.left = spill;
     else d.left += spill;
   }
-  private rested(): boolean {
+  protected rested(): boolean {
     const hour = this.state.hours % 24;
     return this.state.needs.hunger < 0.03 || (this.state.needs.energy > 0.97 && hour > 5.5 && hour < 20);
   }
 
-  private setOff(d: Doing, act: Activity): void {
+  protected setOff(d: Doing, act: Activity): void {
     const s = this.state;
     const step = act.steps[d.step]!;
     const b = s.body;
@@ -271,13 +275,13 @@ export class Simulation {
     this.routeTo(to, d.spot);
     d.stage = 'walk';
   }
-  private nearestDry(): SpotId {
+  protected nearestDry(): SpotId {
     const { body, hours } = this.state;
     const usable = DRY.filter((id) => id !== 'cafeTable' && id !== 'armchair' || isOpen(SPOTS[id].place ?? 'house', hours % 24));
     return usable.reduce((a, b) => (away(SPOTS[b], body) < away(SPOTS[a], body) ? b : a));
   }
 
-  private routeTo(to: Pt, spot: SpotId | null): void {
+  protected routeTo(to: Pt, spot: SpotId | null): void {
     const s = this.state;
     const b = s.body;
     const stand = spot ? SPOTS[spot] : null;
@@ -291,7 +295,7 @@ export class Simulation {
     if (into) s.route.push({ ...goal, inside: into }, { x: to.x, y: to.y });
   }
 
-  private walk(d: Doing): void {
+  protected walk(d: Doing): void {
     const s = this.state;
     const b = s.body;
     const running = s.butterfly !== null;
@@ -339,8 +343,8 @@ export class Simulation {
     d.left -= budget / pace;
   }
   /** Is this the part he does with somebody? */
-  private together(d: Doing): boolean { return actOf(this.state, d.id, d.thing).steps[d.step]?.at === 'who'; }
-  private arrive(d: Doing, pause: number): void {
+  protected together(d: Doing): boolean { return actOf(this.state, d.id, d.thing).steps[d.step]?.at === 'who'; }
+  protected arrive(d: Doing, pause: number): void {
     const b = this.state.body;
     d.stage = 'arrive';
     d.left = d.total = pause;
@@ -357,7 +361,7 @@ export class Simulation {
     }
     b.pose = 'idle';
   }
-  private perform(d: Doing, act: Activity): void {
+  protected perform(d: Doing, act: Activity): void {
     const step = act.steps[d.step]!;
     d.stage = 'perform';
     d.left = d.total = this.rng.range(...step.secs);
@@ -369,7 +373,7 @@ export class Simulation {
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
-  private writeUp(): void {
+  protected writeUp(): void {
     const s = this.state;
     s.rng = this.rng.state;
     const entry = writeDiary(s);
@@ -381,7 +385,7 @@ export class Simulation {
     s.sky = { sun: 0, cloud: 0, rain: 0, fog: 0 };
     if (!s.growth.want) ask(s, { kind: 'reflect', subject: null, question: null, theme: null });
   }
-  private react(d: Doing, act: Activity): void {
+  protected react(d: Doing, act: Activity): void {
     const s = this.state;
     const chance = odds(s, act, d.thing);
     let roll = this.rng.next() * chance.reduce((a, b) => a + b, 0);
@@ -397,7 +401,7 @@ export class Simulation {
     this.remember(d, act, o);
   }
 
-  private remember(d: Doing, act: Activity, o: Outcome): void {
+  protected remember(d: Doing, act: Activity, o: Outcome): void {
     const s = this.state;
     s.lastDone[d.who ? `chat:${d.who}` : act.id] = s.hours;
     if (d.thing) s.lastDone[`${act.id}:${d.thing}`] = s.hours;
@@ -442,7 +446,7 @@ export class Simulation {
     learn(s, this.rng, d, o, this.mark);
   }
   /** Everything worth knowing about goes through here: the diary, his memory and whoever is listening. */
-  private record(e: Omit<LifeEvent, 'hours'>): void {
+  protected record(e: Omit<LifeEvent, 'hours'>): void {
     const s = this.state;
     const event: LifeEvent = { ...e, hours: s.hours };
     if (e.id !== 'sleep') s.today.push(event);
@@ -509,78 +513,16 @@ export class Simulation {
     hear(this.state, this.rng, w, this.mark);
     return true;
   }
-  private finish(d: Doing, _act: Activity): void {
+  protected finish(d: Doing, _act: Activity): void {
     if (d.who) this.state.neighbours.find((n) => n.id === d.who)!.talking = 0;
     this.state.doing = null;
   }
 
   // ---- Everyone else -----------------------------------------------------------------
-  private moveNeighbour(n: Neighbour): void {
-    const s = this.state;
-    if (n.talking > 0) {
-      n.talking -= this.dt;
-      if (s.doing?.who !== n.id) n.talking = 0;
-      return;
-    }
-    const v = villager(n.id);
-    if (this.ticks % THINK_EVERY === 0) {
-      // Sensible creatures go home when it rains.
-      const home = v.day[v.day.length - 1]!;
-      const slot = s.weather.kind === 'rain' ? home : slotAt(v, s.hours % 24);
-      const index = v.day.indexOf(slot);
-      if (n.visit) {
-        const c = creation(s, n.visit.thing);
-        const wet = s.weather.kind === 'rain' && !c?.powers.includes('roof');
-        if (!c || wet || (!n.walking && s.hours > n.visit.until)) {
-          n.visit = null;
-          n.slot = -1;
-        }
-      } else if (!n.walking && !n.home && index === n.slot && this.rng.next() < (s.weather.kind === 'rain' ? 0.05 : 0.0016)) {
-        this.stroll(n);
-      } else if (s.weather.kind === 'rain' && index !== n.slot && !n.home && this.stroll(n)) return;
-      if (index !== n.slot && !n.visit) {
-        n.slot = index;
-        n.home = false;
-        n.route = findPath(n, slot[1], s.growth.creations);
-        n.walking = true;
-      }
-    }
-    if (!n.walking) return;
-    let budget = (s.weather.kind === 'rain' ? 85 : 46) * this.dt;
-    while (budget > 0 && n.route.length > 0) {
-      const next = n.route[0]!;
-      const dist = away(next, n);
-      const move = Math.min(dist, budget);
-      if (dist > 0.01) {
-        n.heading = atan2(next.y - n.y, next.x - n.x);
-        n.x += ((next.x - n.x) / dist) * move;
-        n.y += ((next.y - n.y) / dist) * move;
-        n.travelled += move;
-      }
-      budget -= move;
-      if (move >= dist) n.route.shift();
-    }
-    if (n.route.length === 0 && n.visit) {
-      const c = creation(s, n.visit.thing);
-      n.walking = false;
-      n.heading = Math.PI / 2;
-      n.visit.until = s.hours + this.rng.range(0.7, 1.8);
-      if (c) visited(s, n.id, v.name, c, this.mark);
-    } else if (n.route.length === 0) {
-      const slot = v.day[n.slot]!;
-      n.walking = false;
-      n.heading = slot[1].face;
-      n.home = slot[2] ?? false;
-    }
-  }
-  /** Nobody tells the neighbours to use what he builds. They go if it suits them. */
-  private stroll(n: Neighbour): boolean {
-    const c = tempts(this.state, n.id, n, this.rng);
-    if (!c) return false;
-    n.visit = { thing: c.id, until: 1e9 };
-    n.route = findPath(n, { x: c.x + 24, y: c.y + 6 }, this.state.growth.creations);
-    n.walking = true;
-    return true;
+  /** Each neighbour takes their turn, then Biscuit does. */
+  protected live(ticks: number): void {
+    this.folk ??= makeFolk(Simulation, this.state);
+    for (const f of this.folk) f.turn(this.ticks, ticks);
   }
 }
 

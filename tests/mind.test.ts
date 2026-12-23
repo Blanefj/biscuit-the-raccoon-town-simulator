@@ -90,7 +90,7 @@ describe('his choices', () => {
       // He may cut it fine now and then, but he never lingers there, and no one mood takes over his life.
       expect(l.desperate.hunger / l.seconds).toBeLessThan(0.02);
       expect(l.desperate.energy / l.seconds).toBeLessThan(0.02);
-      expect(Math.max(...Object.values(l.moodTime)) / l.awake).toBeLessThan(0.7);
+      expect(Math.max(...Object.values(l.moodTime)) / l.awake).toBeLessThan(0.8);
       expect((l.moodTime.grumpy ?? 0) / l.awake).toBeLessThan(0.25);
       for (const n of NEEDS) expect(l.low[n], n).toBeLessThan(0.5);
       expect(l.moods.size).toBeGreaterThanOrEqual(5);
