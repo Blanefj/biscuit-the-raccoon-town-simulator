@@ -9,7 +9,7 @@ export const LEAD = HOUR / 3;
 /** How far ahead to look for moments when he could use an idea. Longer than the gap between runs, since GitHub is often late. */
 export const AHEAD = 3 * HOUR;
 /** No new questions this long after starting, so that the answers are out before anyone gets there. */
-const ASKING_MS = 6 * 60_000;
+const ASKING_MS = 5 * 60_000;
 
 export interface Plan {
   rules: string;

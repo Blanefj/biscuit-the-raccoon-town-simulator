@@ -5,7 +5,7 @@ export const MOST_PER_DAY = 1;
 
 export type Kind = 'interest' | 'research' | 'design' | 'reflect' | 'pastime';
 interface Book { day: string; spent: number; byKind: Partial<Record<Kind, number>>; last: Partial<Record<Kind, number>>; calls: number }
-export interface Ticket { kind: Kind; worst: number; day: string; settled: boolean }
+export interface Ticket { kind: Kind; worst: number; day: string; settled: boolean; /** When this kind was last asked about, before now. */ before: number | undefined }
 
 /**
  * Money is taken out of the day's allowance before a call is made, at the most that call could cost, and the
@@ -41,11 +41,20 @@ export class Ledger {
     this.turn();
     if (!Number.isFinite(worst) || worst <= 0) return null;
     if (this.book.spent + worst > this.cap || (this.book.byKind[kind] ?? 0) + worst > this.cap * share) return null;
+    const before = this.book.last[kind];
     const next: Book = { ...this.book, calls: this.book.calls + 1, spent: this.book.spent + worst, byKind: { ...this.book.byKind, [kind]: (this.book.byKind[kind] ?? 0) + worst }, last: { ...this.book.last, [kind]: this.now() } };
     // On disk first. If that fails this throws, and no call is made.
     writeSafely(this.path, JSON.stringify(next));
     this.book = next;
-    return { kind, worst, day: this.book.day, settled: false };
+    return { kind, worst, day: this.book.day, settled: false, before };
+  }
+  /** For a call that was turned away and certainly cost nothing. The money goes back, and he may ask again sooner. */
+  cancel(t: Ticket): void {
+    if (t.settled) return;
+    if (t.before === undefined) delete this.book.last[t.kind]; else this.book.last[t.kind] = t.before;
+    this.settle(t, 0);
+    // Nothing is settled across midnight, but his place in the queue still counts.
+    writeSafely(this.path, JSON.stringify(this.book));
   }
   /** Put back what was not used. */
   settle(t: Ticket, actual: number): void {

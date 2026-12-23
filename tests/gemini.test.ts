@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { Brain, type Question } from '../keeper/brain';
-import { checked, connectGemini, gemini, HttpError, type GeminiReply, type GeminiSend } from '../keeper/gemini';
+import { BACKUP, checked, connectGemini, gemini, HttpError, type GeminiReply, type GeminiSend, MODEL } from '../keeper/gemini';
 import { Ledger } from '../keeper/ledger';
 import { lookUp, type Page } from '../keeper/wikipedia';
 import { ask } from '../src/sim/growth';
@@ -71,6 +71,50 @@ describe('help from Gemini', () => {
     expect((seen[0]![1].headers as Record<string, string>)['x-goog-api-key']).toBe('KEY123');
     expect(`${String(e)} ${JSON.stringify(e)}`).not.toContain('KEY123');
     expect(() => connectGemini('k', '../../evil')).toThrow();
+  });
+});
+
+describe('when Google is busy', () => {
+  const OK = { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{}' }] } }] };
+  /** Answers in turn, and notes which model was asked. */
+  const google = async (answers: (number | 'lost')[], run: (send: GeminiSend) => Promise<unknown>) => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => {
+      asked.push(/models\/([^:]+):/.exec(u)![1]!);
+      const a = answers[Math.min(asked.length, answers.length) - 1]!;
+      if (a === 'lost') throw new TypeError('gone');
+      return new Response(JSON.stringify(a === 200 ? OK : { error: { status: 'UNAVAILABLE' } }), { status: a });
+    });
+    vi.useFakeTimers();
+    try {
+      const began = Date.now();
+      const p = run(connectGemini('KEY123')).then((r) => r, (e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(400_000);
+      return { asked, result: await p, began };
+    } finally { vi.useRealTimers(); }
+  };
+  it('tries again, and then tries the other model', async () => {
+    const { asked, result } = await google([503, 503, 503, 200], (send) => send({}));
+    expect(asked).toEqual([MODEL, MODEL, BACKUP, BACKUP]);
+    expect(result).toEqual(OK);
+  });
+  it('gives up in the end, for no money, and may ask again next time', async () => {
+    const l = book();
+    const { asked, result } = await google([503], (send) => gemini(send, l).ask(q));
+    expect(asked.length).toBe(6);
+    expect(result).toMatchObject({ status: 503, reason: 'UNAVAILABLE' });
+    expect(l.spent).toBe(0);
+    expect(l.since('design')).toBe(NOON);
+  });
+  it('leaves a model alone once its free allowance is gone', async () => {
+    expect((await google([429, 200], (send) => send({}))).asked).toEqual([MODEL, BACKUP]);
+    expect((await google([429, 429], (send) => send({}))).asked).toEqual([MODEL, BACKUP]);
+  });
+  it('does not try again with a bad key, or when an answer may have been paid for', async () => {
+    expect((await google([403], (send) => send({}))).asked).toEqual([MODEL]);
+    const l = book();
+    expect((await google(['lost'], (send) => gemini(send, l).ask(q))).asked).toEqual([MODEL]);
+    expect(l.spent).toBeGreaterThan(0.05);
   });
 });
 
