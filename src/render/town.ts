@@ -1,4 +1,5 @@
 import type { SimState } from '../sim/state';
+import { ChalkView } from './chalk';
 import { Creations } from './creations';
 import { Container, Graphics, RenderTexture, Sprite, Texture, type Application } from 'pixi.js';
 import { CONFIG } from '../config';
@@ -41,6 +42,7 @@ export class TownView {
   readonly objects = new Container({ sortableChildren: true });
   private water = new Graphics();
   private smoke = new Graphics();
+  private chalk = new ChalkView();
   private swaying: { node: Container; phase: number; amount: number }[] = [];
   private litPanes: { node: Graphics; lamp: boolean }[] = [];
   private chimneys: Pt[] = [];
@@ -59,7 +61,7 @@ export class TownView {
     const ground = new Graphics();
     drawGround(new Pen(ground));
     this.objects.interactiveChildren = false;
-    this.root.addChild(ground, this.water, this.objects, this.smoke);
+    this.root.addChild(ground, this.water, this.chalk.node, this.objects, this.smoke);
     const shade = new Sprite(this.lightMap);
     shade.scale.set(LIGHT_SCALE);
     shade.blendMode = 'multiply';
@@ -208,6 +210,7 @@ export class TownView {
   }
 
   update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
+    this.chalk.update(s);
     this.made.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);
     this.moon.alpha = 0.55 * lampsOn(hour);

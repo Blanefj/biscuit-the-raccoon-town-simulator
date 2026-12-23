@@ -5,6 +5,7 @@ import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, read
 import { pastime, possible } from './pastimes';
 import { onHisMind, touches } from './heard';
 import { deepest, QUIET } from './self';
+import { buggy, readyToCode } from './code';
 import type { Mood } from './poses';
 import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
@@ -111,6 +112,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     const i = curiousAbout(s);
     if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }
   } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
+  else if (act.id === 'code') { score *= 3; const p = buggy(g); why.push([3, p ? `there’s a mistake in ${p.name} and it’s bothering him` : g.programs.length ? 'he has thought of something else to tell the chalk' : 'he wants to find out how instructions work']); }
   else if (act.id === 'ponder') { score *= 3; why.push([3, 'he’s a bit tired of all the usual things']); }
   else if (invented) {
     // However many games he knows, he has only so much appetite for games.
@@ -179,6 +181,7 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'build' && !canBuild(s)) return false;
   if (act.id === 'gather' && !shortOfStuff(s)) return false;
   if (act.id === 'plan' && (!readyToPlan(s) || s.growth.want)) return false;
+  if (act.id === 'code' && (!readyToCode(s) || s.growth.want)) return false;
   if (act.id === 'ponder' && (!readyToPonder(s) || s.growth.want)) return false;
   if (act.id === 'study' && (!curiousAbout(s) || s.growth.want)) return false;
   if (act.hours && !within(hour, act.hours)) return false;
@@ -193,7 +196,7 @@ export function decide(s: SimState, rng: Rng): { pick: Option; tempted: Option[]
   for (const act of ACTIVITIES) {
     const possible = available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
-    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' ? actOf(s, act.id, null) : act, null));
+    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' || act.id === 'code' ? actOf(s, act.id, null) : act, null));
   }
   for (const p of s.growth.pastimes) {
     const act = actOf(s, 'own', p.id);

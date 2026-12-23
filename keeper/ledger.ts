@@ -8,7 +8,7 @@ export const NO_LIMIT = Infinity;
 /** What today's limit is. Anything set by hand counts, and a service that charges always has one. */
 export const limitFor = (paid: boolean, setting: string | undefined): number => (setting?.trim() ? Math.min(MOST_PER_DAY, Number(setting)) : paid ? MOST_PER_DAY : NO_LIMIT);
 
-export type Kind = 'interest' | 'research' | 'design' | 'reflect' | 'pastime' | 'heard';
+export type Kind = 'interest' | 'research' | 'design' | 'reflect' | 'pastime' | 'heard' | 'program';
 interface Book { day: string; spent: number; byKind: Partial<Record<Kind, number>>; last: Partial<Record<Kind, number>>; calls: number }
 export interface Ticket { kind: Kind; worst: number; day: string; settled: boolean; /** When this kind was last asked about, before now. */ before: number | undefined }
 

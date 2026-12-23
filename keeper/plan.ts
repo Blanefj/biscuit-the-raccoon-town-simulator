@@ -77,13 +77,14 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       if (!made || !offer(id, { ...made, said })) offer(id, own);
     }
     if (life.n <= settled || !sim.state.growth.want || clock() > deadline) continue;
-    const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage };
+    const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage, c: sim.offerProgram };
     sim.offerInterest = wrap('interest', kept.i);
     sim.offerFacts = wrap('research', kept.f);
     sim.offerDesign = wrap('design', kept.d);
     sim.offerPastime = wrap('pastime', kept.t);
     sim.offerPage = wrap('reflect', kept.p);
-    try { await help(sim); } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; }
+    sim.offerProgram = wrap('program', kept.c);
+    try { await help(sim); } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; sim.offerProgram = kept.c; }
   }
   // If he had to stop and wait, his clock starts again from now.
   return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh], movedIn: file.movedIn };

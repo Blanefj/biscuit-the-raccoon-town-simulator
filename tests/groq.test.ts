@@ -39,6 +39,7 @@ describe('help from Groq', () => {
       research: { facts: [{ text: 'A comet’s tail always points away from the Sun.', quote: 'Comet tails always point away from the Sun' }] },
       design: { name: 'The Comet Seat', purpose: 'For sitting.', parts: [{ shape: 'box', x: 0, y: 0, w: 60, h: 20, colour: 'plum', moves: false }, { shape: 'box', x: 0, y: 0, w: 60, h: 20, colour: 'plum', moves: false }] },
       reflect: { paragraphs: ['I had a bun and thought about ice.', 'Goodnight, comets.'] },
+      program: { name: 'Comet Tail', says: 'It draws a comet, over and over.', lines: [{ do: 'repeat', n: 5, by: 'one', colour: 'red', when: 'day' }, { do: 'forward', n: 30, by: 'one', colour: 'red', when: 'day' }, { do: 'turn', n: 144, by: 'one', colour: 'red', when: 'day' }, { do: 'end', n: 1, by: 'one', colour: 'red', when: 'day' }] },
       pastime: { name: 'Leaf Racing', doing: 'racing leaves', idea: 'Go, leaf.', friend: 'nobody', using: '', when: 'day', sky: 'any', theme: 'water', turns: [{ at: 'woods', pose: 'peer', secs: 12, run: false, think: 'A fast one.' }, { at: 'bridge', pose: 'cheer', secs: 9, run: false, think: 'Go on!' }], well: 'He won.', badly: 'He lost.' },
     };
     for (const kind of Object.keys(answers) as Want['kind'][]) {

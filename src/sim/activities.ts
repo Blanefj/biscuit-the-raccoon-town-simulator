@@ -201,6 +201,9 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'ponder', label: 'dreaming up something nobody has done before', idea: ['I have done everything. I need a new everything.', 'What if there was a game, and I was the only one who knew it?'], hours: [7, 21], rest: 20, weather: ['sun', 'cloud', 'fog'], traits: { curious: 1 },
     steps: [{ at: 'oakShade', pose: 'stargaze', secs: [45, 65], think: ['What if you did it backwards?', 'It needs rules. Or no rules. That’s a rule.', 'Has anybody ever… no. Nobody has.'] }],
     gain: { curiosity: 0.35, fun: 0.2 }, outcomes: [ok('cheer', 0.35, 'I’ve INVENTED something!')] },
+  { id: 'code', label: 'writing a program in chalk', idea: ['If the town runs on instructions, maybe I can write some.', 'I know what to tell the chalk.', 'Repeat, turn, repeat. I’ve got it. I think.'], hours: [7, 21], rest: 20, weather: ['sun', 'cloud', 'fog'], traits: { curious: 1 },
+    steps: [{ at: 'chalk', pose: 'dig', secs: [40, 58], think: ['Do it again. Do it again. Stop. No, one more.', 'It does exactly what I say. That’s the trouble.', 'Turn a bit. Not that bit.', 'If it’s raining, then… oh, that’s good.'] }],
+    gain: { curiosity: 0.32, fun: 0.25 }, outcomes: [ok('cheer', 0.35, 'It WORKS! I told it what to do and it DID it!'), { weight: 0.55, pose: 'peer', joy: 0.02, think: ['That’s not what I said. Or… it IS what I said.', 'There’s a mistake in there. I can smell it.'] }] },
   // Stands in for whatever he has invented. The rest is filled in from the invention itself.
   { id: 'own', label: 'doing something he invented', idea: ['I know a good game. I made it up.'], rest: 9,
     steps: [{ at: 'here', pose: 'cheer', secs: [10, 14], think: ['I invented this.'] }], gain: {}, outcomes: [ok('cheer', 0.32, 'It WORKS. I’m a genius.', 'Nobody has ever done that before!'), { weight: 0.6, pose: 'peer', joy: -0.12, think: ['Hm. It was better in my head.', 'That’s not how it goes. I should know.'] }] },

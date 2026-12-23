@@ -14,6 +14,7 @@ export type Gift =
   | { n: number; kind: 'design'; args: Parameters<Simulation['offerDesign']> }
   | { n: number; kind: 'pastime'; args: Parameters<Simulation['offerPastime']> }
   | { n: number; kind: 'reflect'; args: Parameters<Simulation['offerPage']> }
+  | { n: number; kind: 'program'; args: Parameters<Simulation['offerProgram']> }
   | { n: number; kind: 'heard'; args: Parameters<Simulation['offerWord']> };
 
 /** What the keeper publishes. From this alone, any page can work out exactly where he is at any moment. */
@@ -38,6 +39,7 @@ export function give(sim: Simulation, g: Gift): boolean {
     case 'design': return sim.offerDesign(...g.args);
     case 'pastime': return sim.offerPastime(...g.args);
     case 'reflect': return sim.offerPage(...g.args);
+    case 'program': return sim.offerProgram(...g.args);
     case 'heard': return sim.offerWord(...g.args);
   }
 }

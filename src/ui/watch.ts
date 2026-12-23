@@ -1,6 +1,7 @@
 import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
+import { listing, type Program } from '../sim/code';
 import { sureness } from '../sim/self';
 import { NEEDS, type FoodId, type Need, type SimState } from '../sim/state';
 import { place, type PlaceId } from '../sim/town';
@@ -63,6 +64,23 @@ function fact(f: Fact): HTMLLIElement {
   return li;
 }
 
+/** One of his programs, with the code he really wrote. */
+const unfolded = new Set<number>();
+function program(p: Program): HTMLLIElement {
+  const li = item(p.name, `${p.says}${p.version > 1 ? ` Version ${p.version}.` : ''}${p.bug ? ' There’s a mistake in it, and he’s still looking for it.' : ''}`);
+  const d = document.createElement('details');
+  const head = document.createElement('summary');
+  head.textContent = 'Read the program';
+  const pre = document.createElement('pre');
+  listing(p).forEach((row, i) => { const line = document.createElement('span'); line.textContent = `${row}\n`; if (p.bug?.at === i) line.className = 'odd'; pre.append(line); });
+  d.append(head, pre);
+  // The card is drawn afresh whenever something changes, and that shouldn't fold away what someone is reading.
+  d.open = unfolded.has(p.id);
+  d.addEventListener('toggle', () => { if (d.isConnected) { if (d.open) unfolded.add(p.id); else unfolded.delete(p.id); } });
+  li.append(d);
+  return li;
+}
+
 /** A label for something he made, when you tap it. */
 export class Label {
   private el = $('note');
@@ -120,7 +138,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -147,6 +165,8 @@ export class Card {
       ...(g.project ? [item(g.project.design.name, 'Still building it')] : []),
       ...(made.length ? made.slice(0, 6).map((c) => item(c.design.name, `${used(c)} ${state(c)}`)) : g.project ? [] : [item('Nothing yet. He’s thinking.', '')]));
     $('pastimes').replaceChildren(...(g.pastimes.length ? [...g.pastimes].reverse().map((p) => item(p.name, `${cap(p.doing)}. ${p.times === 0 ? 'Not tried yet.' : `Done ${p.times === 1 ? 'once' : p.times === 2 ? 'twice' : `${p.times} times`}.`}`)) : [item('Nothing yet', '')]));
+    $('programs-part').hidden = g.programs.length === 0;
+    $('programs').replaceChildren(...[...g.programs].sort((a, b) => b.touched - a.touched).map(program));
     const best = SKILLS.map((k) => ({ k, v: g.skills[k] })).sort((a, b) => b.v - a.v).slice(0, 3);
     $('skills').replaceChildren(...best.map(({ k, v }) => item(cap(k), v < 0.2 ? 'Beginner' : v < 0.45 ? 'Getting there' : v < 0.7 ? 'Good' : 'Very good')));
     const recent = s.memories.slice(-4).reverse();

@@ -1,4 +1,5 @@
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
+import { listing, onSlate } from './sim/code';
 import { onHisMind } from './sim/heard';
 import { foodName, isOpen } from './sim/mind';
 import type { Pastime } from './sim/pastimes';
@@ -70,6 +71,8 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/^ (bye|goodbye|good ?night|night|see you|later)\b/)) return pick('Bye! I’ll be here. I live here.', 'Goodbye. I’ll carry on, then.');
   if (has(/\b(i am|i feel|feeling) (so |very |really |a bit |quite )?(sad|lonely|upset|unhappy|down|worried|scared)\b/)) return pick('Oh no. When I’m like that I find somebody to sit near. Or a bun. Is there somebody you could sit near?', 'I’m sorry. You can watch me for a while, if it helps. I’ll do something silly sooner or later.');
 
+  const coded = s.growth.programs.find((p) => q.includes(` ${bare(p.name)} `));
+  if (coded || !has(/\b(good|better|best|bad) at\b/) && has(/\b(cod(e|es|ing)|program\w*|bugs?|chalk|debug\w*|algorithms?)\b/)) return aboutCode(s, coded ?? null, q, n);
   // ---- The big questions, unless he is only being asked what he has read or why he chose his lunch.
   const deep = has(/\b(know|learn\w*|found out|tell me( more)?|read) about\b|\bwhy\b/) ? null : has(/\b(simulat\w*|computer|numbers|this world|your world|mossbell real|is (any of )?(this|it) real)\b/) ? 'world' : has(/\b(conscious\w*|self|soul|what (do you think )?you (really )?are|who (do you think )?you (really )?are|exist\w*|aware|understand yourself)\b/) ? 'me'
     : has(/\b(free will|make (your own )?(decisions|choices)|choose|decide for yourself)\b/) ? 'mind' : has(/\b(who made (you|this|mossbell)|creator)\b/) ? 'others' : has(/\b(believe|beliefs)\b/) && !has(/\bghosts?\b/) ? 'any' : null;
@@ -159,6 +162,14 @@ function reply(q: string, s: SimState, n: number): string {
   return `${pick('I don’t know about that.', 'Hm. I turned that over, and there was nothing underneath.', 'That one’s too big for me.', 'I haven’t got an answer for that in my head.')} ${thinking(s, n)}`;
 }
 
+function aboutCode(s: SimState, asked: ReturnType<typeof onSlate>, q: string, n: number): string {
+  const p = asked ?? onSlate(s.growth);
+  if (!p) return s.growth.self.length ? 'I haven’t written one yet. But if the world runs on instructions, somebody has to write them.' : 'What’s a program? It sounds like something with a list in it. I like lists.';
+  if (/\b(show|read|what does it say|lines?|your code|the code)\b/.test(q)) return `Here’s ${p.name}: ${listing(p).map((l) => l.trim()).join(', ')}. You say it in order. That’s the secret.`;
+  if (/\bwhy\b/.test(q)) return 'Because if this town runs on instructions, I want to know what it’s like to give some. So far it’s mostly me saying “no, not like that” to a square.';
+  const bug = p.bug ? 'There’s a mistake in it. I haven’t found it. It knows I’m looking.' : p.version > 1 ? `I’m on version ${p.version}.` : 'It worked, too.';
+  return n % 2 === 0 ? `I wrote a program called ${p.name}. ${p.says} ${bug}` : `${p.name} is drawing on the plaza right now, by the well. ${p.lines.length} lines! ${bug}`;
+}
 function self(s: SimState, about: About | 'any', n: number): string {
   const all = s.growth.self;
   const b = (about === 'any' ? null : all.find((x) => x.about === about)) ?? all[n % Math.max(1, all.length)];
@@ -308,7 +319,7 @@ function food(s: SimState, q: string, n: number): string {
   const open = isOpen('bakery', s.hours % 24);
   return top ? `My favourite is ${foodName(top)}.${n % 2 === 1 && open ? ' The bakery’s open, by the way. I’m only mentioning it.' : ''}` : 'I’m still tasting everything. It’s important work.';
 }
-const ABLE: [RegExp, Skill][] = [[/\bfish\w*\b/, 'fishing'], [/\b(throw\w*|skip\w*|stones?)\b/, 'throwing'], [/\bdig\w*\b/, 'digging'], [/\bread\w*\b/, 'reading'], [/\bbuild\w*\b/, 'building'], [/\bdanc\w*\b/, 'dancing'], [/\bnotic\w*\b/, 'noticing'], [/\btalk\w*\b/, 'talking'], [/\bcook\w*\b/, 'cooking']];
+const ABLE: [RegExp, Skill][] = [[/\bfish\w*\b/, 'fishing'], [/\b(throw\w*|skip\w*|stones?)\b/, 'throwing'], [/\bdig\w*\b/, 'digging'], [/\bread\w*\b/, 'reading'], [/\bbuild\w*\b/, 'building'], [/\bdanc\w*\b/, 'dancing'], [/\bnotic\w*\b/, 'noticing'], [/\btalk\w*\b/, 'talking'], [/\bcook\w*\b/, 'cooking'], [/\b(cod(e|ing)|program\w*)\b/, 'coding']];
 function skills(s: SimState, q: string): string {
   const grade = (v: number): string => (v < 0.2 ? 'I’m only starting' : v < 0.45 ? 'I’m getting there' : v < 0.7 ? 'I’m good at it' : 'I’m VERY good at it');
   const one = ABLE.find(([re]) => re.test(q))?.[1];
@@ -325,6 +336,6 @@ export function suggestions(s: SimState, asked: ReadonlySet<string>): string[] {
   return [
     'What are you doing?', ...(act && !act.reflex ? ['Why that?'] : []), g.project ? `How is ${g.project.design.name} going?` : 'What have you made?', 'What are you thinking about?',
     ...(keen ? [`What do you know about ${keen.name}?`] : []), ...[...g.pastimes].reverse().slice(0, 1).map((p) => `What is ${p.name}?`),
-    ...(g.self.length ? ['What do you think you are?'] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
+    ...(g.self.length ? ['What do you think you are?'] : []), ...(g.programs.length ? ['What have you programmed?', 'Show me your code'] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
   ].filter((t) => !asked.has(t)).slice(0, 3);
 }

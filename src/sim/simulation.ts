@@ -6,6 +6,7 @@ import { writeDiary } from './diary';
 import { checkDesign, sittable } from './crafts';
 import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, tempts, visited, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
 import { checkWord, hear, onHisMind } from './heard';
+import { buggy, checkProgram } from './code';
 import { decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { findPath, walkable } from './path';
@@ -38,7 +39,7 @@ export class Simulation {
     // Saves from before a field existed pick up its default.
     this.state = saved ? { ...fresh(seed), ...structuredClone(saved) } : fresh(seed);
     // A life from before he could grow starts with what it has already practised.
-    this.state.growth = saved?.growth ? { ...newGrowth(this.state.hours), ...structuredClone(saved.growth) } : grownFrom(this.state);
+    this.state.growth = saved?.growth ? { ...newGrowth(this.state.hours), ...structuredClone(saved.growth), skills: { ...newGrowth(0).skills, ...saved.growth.skills } } : grownFrom(this.state);
     this.rng = new Rng(this.state.rng);
     // Tick-aligned work must land on the same ticks after a reload.
     this.ticks = Math.round((this.state.hours - CONFIG.time.startHour) / TICK_HOURS);
@@ -107,6 +108,7 @@ export class Simulation {
     const about = pick.act.id === 'study' ? curiousAbout(s) : hot;
     if (pick.act.id === 'study' && about) ask(s, { kind: 'research', subject: about.name, question: about.questions[0] ?? null, theme: about.theme });
     if (pick.act.id === 'ponder') ask(s, { kind: 'pastime', subject: hot?.name ?? null, question: null, theme: hot?.theme ?? null });
+    if (pick.act.id === 'code' && !buggy(s.growth)) ask(s, { kind: 'program', subject: null, question: null, theme: 'making' });
     if (pick.act.id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
   }
   private begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
@@ -480,6 +482,13 @@ export class Simulation {
     if (!notion) return false;
     this.state.growth.want = null;
     this.state.growth.notion = notion;
+    return true;
+  }
+  offerProgram(id: number, raw: unknown): boolean {
+    const draft = this.wanted(id, 'program') && checkProgram(raw);
+    if (!draft) return false;
+    this.state.growth.want = null;
+    this.state.growth.draft = draft;
     return true;
   }
   offerPage(id: number, day: number, lines: string[], belief: unknown = null): boolean {

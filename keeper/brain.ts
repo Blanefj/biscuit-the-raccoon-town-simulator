@@ -1,6 +1,7 @@
 import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
 import { FOODS } from '../src/sim/heard';
+import { BYS, CHALKS, listing, MAX_LINES, WHENS as IFS, WORDS } from '../src/sim/code';
 import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
 import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
@@ -14,7 +15,8 @@ import type { Kind, Ledger } from './ledger';
 const HOUR = 3600_000;
 /** Real time to leave between calls of each kind, and how much of the day's money it may use, so there is some left by evening. */
 export const PACE: Record<Kind, { every: number; share: number }> = {
-  interest: { every: 1 * HOUR, share: 0.1 }, research: { every: 1.3 * HOUR, share: 0.26 }, design: { every: 2.5 * HOUR, share: 0.26 }, pastime: { every: 2 * HOUR, share: 0.18 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  interest: { every: 1 * HOUR, share: 0.09 }, research: { every: 1.3 * HOUR, share: 0.24 }, design: { every: 2.5 * HOUR, share: 0.22 }, pastime: { every: 2 * HOUR, share: 0.16 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  program: { every: 1.5 * HOUR, share: 0.09 },
   heard: { every: 0, share: 0.08 },
 };
 
@@ -74,6 +76,19 @@ It is acted out in 2 to 5 turns, one after another. Each has:
 - think: what goes through his head just then, under 70 characters, in his own voice
 Use at least two different places or poses. Use who and chat only if friend is not nobody. Use thing only if "using" is the exact name of something in "made"; otherwise leave "using" empty. Visit the inside of only one building.
 name: what he calls it, under 28 characters. doing: what he is doing, to follow "Biscuit is", starting with a word ending in "ing", all in lower case except names, under 60 characters. idea: his thought as he sets off, under 70 characters. when and sky: when it can be done, "any" unless it matters. well and badly: one sentence each starting with "He", under 110 characters, for when it goes well and when it doesn't. The words must match what the turns really show, with no one else taking part except the friend.`;
+
+const PROGRAM_SCHEMA = shape({
+  name: { type: 'string' }, says: { type: 'string' },
+  lines: { type: 'array', items: shape({ do: { type: 'string', enum: WORDS }, n: { type: 'integer' }, by: { type: 'string', enum: BYS }, colour: { type: 'string', enum: CHALKS }, when: { type: 'string', enum: IFS } }) },
+});
+const PROGRAM_TASK = `Biscuit has found out that the world can be told what to do, and he writes little programs that draw in chalk on the plaza. Write his next one: something new that grows out of his interests, beliefs or friends, or a clearly better version of one in "programs" (then keep exactly the same name). It runs all day long, so it is most interesting when it changes with the town.
+It has 4 to ${MAX_LINES} lines, worked through from the top. The pen starts in the middle, pointing up. Each line has all five fields, but only these matter:
+- forward: draw a line n long. hop: move n without drawing. Both from -60 to 60. turn: turn right by n degrees, from -360 to 360
+- repeat: do the lines down to its matching end n times, 1 to 36. if: do the lines down to its matching end only when "when" is true (dry means not raining, happy means he is). Every repeat and if needs its own end. No more than 4 deep
+- colour: change to the chalk in "colour". dot: a dot where the pen is
+by multiplies n: one (leaves it as it is), round (which time round the loop this is, from 1), hour (0 to 23), friends (how many he has, 0 to 4), things (how many he has made), day (0 to 29).
+Work out the picture before you answer: closed shapes turn 360 in total, or a multiple of it. It is scaled to fit, and it must draw something at any hour and in any weather, using under 300 strokes.
+name: what he calls it, under 28 characters. says: one sentence in his own voice about what it does or what he found out by writing it, under 110 characters, true of what it really draws.`;
 
 /** Turns what he wants into questions for the model, and answers into plain checked data. Nothing here can act on the town except by offering. */
 export class Brain {
@@ -157,6 +172,14 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
         believes: believes(s), skills: Object.fromEntries(Object.entries(g.skills).map(([k, v]) => [k, round(v)])), lately: lately(s),
       })}\n${PASTIME_TASK}`, 2500, PASTIME_SCHEMA);
       return !!r && sim.offerPastime(w.id, r);
+    }
+    if (w.kind === 'program') {
+      const g = s.growth;
+      const r = await this.call('program', `${data({
+        programs: g.programs.map((p) => ({ name: p.name, version: p.version, says: p.says, lines: listing(p) })), codingSkill: round(g.skills.coding), believes: believes(s), interests: g.interests.map((i) => i.name),
+        friends: Object.fromEntries(Object.entries(s.friends).map(([k, v]) => [k, round(v)])), lately: lately(s),
+      })}\n${PROGRAM_TASK}`, 2500, PROGRAM_SCHEMA);
+      return !!r && sim.offerProgram(w.id, r);
     }
     const page = s.diary.at(-1);
     if (!page) return false;

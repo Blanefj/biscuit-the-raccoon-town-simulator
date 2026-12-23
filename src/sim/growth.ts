@@ -7,6 +7,7 @@ import type { Rng } from './rng';
 import { DOORS, SPOTS } from './spots';
 import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
 import type { Told } from './heard';
+import { buggy, coded, type Draft, type Program } from './code';
 import type { Belief } from './self';
 import type { Doing, Need, SimState } from './state';
 import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, WORLD, type Pt } from './town';
@@ -15,20 +16,20 @@ import { VILLAGERS, type VillagerId } from './villagers';
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
 
 // ---- What he can get better at, and what can catch his interest -------------------------
-export const SKILLS = ['fishing', 'throwing', 'digging', 'reading', 'building', 'dancing', 'noticing', 'talking', 'cooking'] as const;
+export const SKILLS = ['fishing', 'throwing', 'digging', 'reading', 'building', 'dancing', 'noticing', 'talking', 'cooking', 'coding'] as const;
 export type Skill = (typeof SKILLS)[number];
 export const THEMES = ['water', 'sky', 'plants', 'creatures', 'food', 'stories', 'places', 'digging', 'music', 'weather', 'people', 'making'] as const;
 export type Theme = (typeof THEMES)[number];
 
 const PRACTISES: Partial<Record<string, Skill>> = {
   fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building',
-  dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', ponder: 'noticing',
+  dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', code: 'coding', ponder: 'noticing',
 };
 const skillOf = (s: SimState, id: string, thing: number | null | undefined): Skill | undefined => { const p = id === 'own' ? pastime(s.growth, thing) : null; return p ? skillFor(p) : PRACTISES[id]; };
 const ABOUT: Partial<Record<string, Theme>> = {
   fish: 'water', stones: 'water', wash: 'water', sunset: 'sky', stars: 'sky', telescope: 'sky', fireflies: 'creatures', butterfly: 'creatures', read: 'stories', wish: 'stories', atlas: 'places', explore: 'places',
   sniff: 'plants', oak: 'plants', carrot: 'plants', dig: 'digging', gather: 'digging', bins: 'digging', dance: 'music', browse: 'people', watch: 'people', rainwatch: 'weather', puddles: 'weather', shelter: 'weather', ghosts: 'weather',
-  bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', build: 'making', mend: 'making', plan: 'making',
+  bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', build: 'making', mend: 'making', plan: 'making', code: 'making',
 };
 const OF_POWER: Record<Power, Theme> = { seat: 'people', swing: 'music', roof: 'weather', light: 'sky', grow: 'plants', spin: 'weather', chime: 'music', basin: 'water', show: 'stories' };
 /** What each neighbour can't help talking about. */
@@ -46,7 +47,7 @@ export interface Interest { name: string; theme: Theme; heat: number; since: num
 export interface Creation { id: number; design: Design; powers: Power[]; x: number; y: number; made: number; quality: number; wear: number; uses: number; fans: VillagerId[]; stock: number; love: number }
 export interface Project { design: Design; x: number; y: number; needs: Stuff; total: number; began: number }
 /** Something an outside mind could help with. He never waits for it: the moment passes and he manages on his own. */
-export interface Want { id: number; kind: 'interest' | 'research' | 'design' | 'reflect' | 'pastime'; since: number; subject: string | null; question: string | null; theme: Theme | null }
+export interface Want { id: number; kind: 'interest' | 'research' | 'design' | 'reflect' | 'pastime' | 'program'; since: number; subject: string | null; question: string | null; theme: Theme | null }
 export interface Growth {
   skills: Record<Skill, number>;
   /** How each activity has tended to turn out for him, learned by doing it. */
@@ -75,6 +76,10 @@ export interface Growth {
   told: Told | null;
   /** What he believes about himself and his world. */
   self: Belief[];
+  /** Programs he has written, the one that came to him while he was writing, and when he last did. */
+  programs: Program[];
+  draft: Draft | null;
+  lastCode: number;
   letter: number;
   want: Want | null;
   nextId: number;
@@ -87,7 +92,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;
@@ -154,6 +159,7 @@ export function learn(s: SimState, r: Rng, d: Doing, o: Outcome, mark: Mark): vo
   if (d.id === 'study') studied(s);
   if (d.id === 'plan') planned(s, r, mark);
   if (d.id === 'ponder') pondered(s, r, mark);
+  if (d.id === 'code') coded(s, r, d, mark);
   if (d.id === 'own') played(s, d, mark);
   // The same thing again is a little duller each time, and that is where new ideas come from.
   else g.restless = clamp(g.restless + ((s.timesDone[d.id] ?? 0) > 3 ? 0.03 : 0));
@@ -394,6 +400,7 @@ const DOING: Record<Power, string> = { swing: 'swinging on', seat: 'sitting on',
 /** The activity he is really doing: for his own things it depends on the thing. */
 export function actOf(s: SimState, id: string, thing: number | null | undefined): Activity {
   const base = activity(id);
+  if (id === 'code') { const p = buggy(s.growth); return p ? { ...base, label: `looking for the mistake in ${p.name}` } : base; }
   if (id === 'build' && s.growth.project) return { ...base, label: `building ${s.growth.project.design.name}` };
   if (id === 'study') { const i = curiousAbout(s) ?? s.growth.interests[0]; return i ? { ...base, label: `reading up on ${i.name}` } : base; }
   if (id === 'own') { const p = pastime(s.growth, thing); return p ? asActivity(base, p) : base; }

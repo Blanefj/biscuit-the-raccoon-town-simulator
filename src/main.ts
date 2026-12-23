@@ -8,6 +8,7 @@ import { CONFIG } from './config';
 import { Air } from './render/air';
 import { BiscuitView } from './render/biscuit';
 import { Camera } from './render/camera';
+import { CHALK } from './render/chalk';
 import { TownView } from './render/town';
 import { VillagerView } from './render/villager';
 import { Live } from './live';
@@ -67,6 +68,7 @@ async function start(): Promise<void> {
     if (Math.abs(p.x - b.x) < 42 && p.y > b.y - 82 && p.y < b.y + 16) return card.toggle(true);
     const c = s.growth.creations.find((o) => Math.abs(p.x - o.x) < 55 && p.y > o.y - 115 && p.y < o.y + 14);
     if (c) label.show(c, s);
+    else if (s.growth.programs.length && Math.abs(p.x - CHALK.x) < 66 && Math.abs(p.y - CHALK.y) < 40) { card.toggle(true); card.update(s); $('programs-part').scrollIntoView(); }
   });
   follow.disabled = true;
   follow.addEventListener('click', () => camera.follow());
