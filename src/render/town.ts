@@ -5,8 +5,8 @@ import { Container, Graphics, RenderTexture, Sprite, Texture, type Application }
 import { CONFIG } from '../config';
 import { Rng } from '../sim/rng';
 import {
-  BENCHES, BRIDGE, DOCK, GARDEN, isWater, LAMPS, OAK, pathDistance, PATHS, PATH_WIDTH, place, PLANTS, PLAZA,
-  POND, riverX, RIVER_HALF, STALLS, TABLES, WORLD, type Pt,
+  BEDS, BENCHES, BRIDGE, BUCKET, DOCK, GARDEN, isWater, LAMPS, OAK, pathDistance, PATHS, PATH_WIDTH, place, PLANTS, PLAZA,
+  POND, riverX, RIVER_HALF, SCARECROW, STALLS, TABLES, TELESCOPE, WELL, WORLD, type Pt,
 } from '../sim/town';
 import type { Building } from '../sim/spots';
 import * as B from './buildings';
@@ -183,7 +183,7 @@ export class TownView {
       for (const x0 of [G.x + 26, G.x + 186])
         for (let i = 0; i < 4; i++) this.draw({ x: x0 + i * 22, y }, (p) => crop(p, (row + (x0 > G.x + 100 ? 1 : 0)) % 4, i));
     });
-    this.draw({ x: G.x + 140, y: G.y + 36 }, scarecrow);
+    this.draw(SCARECROW, scarecrow);
 
     // The near rail of the bridge passes in front of anyone crossing; the far one behind.
     for (const y of [BRIDGE.y + 2, BRIDGE.y + BRIDGE.h + 2])
@@ -195,9 +195,9 @@ export class TownView {
       });
     for (const [x, y] of [[DOCK.x + 6, DOCK.y + 3], [DOCK.x + 6, DOCK.y + DOCK.h + 5], [DOCK.x + 110, DOCK.y + DOCK.h + 5]] as const)
       this.draw({ x, y }, (p) => p.soft(-5, -17, 10, 27, 4, C.timberDark).oval(0, -16, 5, 2.6, C.timber));
-    this.draw({ x: DOCK.x + 78, y: DOCK.y + 14 }, (p) => p.soft(-8, -14, 16, 15, 3, C.stoneDark).oval(0, -14, 8, 3, C.waterDeep).curve([[-8, -14], [0, -25], [8, -14]], 1.6, C.ink));
-    this.draw({ x: 2210, y: 590 }, telescope);
-    this.draw({ x: 1120, y: 795 }, well);
+    this.draw(BUCKET, (p) => p.soft(-8, -14, 16, 15, 3, C.stoneDark).oval(0, -14, 8, 3, C.waterDeep).curve([[-8, -14], [0, -25], [8, -14]], 1.6, C.ink));
+    this.draw(TELESCOPE, telescope);
+    this.draw(WELL, well);
 
     const rng = new Rng(CONFIG.seed + 9);
     for (let i = 0; i < 44; i++) {
@@ -374,11 +374,10 @@ function drawGround(p: Pen): void {
   // Garden soil.
   const G = GARDEN;
   p.poly(softPoints(G.x, G.y, G.w, G.h, 6), C.pathLight, 0.8);
-  for (const y of [G.y + 30, G.y + 74, G.y + 124])
-    for (const x of [G.x + 12, G.x + 172]) {
-      p.soft(x, y, 96, 26, 9, C.timberDark).soft(x + 2, y + 1, 92, 22, 8, C.timber);
-      for (let k = 0; k < 4; k++) p.curve([[x + 10 + k * 22, y + 18], [x + 17 + k * 22, y + 15], [x + 24 + k * 22, y + 18]], 1.6, C.timberDark);
-    }
+  for (const { x, y, w, h } of BEDS) {
+    p.soft(x, y, w, h, 9, C.timberDark).soft(x + 2, y + 1, w - 4, h - 4, 8, C.timber);
+    for (let k = 0; k < 4; k++) p.curve([[x + 10 + k * 22, y + 18], [x + 17 + k * 22, y + 15], [x + 24 + k * 22, y + 18]], 1.6, C.timberDark);
+  }
 
   // Dock.
   p.rect(DOCK.x + 4, DOCK.y + 12, 140, DOCK.h, C.ink, 0.2);

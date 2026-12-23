@@ -43,19 +43,23 @@ describe('what he is told', () => {
     expect(sim.state.growth.interests.at(-1)!.heat).toBe(1);
   });
   it('leans on what he does without deciding it, and wears off', () => {
+    const LIVES = [1, 2, 3, 4, 5, 6];
+    // Several lives, since any one of them may be busy with something more pressing at that moment.
     const visits = (friend: string): number => {
-      const sim = new Simulation(undefined, 4);
-      for (let i = 0; i < 20 * 60 * 3; i++) sim.step();
-      sim.offerWord(1, { ...WORD, topic: null, friend, feeling: 0 });
-      // Otto goes about as he likes, so make sure there is an Otto to visit.
-      Object.assign(sim.state.neighbours.find((n) => n.id === 'otto')!, { home: false, walking: false });
       let n = 0;
-      for (let i = 0; i < 2000; i++) if (decide(sim.state, new Rng(i)).pick.who === 'otto') n++;
+      for (const seed of LIVES) {
+        const sim = new Simulation(undefined, seed);
+        for (let i = 0; i < 20 * 60 * 3; i++) sim.step();
+        sim.offerWord(1, { ...WORD, topic: null, friend, feeling: 0 });
+        // Otto goes about as he likes, so make sure there is an Otto to visit.
+        Object.assign(sim.state.neighbours.find((x) => x.id === 'otto')!, { home: false, walking: false });
+        for (let i = 0; i < 500; i++) if (decide(sim.state, new Rng(i)).pick.who === 'otto') n++;
+      }
       return n;
     };
     const [plain, told] = [visits('nobody'), visits('otto')];
-    expect(told).toBeGreaterThan(plain);
-    expect(told).toBeLessThan(2000);
+    expect(told).toBeGreaterThan(plain * 1.2);
+    expect(told).toBeLessThan(500 * LIVES.length);
     const sim = new Simulation(undefined, 4);
     sim.offerWord(1, WORD);
     expect(onHisMind(sim.state)).not.toBeNull();
@@ -70,6 +74,9 @@ describe('what he is told', () => {
     expect(makeOfIt('You should read about pirates and treasure')).toMatchObject({ topic: { name: 'pirates', theme: 'stories' } });
     expect(makeOfIt('Have you thought about hot air balloons?').topic?.name).toBe('hot air balloons');
     expect(makeOfIt('go and see Otto at the library')).toMatchObject({ friend: 'otto', place: 'library', topic: null });
+    for (const t of ['I got to the bottom of the box', 'cotton candy is pink', 'I need a wrench']) expect(makeOfIt(t).friend, t).toBeNull();
+    expect(makeOfIt('tell me about cotton').topic?.name).toBe('cotton');
+    expect(makeOfIt('Is that Wren’s hat?').friend).toBe('wren');
     expect(makeOfIt('I was thinking about you').topic).toBeNull();
     expect(makeOfIt('I love you, you are the best').feeling).toBeGreaterThan(0.5);
     expect(makeOfIt('I hate your flag').feeling).toBeLessThan(0);

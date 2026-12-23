@@ -31,7 +31,7 @@ export const SPOTS = {
   stallFruit: { x: 1228, y: 856, face: UP, place: 'market' },
   plaza: { x: 1120, y: 900, face: DOWN, place: 'market' },
   chalk: { x: 1036, y: 926, face: 0, place: 'market' },
-  well: { x: 1120, y: 820, face: UP, place: 'market' },
+  well: { x: 1120, y: 787, face: UP, place: 'market' },
   flowers: { x: 604, y: 915, face: 2.7, place: 'garden' },
   carrots: { x: 654, y: 925, face: 0.1, place: 'garden' },
   cabbages: { x: 604, y: 838, face: 2.8, place: 'garden' },

@@ -62,10 +62,13 @@ const THEME: Record<Theme, RegExp> = {
 const KIND = /\b(love|like|proud|great|good|best|well done|happy|brave|clever|beautiful|wonderful|thank|thanks|miss you|cute|sweet)\b/;
 const UNKIND = /\b(hate|bad|stupid|ugly|awful|boring|worst|horrible|silly|sad|sorry)\b/;
 
+/** The neighbour somebody means, if any. Whole words only: there is an Otto in “bottom” and a Wren in “wrench”. */
+const named = (q: string): VillagerId | null => VILLAGERS.find((v) => new RegExp(`\\b${v.id}\\b`).test(q))?.id ?? null;
+
 /** What he makes of it by himself: a few words he knows, and whatever comes after “about”. */
 export function makeOfIt(said: string): Word {
   const q = said.toLowerCase();
-  const friend = VILLAGERS.find((v) => q.includes(v.id))?.id ?? null;
+  const friend = named(q);
   const food = FOODS.find((f) => FOOD[f].test(q)) ?? null;
   const place = PLACES.find((p) => PLACE[p.id].test(q))?.id ?? null;
   let theme = THEMES.find((t) => THEME[t].test(q)) ?? null;
@@ -75,7 +78,7 @@ export function makeOfIt(said: string): Word {
     const after = /\b(?:about|look(?:ing)? up|look(?:ing)? into|interested in)\s+(?:the |a |an |some |how |your |my )?([\p{L}' -]+)/u.exec(q)?.[1]?.split(/\b(?:and|because|so|when|if|that|is|are|was|were|for|today|please|but|with)\b/)[0]?.trim();
     const words = after ? after.split(/\s+/) : [];
     if (words.length > 0 && words.length <= 3 && !/\b(it|you|me|him|her|them|this|us|what|i)\b/.test(after!)) name = tidyName(after);
-    if (name && (VILLAGERS.some((v) => name!.includes(v.id)) || FOODS.some((f) => FOOD[f].test(name!)) || PLACES.some((p) => PLACE[p.id].test(name!)))) name = null;
+    if (name && (named(name) || FOODS.some((f) => FOOD[f].test(name!)) || PLACES.some((p) => PLACE[p.id].test(name!)))) name = null;
   }
   const feeling = UNKIND.test(q) || /\b(don['’]?t|not) (love|like|good|happy)\b/.test(q) ? -0.4 : KIND.test(q) ? 0.7 : 0.15;
   const who = VILLAGERS.find((v) => v.id === friend)?.name;

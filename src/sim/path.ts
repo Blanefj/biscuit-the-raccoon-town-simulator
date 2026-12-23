@@ -1,3 +1,4 @@
+import { reach, type Design } from './crafts';
 import { hypot } from './exact';
 import { isSolid, PATH_WIDTH, pathDistance, WORLD, type Pt } from './town';
 
@@ -70,18 +71,28 @@ class Heap {
   }
 }
 
-/** Ground taken up by things he has built: still passable, so nobody can ever be walled in, but worth walking round. */
-let clutter = new Map<number, number>();
-const dear = (i: number, cost: number): number => (cost > 0 && clutter.has(i) ? cost + 9 : cost);
+/** Something he has built, or is building. */
+export type Thing = Pt & { design?: Design };
+const across = (t: Thing): number => (t.design ? reach(t.design.parts) : 40) + 12;
+/** Is this on the ground that somebody's handiwork stands on? */
+export const taken = (p: Pt, things: readonly Thing[]): boolean => things.some((t) => Math.abs(p.x - t.x) < across(t) && p.y > t.y - 14 && p.y < t.y + 8);
 
-/** Is the straight line open, and never on dearer ground than the route it would replace? */
+/**
+ * The cells his things stand on. Crossing one costs more than any way round, so it only ever happens to reach the thing
+ * itself, or if there is no other way at all. That is why nobody can be walled in, whatever he builds and wherever.
+ */
+let clutter = new Set<number>();
+const THROUGH = 80;
+const dear = (i: number, cost: number): number => (cost > 0 && clutter.has(i) ? cost + THROUGH : cost);
+
+/** Is the straight line open, clear of his things, and never on dearer ground than the route it would replace? */
 function clearLine(a: Pt, b: Pt, maxCost: number): boolean {
   const n = Math.ceil(hypot(b.x - a.x, b.y - a.y)) || 1;
   for (let i = 0; i <= n; i++) {
     const col = Math.floor((a.x + ((b.x - a.x) * i) / n) / CELL);
     const row = Math.floor((a.y + ((b.y - a.y) * i) / n) / CELL);
-    const c = dear(row * COLS + col, costAt(col, row));
-    if (c === 0 || c > maxCost) return false;
+    const c = costAt(col, row);
+    if (c === 0 || c > maxCost || clutter.has(row * COLS + col)) return false;
   }
   return true;
 }
@@ -89,14 +100,17 @@ function clearLine(a: Pt, b: Pt, maxCost: number): boolean {
 /** Everyone walks the same few routes over and over, so finished ones are kept, along with what stood in the way at the time. */
 const KNOWN = new Map<string, readonly Pt[]>();
 /** The shortest pleasant walk: waypoints after the start, or [] when unreachable. */
-export function findPath(from: Pt, to: Pt, around: readonly Pt[] = []): Pt[] {
+export function findPath(from: Pt, to: Pt, around: readonly Thing[] = []): Pt[] {
   // Only what is anywhere near the walk can matter to it.
   const near = around.filter((p) => p.x > Math.min(from.x, to.x) - 260 && p.x < Math.max(from.x, to.x) + 260 && p.y > Math.min(from.y, to.y) - 260 && p.y < Math.max(from.y, to.y) + 260);
-  const key = `${from.x},${from.y},${to.x},${to.y}|${near.map((p) => `${p.x},${p.y}`).join(';')}`;
+  const key = `${from.x},${from.y},${to.x},${to.y}|${near.map((p) => `${p.x},${p.y},${across(p)}`).join(';')}`;
   let route = KNOWN.get(key);
   if (!route) {
-    clutter = new Map();
-    for (const p of near) for (let x = -44; x <= 44; x += CELL / 2) for (const y of [-12, -4, 4]) clutter.set(Math.floor((p.y + y) / CELL) * COLS + Math.floor((p.x + x) / CELL), 1);
+    clutter = new Set();
+    for (const t of near)
+      for (let r = Math.floor((t.y - 14) / CELL); r <= Math.floor((t.y + 8) / CELL); r++)
+        for (let c = Math.floor((t.x - across(t)) / CELL); c <= Math.floor((t.x + across(t)) / CELL); c++)
+          if (taken({ x: (c + 0.5) * CELL, y: (r + 0.5) * CELL }, [t])) clutter.add(r * COLS + c);
     route = search(from, to);
     if (KNOWN.size > 3000) KNOWN.clear();
     KNOWN.set(key, route);
@@ -131,7 +145,9 @@ function search(from: Pt, to: Pt): Pt[] {
         if ((dc === 0 && dr === 0) || cost === 0) continue;
         if (dc !== 0 && dr !== 0 && (costAt(c + dc, r) === 0 || costAt(c, r + dr) === 0)) continue;
         const next = (r + dr) * COLS + c + dc;
-        const score = g[cur]! + dear(next, cost) * (dc !== 0 && dr !== 0 ? Math.SQRT2 : 1);
+        // Whoever is using something got there from the front, and goes back the same way.
+        const behind = (dr > 0 && clutter.has(next) && !clutter.has(cur)) || (dr < 0 && clutter.has(cur) && !clutter.has(next)) ? THROUGH : 0;
+        const score = g[cur]! + dear(next, cost) * (dc !== 0 && dr !== 0 ? Math.SQRT2 : 1) + behind;
         if (score >= g[next]!) continue;
         g[next] = score;
         came[next] = cur;
@@ -144,7 +160,7 @@ function search(from: Pt, to: Pt): Pt[] {
 
   const cells: { p: Pt; cost: number }[] = [];
   for (let i = goal; i !== -1; i = came[i]!)
-    cells.push({ p: { x: ((i % COLS) + 0.5) * CELL, y: (Math.floor(i / COLS) + 0.5) * CELL }, cost: dear(i, COST[i]!) });
+    cells.push({ p: { x: ((i % COLS) + 0.5) * CELL, y: (Math.floor(i / COLS) + 0.5) * CELL }, cost: COST[i]! });
   cells.reverse();
   // Swap the end cells' centres for the exact points, so the straightening below checks the real line.
   if (walkable(from)) cells[0]!.p = { x: from.x, y: from.y };

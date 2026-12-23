@@ -105,6 +105,13 @@ export const GARDEN: Rect = { x: 480, y: 775, w: 280, h: 185 };
 export const OAK: Pt = { x: 1220, y: 1270 };
 export const TABLES: readonly Pt[] = [{ x: 1490, y: 832 }, { x: 1655, y: 800 }];
 export const BENCHES: readonly Pt[] = [{ x: 1345, y: 1330 }, { x: 800, y: 575 }];
+/** On the lane into the market, with room to get past between it and the stalls. */
+export const WELL: Pt = { x: 1120, y: 765 };
+export const TELESCOPE: Pt = { x: 2210, y: 590 };
+export const SCARECROW: Pt = { x: GARDEN.x + 140, y: GARDEN.y + 36 };
+/** The beds of vegetables, on either side of the garden path. */
+export const BEDS: readonly Rect[] = [30, 74, 124].flatMap((y) => [12, 172].map((x) => ({ x: GARDEN.x + x, y: GARDEN.y + y, w: 96, h: 26 })));
+export const BUCKET: Pt = { x: DOCK.x + 78, y: DOCK.y + 14 };
 export const LAMPS: readonly Pt[] = [
   { x: 610, y: 580 }, { x: 1010, y: 560 }, { x: 1430, y: 590 }, { x: 960, y: 960 }, { x: 1290, y: 935 },
   { x: 1675, y: 850 }, { x: 1935, y: 940 }, { x: 800, y: 1110 }, { x: 1060, y: 1230 }, { x: 725, y: 1310 },
@@ -116,8 +123,15 @@ export const SOLID_RECTS: readonly Rect[] = [
   { x: 1202, y: 385, w: 216, h: 85 },
   { x: 1470, y: 655, w: 200, h: 85 },
   ...STALLS.map((s) => ({ x: s.x - 55, y: s.y - 32, w: 110, h: 34 })),
-  ...TABLES.map((t) => ({ x: t.x - 28, y: t.y - 14, w: 56, h: 20 })),
+  ...TABLES.map((t) => ({ x: t.x - 40, y: t.y - 16, w: 80, h: 20 })),
   ...BENCHES.map((b) => ({ x: b.x - 32, y: b.y - 14, w: 64, h: 16 })),
+  { x: WELL.x - 32, y: WELL.y - 18, w: 64, h: 18 },
+  { x: TELESCOPE.x - 13, y: TELESCOPE.y - 10, w: 26, h: 12 },
+  { x: SCARECROW.x - 6, y: SCARECROW.y - 6, w: 12, h: 8 },
+  // The edges of a bed are only soil, and he has to get close enough to sniff.
+  ...BEDS.map((b) => ({ x: b.x + 6, y: b.y + 6, w: b.w - 12, h: b.h - 12 })),
+  // The letterbox outside his house.
+  { x: 522, y: 462, w: 12, h: 12 },
   // Garden fence, with a gate in the middle of the near side.
   { x: GARDEN.x - 6, y: GARDEN.y - 8, w: GARDEN.w + 12, h: 14 },
   { x: GARDEN.x - 6, y: GARDEN.y, w: 12, h: GARDEN.h },
@@ -151,10 +165,11 @@ export const PLANTS: readonly Plant[] = (() => {
 export function isSolid(x: number, y: number): boolean {
   const p = { x, y };
   if (x < 24 || y < 60 || x > WORLD.w - 24 || y > WORLD.h - 24) return true;
+  if (hypot(x - BUCKET.x, (y - BUCKET.y + 6) * 1.2) < 13) return true;
   if (inside(p, BRIDGE, -8) || inside(p, DOCK, -4)) return false;
   if (isWater(x, y, 12)) return true;
   if (SOLID_RECTS.some((r) => inside(p, r, 6))) return true;
-  if (hypot(x - OAK.x, (y - OAK.y) * 1.6) < 46) return true;
-  if (LAMPS.some((l) => hypot(l.x - x, l.y - y) < 10)) return true;
-  return PLANTS.some((t) => hypot(t.x - x, (t.y - y) * 1.3) < (t.kind === 'bush' ? 22 : 18) * t.size);
+  if (hypot(x - OAK.x, (y - OAK.y) * 1.8) < 60) return true;
+  if (LAMPS.some((l) => hypot(l.x - x, l.y - y) < 13)) return true;
+  return PLANTS.some((t) => hypot(t.x - x, (t.y - y) * 1.3) < (t.kind === 'bush' ? 28 : 18) * t.size);
 }

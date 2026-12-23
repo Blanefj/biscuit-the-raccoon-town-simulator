@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { Brain, type Question } from '../keeper/brain';
-import { BACKUP, checked, connectGemini, gemini, HttpError, type GeminiReply, type GeminiSend, MODEL } from '../keeper/gemini';
+import { BACKUP, checked, connectGemini, gemini, HttpError, type GeminiReply, type GeminiSend, MODEL, modelFrom } from '../keeper/gemini';
 import { Ledger } from '../keeper/ledger';
 import { lookUp, type Page } from '../keeper/wikipedia';
 import { ask } from '../src/sim/growth';
@@ -71,6 +71,22 @@ describe('help from Gemini', () => {
     expect((seen[0]![1].headers as Record<string, string>)['x-goog-api-key']).toBe('KEY123');
     expect(`${String(e)} ${JSON.stringify(e)}`).not.toContain('KEY123');
     expect(() => connectGemini('k', '../../evil')).toThrow();
+  });
+});
+
+describe('which model he asks', () => {
+  it('is the one in the settings, or the usual one if that is blank or mistyped', () => {
+    const said: string[] = [];
+    const pick = (v?: string): string => modelFrom(v, (l) => said.push(l));
+    expect(pick(' gemini-3.5-pro ')).toBe('gemini-3.5-pro');
+    for (const blank of [undefined, '', '  ']) expect(pick(blank)).toBe(MODEL);
+    expect(said).toEqual([]);
+    for (const wrong of ['Gemini 3.8', 'gemini 3.8 flash', 'AIzaSecret', 'gemini-x/../y']) {
+      expect(pick(wrong)).toBe(MODEL);
+      expect(said.at(-1)).toContain('GEMINI_MODEL');
+      expect(said.at(-1)).not.toContain(wrong);
+    }
+    expect(said).toHaveLength(4);
   });
 });
 

@@ -10,7 +10,7 @@ import type { Told } from './heard';
 import { buggy, coded, type Draft, type Program } from './code';
 import type { Belief } from './self';
 import type { Doing, Need, SimState } from './state';
-import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, WORLD, type Pt } from './town';
+import { BENCHES, LAMPS, OAK, pathDistance, PLACES, PLANTS, TELESCOPE, WORLD, type Pt } from './town';
 import { VILLAGERS, type VillagerId } from './villagers';
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
@@ -182,8 +182,9 @@ export function hourly(s: SimState, r: Rng, mark: Mark): void {
   }
   weather(s, r, mark);
 
-  // What he hasn't bothered with for weeks he has forgotten.
-  for (const p of [...g.pastimes]) if (s.hours - Math.max(p.made, s.lastDone[`own:${p.id}`] ?? 0) > 24 * 40) drop(s, p);
+  // What he hasn't bothered with for weeks he has forgotten, unless he is in the middle of it.
+  const busy = s.doing?.id === 'own' ? s.doing.thing : null;
+  for (const p of [...g.pastimes]) if (p.id !== busy && s.hours - Math.max(p.made, s.lastDone[`own:${p.id}`] ?? 0) > 24 * 40) drop(s, p);
 
   if (g.want && s.hours - g.want.since > G.patience) {
     const w = g.want;
@@ -235,19 +236,18 @@ function studied(s: SimState): void {
   const i = g.interests.find((x) => x.name === w.subject);
   if (i && ++i.tries >= 2) { i.questions.shift(); i.tries = 0; }
 }
-export function discovered(s: SimState, w: Want, facts: readonly Fact[], mark: Mark): boolean {
+export function discovered(s: SimState, w: Want, facts: readonly Fact[], mark: Mark): void {
   const g = s.growth;
   const i = g.interests.find((x) => x.name === w.subject);
-  if (!i || facts.length === 0) return false;
+  if (!i || facts.length === 0) return;
   const fresh = facts.filter((f) => !i.facts.some((k) => k.text === f.text)).slice(0, 3);
   i.questions = i.questions.filter((q) => q !== w.question);
   i.tries = 0;
-  if (fresh.length === 0) return false;
+  if (fresh.length === 0) return;
   i.facts = [...i.facts, ...fresh].slice(-8);
   i.heat = clamp(i.heat + 0.15);
   g.itch = clamp(g.itch + 0.35);
   mark('learned', `${i.name}|${fresh[0]!.text}`, `He looked up ${i.name} and learned something: ${fresh[0]!.text}`, 0.35);
-  return true;
 }
 
 // ---- Inventing things to do ------------------------------------------------------------------
@@ -337,7 +337,7 @@ function worked(s: SimState, r: Rng, mark: Mark): void {
 }
 
 const square = (v: number): number => v * v;
-const FIXED: readonly Pt[] = [...LAMPS, ...BENCHES, { x: 2210, y: 590 }];
+const FIXED: readonly Pt[] = [...LAMPS, ...BENCHES, TELESCOPE];
 /** Somewhere off the lanes with room for it, near a place he likes, or near something it would go well with. */
 export function findSite(s: SimState, r: Rng, design: Design): Pt | null {
   const kinds = powers(design.parts);
