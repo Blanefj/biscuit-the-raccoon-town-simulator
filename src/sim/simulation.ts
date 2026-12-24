@@ -13,6 +13,7 @@ import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
 import { tellNote } from './notes';
+import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
 import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
@@ -117,17 +118,41 @@ export class Simulation {
   protected choose(): void {
     const s = this.state;
     toss(s, this.rng);
-    const { pick, tempted } = this.decide();
+    const { pick, tempted, options } = this.decide();
+    const before = s.growth.want?.id ?? null;
     this.begin(pick.act, pick.who, explain(s, pick), tempted.map(optionLabel), pick.thing ?? null);
     Object.assign(s.doing!, { was: wellbeing(s), so: soNow(s) });
+    this.wonder(pick.act.id);
+    if (!s.me) pose(s, options, pick, before);
+  }
+  /** He is still making up his mind, and now he has. */
+  offerChoice(id: number, key: string, thought: string, musing: string): boolean {
+    const s = this.state;
+    const c = settleOn(s, id, key, thought, musing);
+    if (!c) return false;
+    const { act, who, thing, reason } = c.could;
+    if (c.changed) {
+      const { choice } = s.growth.will;
+      const other = choice!.could[choice!.usual]!.label;
+      const { was, so } = s.doing!;
+      if (choice!.want !== null && s.growth.want?.id === choice!.want) s.growth.want = null;
+      this.begin(actOf(s, act, thing), who, reason, [other], thing);
+      Object.assign(s.doing!, { was, so });
+      this.wonder(act);
+    }
+    if (c.thought) this.think([c.thought]);
+    return true;
+  }
+  private wonder(id: string): void {
+    const s = this.state;
     // Looking something up or designing something is when an outside mind may lend a hand.
     const hot = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0] ?? null;
-    const about = pick.act.id === 'study' ? curiousAbout(s) : hot;
-    if (pick.act.id === 'study' && about) ask(s, { kind: 'research', subject: about.name, question: about.questions[0] ?? null, theme: about.theme });
-    if (pick.act.id === 'ponder') ask(s, { kind: 'pastime', subject: hot?.name ?? null, question: null, theme: hot?.theme ?? null });
-    if (pick.act.id === 'code' && !buggy(s.growth)) ask(s, { kind: 'program', subject: null, question: null, theme: 'making' });
-    if (pick.act.id === 'scheme' && !s.growth.want && !puzzled(s.growth.doings)) ask(s, { kind: 'aim', subject: null, question: null, theme: null });
-    if (pick.act.id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
+    const about = id === 'study' ? curiousAbout(s) : hot;
+    if (id === 'study' && about) ask(s, { kind: 'research', subject: about.name, question: about.questions[0] ?? null, theme: about.theme });
+    if (id === 'ponder') ask(s, { kind: 'pastime', subject: hot?.name ?? null, question: null, theme: hot?.theme ?? null });
+    if (id === 'code' && !buggy(s.growth)) ask(s, { kind: 'program', subject: null, question: null, theme: 'making' });
+    if (id === 'scheme' && !s.growth.want && !puzzled(s.growth.doings)) ask(s, { kind: 'aim', subject: null, question: null, theme: null });
+    if (id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
   }
   protected begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
     const s = this.state;

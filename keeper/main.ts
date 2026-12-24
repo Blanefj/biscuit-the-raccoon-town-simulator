@@ -9,6 +9,7 @@ import { readIfThere, writeSafely } from './files';
 import { askGemini, connectGemini, inTurn, MODEL, modelFrom, reader, type Ask } from './gemini';
 import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
+import { askLocal, clockOf, connectLocal, localUrl, mull } from './local';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
@@ -32,6 +33,8 @@ delete env.SAVED_BISCUIT;
 const dir = resolve(env.LIFE_DIR ?? 'data');
 mkdirSync(dir, { recursive: true });
 const now = Date.now();
+/** The longest he may spend on his choices in one run. */
+const THINKING_MS = Math.min(35, Number(env.THINK_MINUTES) || 35) * 60_000;
 
 const git = (...args: string[]): void => { execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'ignore', 'inherit'] }); };
 /** Put everything on the branch. Never forced: if somebody else got there first this throws, and whatever needed it doesn't happen. */
@@ -87,16 +90,17 @@ function wake(): Brain | null {
   }
 }
 const brain = wake();
-// Trouble with the post must never stop his day.
-let letters: Letter[] = [];
-try { letters = (await post?.letters()) ?? []; } catch (e) { console.log(`the post couldn’t be read (${e instanceof Error ? e.message : 'unknown'})`); }
-// A few at a time. The rest stay where they are until the next run.
-letters = letters.slice(0, 5);
-const words = letters.flatMap(({ id, said }) => { const clean = plain(said, 200); return clean ? [{ id, said: clean }] : []; });
 // Whatever an update or a letter knocks out of his future is asked for again below.
 const redo: Plan['redo'] = new Set();
-// The fast lane: what the owner said is published by itself, before anything slow.
-if (letters.length) {
+/** The fast lane: what the owner said is published by itself, before anything slow. */
+async function openPost(): Promise<void> {
+  // Trouble with the post must never stop his day.
+  let letters: Letter[] = [];
+  try { letters = (await post?.letters()) ?? []; } catch (e) { console.log(`the post couldn’t be read (${e instanceof Error ? e.message : 'unknown'})`); }
+  // A few at a time. The rest stay where they are until the next time he looks.
+  letters = letters.slice(0, 5);
+  if (!letters.length) return;
+  const words = letters.flatMap(({ id, said }) => { const clean = plain(said, 200); return clean ? [{ id, said: clean }] : []; });
   /** Better his own reading of it now than a cleverer one much later. */
   const soon = <T>(answer: Promise<T>): Promise<T | null> => Promise.race([answer, new Promise<null>((give) => AbortSignal.timeout(60_000).addEventListener('abort', () => give(null)))]);
   file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: () => null, words, hear: async (sim, said) => (brain ? soon(brain.hear(sim, said)) : null) });
@@ -109,15 +113,34 @@ if (letters.length) {
   }
   console.log(`${words.length} of ${letters.length} letters on their way to him`);
 }
+const save = (why: string): void => { writeSafely(path, JSON.stringify(file)); publish(why); };
+const day = (): number => Math.floor(file.state.hours / 24) + 1;
+const help: Plan['help'] = (sim, again) => brain?.consider(sim, again) ?? null;
+await openPost();
+
+// His own mind, if it is up. It makes his choices in stretches, and between them he sees to the post.
+const url = localUrl(env.LOCAL_MIND);
+delete env.LOCAL_MIND;
+if (url) {
+  const ask = askLocal(connectLocal(url));
+  for (const began = Date.now(); Date.now() - began < THINKING_MS;) {
+    let made = 0;
+    let swayed = 0;
+    const from = Date.now();
+    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
+    save(`Day ${day()}, thinking`);
+    console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
+    if (!made) break;
+    await openPost();
+  }
+}
 // Timed afresh, so that pages can tell this file is newer than the last one.
-let next = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: (sim, again) => brain?.consider(sim, again) ?? null, ...(brain ? { pen: (s, n) => brain.note(s, n) } : {}) });
-writeSafely(path, JSON.stringify(next));
-const day = Math.floor(next.state.hours / 24) + 1;
-publish(`Day ${day}`);
+file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: url ? () => null : help, ...(brain ? { pen: (s, n) => brain.note(s, n) } : {}) });
+save(`Day ${day()}`);
 // His diary comes by itself afterwards, so that slow answers above can't use up its time.
 if (brain) {
-  next = await plan(next, { rules: __RULES__, now: Date.now(), help: () => null, write: (s, days) => brain.pages(s, days) });
-  writeSafely(path, JSON.stringify(next));
-  publish(`Day ${day}, his diary`);
+  file = await plan(file, { rules: __RULES__, now: Date.now(), help: () => null, write: (s, days) => brain.pages(s, days) });
+  save(`Day ${day()}, his diary`);
 }
-console.log(`day ${day}, ${next.gifts.filter((g) => g.kind !== 'page' && g.kind !== 'note').length} ideas and ${next.gifts.filter((g) => g.kind === 'page').length} diary pages on the way, good for ${STOP_AFTER / 72000} hours`);
+const coming = (kind: string): number => file.gifts.filter((g) => g.n > file.n && g.kind === kind).length;
+console.log(`day ${day()}, ${coming('choice')} choices, ${file.gifts.filter((g) => !['page', 'note', 'choice'].includes(g.kind)).length} ideas and ${coming('page')} diary pages on the way, good for ${STOP_AFTER / 72000} hours`);

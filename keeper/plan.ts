@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Away } from '../src/sim/away';
 import { Simulation } from '../src/sim/simulation';
 import { makeOfIt } from '../src/sim/heard';
+import type { Choice } from '../src/sim/will';
 import type { Note } from '../src/sim/notes';
 import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
@@ -25,6 +26,8 @@ const PAGES = 5;
 /** Goes up when pages come to be told better, and then the old tellings are done again. */
 export const TELLING = 4;
 const GOES = 6;
+/** How far ahead his small mind makes his choices, when there is time. Much longer than the usual gap between runs. */
+export const MIND_AHEAD = 7 * HOUR;
 const NOTES = 3;
 
 export interface Plan {
@@ -39,6 +42,10 @@ export interface Plan {
   write?: (state: SimState, days: readonly DiaryEntry[]) => Promise<Map<number, string[]>>;
   /** Finds the words for a note he leaves. */
   pen?: (state: SimState, note: Note) => Promise<string | null>;
+  /** Makes a choice for him. Throws if nobody is there to ask. */
+  mull?: (state: SimState, choice: Choice) => Promise<{ key: string; thought: string; musing: string } | null>;
+  /** How long to spend on choices this time. The next go carries on from there. */
+  mulling?: number;
   /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. */
   words?: readonly { id: number; said: string }[];
   hear?: (sim: Simulation, said: string) => Promise<unknown>;
@@ -67,17 +74,17 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, mulling = 3 * 60_000 }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
   const due = file.gifts.filter((g) => g.n > file.n && !onlyWords(g)).sort((a, b) => a.n - b.n);
   const ahead = new Timeline(file);
   while (ahead.n < (due.at(-1)?.n ?? 0)) ahead.step();
   const gone = new Set(due.filter((g) => !ahead.taken.includes(g)));
-  for (const g of gone) redo.add(g.kind);
+  for (const g of gone) if (g.kind !== 'choice') redo.add(g.kind);
   const step = (): void => {
     life.step();
-    for (; due[0] && due[0].n <= life.n; due.shift()) if (!gone.has(due[0]) && !life.taken.includes(due[0])) redo.add(due[0].kind);
+    for (; due[0] && due[0].n <= life.n; due.shift()) if (!gone.has(due[0]) && due[0].kind !== 'choice' && !life.taken.includes(due[0])) redo.add(due[0].kind);
   };
   const late = life.stopped(now);
   const target = life.tickAt(now);
@@ -87,7 +94,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const before = life.taken.length;
 
   // Usually new ideas wait their turn behind the ones on their way. When some were lost, there is a gap to fill now.
-  const last = file.gifts.reduce((m, g) => (!onlyWords(g) && (redo.size === 0 || g.kind === 'heard') ? Math.max(m, g.n) : m), 0);
+  const last = file.gifts.reduce((m, g) => (!onlyWords(g) && !(g.kind === 'choice' && gone.has(g)) && (redo.size === 0 || g.kind === 'heard') ? Math.max(m, g.n) : m), 0);
   // A life nobody has seen yet can take ideas from the start.
   const settled = Math.max(last, file.n === 0 && n === 0 ? 0 : n + LEAD);
   const fresh: Gift[] = [];
@@ -103,8 +110,9 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const first = Math.max(n + WORD_LEAD, ...file.gifts.filter((g) => g.kind === 'heard').map((g) => g.n + HOUR / 30));
   const heard = lastLetter(file);
   const post = words.filter((w) => w.id > heard).map((w, i) => ({ ...w, at: Math.ceil(first + (i * HOUR) / 30) }));
-  const end = n + AHEAD;
-  const deadline = clock() + ASKING_MS;
+  const end = n + (mull ? MIND_AHEAD : AHEAD);
+  const deadline = clock() + (mull ? mulling : ASKING_MS);
+  let posed = sim.state.growth.will.choice?.id;
   /** When he goes to bed on each of the days ahead. */
   const bed = new Map<number, number>();
   /** And when he puts down each note. */
@@ -125,6 +133,20 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     if (life.n > settled && !sim.state.lost && life.n % 200 === 0) {
       const hour = sim.state.hours % 24;
       if (hour >= 8 && hour < 18 && sim.state.neighbours.some((x) => x.id === FAREWELL && !x.home)) wrap('death', sim.offerDeath)(FAREWELL);
+    }
+    if (mull) {
+      // Every choice after this one depends on it, so when time runs out there is no use looking further.
+      if (clock() > deadline && !post.length) break;
+      const { choice } = sim.state.growth.will;
+      if (choice && choice.id !== posed && !choice.made && choice.could.length > 1 && life.n > n + LEAD) {
+        const id = posed = choice.id;
+        try {
+          const a = await mull(sim.state, choice);
+          const offer = wrap('choice', sim.offerChoice);
+          // Whatever comes of it, it is settled, or asking again later would undo everything since.
+          if (!a || !offer(id, a.key, a.thought, a.musing)) offer(id, choice.could[choice.usual]!.key, '', '');
+        } catch { mull = undefined; }
+      }
     }
     if (life.n <= settled || !sim.state.growth.want || clock() > deadline) continue;
     const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage, k: sim.offerKeeps, c: sim.offerProgram, a: sim.offerScheme };
@@ -176,5 +198,5 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     }
   }
   // If he had to stop and wait, his clock starts again from now.
-  return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh], movedIn: file.movedIn };
+  return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh, ...file.gifts.filter((g) => g.n > life.n && !gone.has(g))], movedIn: file.movedIn };
 }
