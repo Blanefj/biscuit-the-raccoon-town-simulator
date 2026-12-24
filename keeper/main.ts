@@ -9,7 +9,7 @@ import { readIfThere, writeSafely } from './files';
 import { askGemini, connectGemini, inTurn, MODEL, modelFrom, reader, type Ask } from './gemini';
 import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
-import { askLocal, connectLocal, localUrl, mull } from './local';
+import { askLocal, clockOf, connectLocal, localUrl, mull } from './local';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
@@ -34,7 +34,7 @@ const dir = resolve(env.LIFE_DIR ?? 'data');
 mkdirSync(dir, { recursive: true });
 const now = Date.now();
 /** The longest he may spend on his choices in one run. */
-const THINKING_MS = 35 * 60_000;
+const THINKING_MS = Math.min(35, Number(env.THINK_MINUTES) || 35) * 60_000;
 
 const git = (...args: string[]): void => { execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'ignore', 'inherit'] }); };
 /** Put everything on the branch. Never forced: if somebody else got there first this throws, and whatever needed it doesn't happen. */
@@ -127,7 +127,7 @@ if (url) {
     let made = 0;
     let swayed = 0;
     const from = Date.now();
-    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; if (a.key !== c.could[c.usual]!.key) swayed++; } return a; } });
+    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
     if (!made) break;

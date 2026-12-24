@@ -32,7 +32,7 @@ jobs:
     # Copies of this repository don't get a life of their own by accident.
     if: github.ref_name == github.event.repository.default_branch && (github.event_name != 'issues' || (github.event.issue.user.id == github.event.repository.owner.id && startsWith(github.event.issue.title, 'To Biscuit')))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,6 +52,21 @@ jobs:
             2) git worktree add --orphan -b life ../life ;;
             *) exit "$code" ;;
           esac
+      # A free, open model that runs right here. It starts before any key is about. Both downloads must be exactly these ones.
+      - name: Wake his small mind
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          mkdir -p ../mind && cd ../mind
+          curl -fsSL --retry 3 -o llama.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13689/llama-b13689-bin-ubuntu-x64.tar.gz
+          echo "f84fd92b0566fde76df8951272fa713927506731fb66cfcd00d5c975467a668f  llama.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 3 -o model.gguf https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf
+          echo "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983  model.gguf" | sha256sum -c -
+          mkdir -p llama && tar xzf llama.tar.gz -C llama --strip-components=1
+          server=$(find llama -name llama-server -type f | head -1)
+          LD_LIBRARY_PATH=$(dirname "$server") nohup "$server" -m model.gguf --host 127.0.0.1 --port 8080 -c 4096 -t 4 -np 1 --jinja > server.log 2>&1 &
+          for i in $(seq 90); do curl -fs http://127.0.0.1:8080/health > /dev/null && echo "LOCAL_MIND=http://127.0.0.1:8080" >> "$GITHUB_ENV" && exit 0; sleep 1; done
+          tail -20 server.log; exit 1
       - name: Live
         env:
           LIFE_DIR: ../life

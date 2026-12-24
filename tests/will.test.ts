@@ -3,7 +3,7 @@ import { askLocal, localUrl, mull, type LocalSend } from '../keeper/local';
 import { firstDay, LEAD, MIND_AHEAD, plan } from '../keeper/plan';
 import { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
-import type { Choice } from '../src/sim/will';
+import { alike, type Choice } from '../src/sim/will';
 import { HOUR, Timeline, type LifeFile } from '../src/timeline';
 
 const NOON = Date.UTC(2027, 0, 5, 12);
@@ -38,6 +38,19 @@ describe('making up his own mind', () => {
     const c = sim.state.growth.will.choice!;
     expect(sim.offerChoice(c.id, c.could[0]!.key, 'See https://example.com now', '<b>Look</b> at https://example.com')).toBe(true);
     expect(JSON.stringify(sim.state.growth.will.musing + sim.state.thought.text)).not.toMatch(/https?:|</);
+  });
+  it('moves on from what he was turning over', () => {
+    const sim = posed();
+    const next = (musing: string): string => {
+      do sim.step(); while (sim.state.doing?.stage !== 'decide' || sim.state.growth.will.choice!.made);
+      const c = sim.state.growth.will.choice!;
+      sim.offerChoice(c.id, c.could[c.usual]!.key, 'Off I go.', musing);
+      return sim.state.growth.will.musing;
+    };
+    expect(next('Do feathers really grow from roots?')).toMatch(/feathers/);
+    for (let i = 0; i < 40; i++) expect(next('Do feathers grow from roots?')).toBe('Do feathers really grow from roots?');
+    expect(next('Does Otto ever get lonely?')).toMatch(/Otto/);
+    expect(alike('Do feathers grow from roots?', 'I wonder if Marnie sleeps.')).toBe(false);
   });
   it('is the same for everyone who watches, and carries on where it left off', async () => {
     let now = 0;

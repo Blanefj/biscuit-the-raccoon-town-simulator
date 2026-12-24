@@ -2,7 +2,7 @@ import type { Question } from './brain';
 import { lastJson } from './claude';
 import { ruleText } from '../src/sim/rules';
 import { NEEDS, type Need, type SimState } from '../src/sim/state';
-import { musingNow, type Choice } from '../src/sim/will';
+import { freshMusing, musingNow, type Choice } from '../src/sim/will';
 
 /**
  * His own small mind: a free, open model running on the same machine as the keeper, so it costs nothing and is never
@@ -34,7 +34,7 @@ const FEELS: Record<Need, readonly [string, string, string]> = {
   social: ['lonely', 'missing company', 'up for company'], comfort: ['miserable and uncomfortable', 'uncomfortable', 'wanting somewhere cosy'], curiosity: ['desperate for something new', 'curious', 'a little curious'],
 };
 const feels = (s: SimState): string => NEEDS.map((n) => ({ n, v: s.needs[n] })).filter((x) => x.v < 0.7).sort((a, b) => a.v - b.v).slice(0, 4).map(({ n, v }) => FEELS[n][v < 0.2 ? 0 : v < 0.45 ? 1 : 2]).join(', ') || 'fine, with nothing pressing';
-const clock = (h: number): string => `${Math.floor(h % 24)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+export const clockOf = (h: number): string => `${Math.floor(h % 24)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 
 /** The same every time for hours on end, so that it only has to be read once. */
 export const mindOf = (s: SimState): string => `You are the mind of Biscuit, a raccoon who lives in the storybook town of Mossbell. He is very curious, loves food, is sociable, a bit lazy and not at all tidy. He is sincere, and funny without knowing it. His neighbours are Marnie (hedgehog, baker), Otto (badger, librarian), Wren (rabbit, gardener) and Fergus (frog, retired ferryman).${s.lost ? ' Fergus has died. Biscuit may only half understand that.' : ''}
@@ -48,16 +48,16 @@ export async function mull(ask: ReturnType<typeof askLocal>, s: SimState, c: Cho
   // Small models lean towards whatever comes first, so what comes first moves around.
   const turn = c.id % c.could.length;
   const could = [...c.could.slice(turn), ...c.could.slice(0, turn)];
-  const now = { time: clock(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), his_plan: s.growth.doings.aim?.name, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), turning_over: musingNow(s) || undefined, told_lately: s.growth.told && s.hours < s.growth.told.until ? s.growth.told.thought : undefined };
+  const open = !freshMusing(s);
+  const now = { time: clockOf(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), his_plan: s.growth.doings.aim?.name, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), turning_over: musingNow(s) || undefined, finished_with: open && w.mused.length ? w.mused.slice(-4) : undefined, told_lately: s.growth.told && s.hours < s.growth.told.until ? s.growth.told.thought : undefined };
   const r = (await ask({
     system: mindOf(s), maxTokens: 200,
     user: `<data>${JSON.stringify(now).replaceAll('<', '\\u003c')}</data>
 He has finished what he was doing. What does he do next? These are all he can do:
-${could.map((o, i) => `${i + 1}. ${o.label}${o.why ? ` (${o.why})` : ''}`).join('\n')}
-choice: the number of the one he really wants, given how he feels, what he has just done, his plan, and what he is turning over. He doesn't have to be sensible, but he should make sense.
-thought: what he thinks as he sets off to do it, in his own words, first person, under 90 characters.
-turning_over: one short first-person sentence about something real from the data that he will still be thinking about later. Let it move on from the last one.`,
-    schema: { type: 'object', properties: { choice: { type: 'integer', enum: could.map((_, i) => i + 1) }, thought: { type: 'string', maxLength: 110 }, turning_over: { type: 'string', maxLength: 150 } }, required: ['choice', 'thought', 'turning_over'], additionalProperties: false },
+${could.map((o, i) => `${i + 1}. ${o.label} (${o.pull > 0.85 ? 'pulls at him strongly' : o.pull > 0.5 ? 'tempting' : 'a small temptation'}${o.why ? `: ${o.why}` : ''})`).join('\n')}
+choice: the number of the one he really wants, given how he feels, what he has just done, his plan, and what he is turning over. He usually follows a strong pull, and keeps at his own plans. Now and then something else matters more to him.
+thought: what he thinks as he sets off to do it, in his own words, first person, under 90 characters. It is about the thing he is setting off to do.${open ? '\nturning_over: one short first-person sentence, a new worry, question or hope about something or somebody in the data. It must not be about anything in "finished_with".' : ''}`,
+    schema: { type: 'object', properties: { choice: { type: 'integer', enum: could.map((_, i) => i + 1) }, thought: { type: 'string', maxLength: 110 }, ...(open ? { turning_over: { type: 'string', maxLength: 150 } } : {}) }, required: ['choice', 'thought', ...(open ? ['turning_over'] : [])], additionalProperties: false },
   })) as { choice?: unknown; thought?: unknown; turning_over?: unknown } | null;
   const pick = could[Number(r?.choice) - 1];
   return pick ? { key: pick.key, thought: typeof r!.thought === 'string' ? r!.thought : '', musing: typeof r!.turning_over === 'string' ? r!.turning_over : '' } : null;
