@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aimReady, ACTS, checkScheme, hatch, ideas, itemName, KINDS, lookAbout, settle, stepText, type Aim, type Lying } from '../src/sim/aims';
+import { aimReady, ACTS, carryOn, checkScheme, hatch, ideas, itemName, KINDS, lookAbout, settle, stepText, type Aim, type Lying } from '../src/sim/aims';
 import type { Mark } from '../src/sim/growth';
 import { Rng } from '../src/sim/rng';
 import { Simulation } from '../src/sim/simulation';
@@ -31,6 +31,20 @@ describe('what he leaves in the world', () => {
     expect(d.urges.some((u) => u.kind === 'missing')).toBe(true);
     hatch(s, new Rng(3), mark);
     expect(d.aim?.key).toBe('who-took');
+  });
+  it('doesn’t go asking a friend who has died', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = life().state;
+      const { mark } = notes();
+      const d = s.growth.doings;
+      s.lost = { who: 'fergus', since: 0, x: 0, y: 0, grave: null, minds: { biscuit: { doubt: 9, seen: 0, told: 0 } } };
+      d.gone.push({ id: 7, kind: 'bun', spot: 'laneBench', by: 'wind', hours: 0 } as never);
+      d.aim = { id: 1, key: 'who-took', name: 'find out', why: 'x', at: 0, tries: 0, began: s.hours, touched: s.hours, puzzle: 7, asked: [], from: null, steps: [{ do: 'ask', what: null, who: 'marnie', where: null, pose: null, wait: 0, think: 'Was it you?' }] };
+      const had: string[] = [];
+      for (let i = 0; i < 6 && d.aim; i++) { had.push(d.aim.steps[d.aim.at]!.who!); carryOn(s, new Rng(seed * 10 + i), { outcome: 0 } as never, mark, () => {}); }
+      expect(had).toHaveLength(3);
+      expect(had).not.toContain('fergus');
+    }
   });
   it('grows if it is a seed, and only if it is a seed', () => {
     const s = life().state;

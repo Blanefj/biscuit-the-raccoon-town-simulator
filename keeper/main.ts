@@ -33,8 +33,11 @@ delete env.SAVED_BISCUIT;
 const dir = resolve(env.LIFE_DIR ?? 'data');
 mkdirSync(dir, { recursive: true });
 const now = Date.now();
-/** The longest he may spend on his choices in one run. */
-const THINKING_MS = Math.min(35, Number(env.THINK_MINUTES) || 35) * 60_000;
+/**
+ * The longest he may spend on his choices in one run. GitHub’s timer often forgets him for five to seven hours, so each
+ * time he is woken he thinks far enough ahead to last. He stops sooner if he has caught up with himself.
+ */
+const THINKING_MS = Math.min(120, Number(env.THINK_MINUTES) || 120) * 60_000;
 
 const git = (...args: string[]): void => { execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'ignore', 'inherit'] }); };
 /** Put everything on the branch. Never forced: if somebody else got there first this throws, and whatever needed it doesn't happen. */
@@ -43,6 +46,15 @@ const publish = (message: string): void => {
   git('add', '-A');
   git('commit', '--quiet', '--allow-empty', '-m', message);
   git('push', '--quiet', 'origin', `HEAD:refs/heads/${env.LIFE_BRANCH}`);
+};
+
+/** Whether the town has been changed since this run began. Then whoever is waiting to run knows better than this one. */
+const outdated = (): boolean => {
+  if (!env.LIFE_BRANCH || !env.GITHUB_SHA || !env.GITHUB_REF_NAME) return false;
+  try {
+    const sha = execFileSync('git', ['-C', dir, 'ls-remote', 'origin', `refs/heads/${env.GITHUB_REF_NAME}`], { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'ignore'] }).slice(0, 40);
+    return /^[0-9a-f]{40}$/.test(sha) && sha !== env.GITHUB_SHA;
+  } catch { return false; }
 };
 
 const path = join(dir, 'life.json');
@@ -131,6 +143,7 @@ if (url) {
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
     if (!made) break;
+    if (outdated()) { console.log('the town has changed, so the next run takes over'); process.exit(0); }
     await openPost();
   }
 }

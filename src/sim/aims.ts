@@ -588,7 +588,9 @@ function asked(s: SimState, r: Rng, a: Aim, who: VillagerId, mark: Mark, think: 
   const theft = a.key === 'who-took';
   const x = g.gone.find((o) => o.id === a.puzzle);
   const by = theft ? x?.by : giver(a);
-  const left = VILLAGERS.map((v) => v.id).filter((v) => !a.asked.includes(v));
+  // Nobody to be found by the river, once he knows.
+  const gone = stageOf(s.lost, 'biscuit') >= 3 ? s.lost!.who : null;
+  const left = VILLAGERS.map((v) => v.id).filter((v) => v !== gone && !a.asked.includes(v));
   if (by === who) {
     a.steps.length = a.at + 1;
     if (!theft) {
