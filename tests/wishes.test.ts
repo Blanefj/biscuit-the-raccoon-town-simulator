@@ -98,9 +98,9 @@ describe('wishes', () => {
     expect(WISHES.toLowerCase().startsWith(SUBJECT.toLowerCase())).toBe(false);
     const posts: { title: string; body: string }[] = [];
     let list: unknown = [{ state: 'closed', title: `${WISHES}: puppets`, body: wishText(w), user: { login: 'somebody' } }];
-    const box = inbox({ repo: 'o/r', ownerId: 42, token: 't', fetch: async (_url, init) => {
+    const box = inbox({ repo: 'o/r', ownerId: 42, token: 't', fetch: async (url, init) => {
       if (init.method === 'POST') { posts.push(JSON.parse(String(init.body)) as (typeof posts)[number]); return Response.json({}); }
-      return Response.json(list);
+      return Response.json(Array.isArray(list) && !url.endsWith('&page=1') ? list.slice(100) : Array.isArray(list) ? list.slice(0, 100) : list);
     } });
     expect(await box.wish(w)).toBe('waiting');
     expect(posts).toHaveLength(1);
@@ -110,6 +110,9 @@ describe('wishes', () => {
     expect(await box.wish(w)).toBe('waiting');
     list = [{ state: 'closed', ...posts[0], user: robot }];
     expect(await box.wish(w)).toBe('settled');
+    expect(posts).toHaveLength(1);
+    list = [...Array.from({ length: 100 }, () => ({ state: 'open', title: 'To Biscuit', body: '', user: { login: 'o' } })), { state: 'open', ...posts[0], user: robot }];
+    expect(await box.wish(w)).toBe('waiting');
     expect(posts).toHaveLength(1);
     list = { message: 'odd' };
     await expect(box.wish(w)).rejects.toThrow();

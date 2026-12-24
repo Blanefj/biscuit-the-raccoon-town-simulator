@@ -47,11 +47,16 @@ export function inbox({ repo, ownerId, token, fetch: get = fetch }: Post): { let
     },
     /** Pins a wish up, once, and says whether the owner has settled it. */
     async wish(w) {
-      const all = await call(`?state=all&sort=created&direction=desc&per_page=100&creator=${encodeURIComponent(ROBOT)}`);
-      // Not being able to look is no reason to pin it up twice.
-      if (!Array.isArray(all)) throw new Error('GitHub’s list made no sense');
-      const mine = (all as { state?: unknown; title?: unknown; body?: unknown; user?: { login?: unknown }; pull_request?: unknown }[])
-        .find((i) => i.user?.login === ROBOT && !i.pull_request && typeof i.title === 'string' && i.title.startsWith(WISHES) && typeof i.body === 'string' && i.body.includes(mark(w)));
+      type Issue = { state?: unknown; title?: unknown; body?: unknown; user?: { login?: unknown }; pull_request?: unknown };
+      let mine: Issue | undefined;
+      // Who wrote each one is checked here. Asking GitHub to sort them out could come back empty for the wrong reason.
+      for (let page = 1; page <= 10 && !mine; page++) {
+        const some = await call(`?state=all&sort=created&direction=desc&per_page=100&page=${page}`);
+        // Not being able to look is no reason to pin it up twice.
+        if (!Array.isArray(some)) throw new Error('GitHub’s list made no sense');
+        mine = (some as Issue[]).find((i) => i.user?.login === ROBOT && !i.pull_request && typeof i.title === 'string' && i.title.startsWith(WISHES) && typeof i.body === 'string' && i.body.includes(mark(w)));
+        if (some.length < 100) break;
+      }
       if (mine) return mine.state === 'closed' ? 'settled' : 'waiting';
       await call('', 'POST', { title: `${WISHES}: ${w.about.replace(/@/g, '')}`, body: wishText(w) });
       return 'waiting';
