@@ -4,7 +4,7 @@ A tiny riverside village with one raccoon, Biscuit, living in it. Everyone who o
 moment of the same life, day and night. Visitors can look around and
 ask him things but can't affect him. Only the owner of this repository can tell him something that he really hears.
 
-It all runs on GitHub: there is no server. About once an hour a workflow works out the next stretch of his life and
+It all runs on GitHub: there is no server. A few times an hour, or whenever GitHub gets round to it, a workflow works out the next stretch of his life and
 puts it on the `life` branch. Every page reads that file and lives it forward to the exact moment by the same rules.
 
 ## Setting it up
@@ -68,7 +68,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `src/sim/keeps.ts` is long-term memory: every five days or so he puts away one to three things for good, each tied to a real day, and they feed back into his thoughts, plans and answers
 - `src/sim/dairy.ts` is cheesemaking: what really happens to milk, which he has to find out by changing one thing at a time
 - `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it
-- `keeper/plan.ts` is the hourly run. It lives him three hours ahead, and when he wants an idea, asks for it and writes the answer down with the exact tick it reaches him. Its own ideas never change the next 20 minutes, which somebody may already be watching. Your words take a fast lane: published first and by themselves, three minutes ahead
+- `keeper/plan.ts` is the regular run. It lives him three hours ahead (nine for his diary pages, so that they are there even when GitHub is very late), and when he wants an idea, asks for it and writes the answer down with the exact tick it reaches him. Its own ideas never change the next 20 minutes, which somebody may already be watching. Your words take a fast lane: published first and by themselves, three minutes ahead
 
 ## What the AI may do
 

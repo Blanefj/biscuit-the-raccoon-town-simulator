@@ -110,8 +110,14 @@ if (letters.length) {
   console.log(`${words.length} of ${letters.length} letters on their way to him`);
 }
 // Timed afresh, so that pages can tell this file is newer than the last one.
-const next = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: (sim, again) => brain?.consider(sim, again) ?? null, ...(brain ? { write: (s, days) => brain.pages(s, days), pen: (s, n) => brain.note(s, n) } : {}) });
+let next = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: (sim, again) => brain?.consider(sim, again) ?? null, ...(brain ? { pen: (s, n) => brain.note(s, n) } : {}) });
 writeSafely(path, JSON.stringify(next));
 const day = Math.floor(next.state.hours / 24) + 1;
 publish(`Day ${day}`);
+// His diary comes by itself afterwards, so that slow answers above can't use up its time.
+if (brain) {
+  next = await plan(next, { rules: __RULES__, now: Date.now(), help: () => null, write: (s, days) => brain.pages(s, days) });
+  writeSafely(path, JSON.stringify(next));
+  publish(`Day ${day}, his diary`);
+}
 console.log(`day ${day}, ${next.gifts.filter((g) => g.kind !== 'page' && g.kind !== 'note').length} ideas and ${next.gifts.filter((g) => g.kind === 'page').length} diary pages on the way, good for ${STOP_AFTER / 72000} hours`);

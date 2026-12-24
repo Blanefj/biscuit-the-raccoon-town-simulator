@@ -12,15 +12,20 @@ export const LEAD = HOUR / 3;
 export const WORD_LEAD = HOUR / 20;
 /** How far ahead to look for moments when he could use an idea. Longer than the gap between runs, since GitHub is often late. */
 export const AHEAD = 3 * HOUR;
+/** How far ahead to write his diary. Much longer, because GitHub sometimes forgets him for half a day, and pages cost him nothing. */
+export const PAGES_AHEAD = 9 * HOUR;
 /** No new questions this long after starting, so that the answers are out before anyone gets there. */
 const ASKING_MS = 5 * 60_000;
-/** Nor any more diary pages after this long, for the same reason. */
-const WRITING_MS = 9 * 60_000;
+/** Nor any more notes after this long, for the same reason. */
+const NOTES_MS = 7 * 60_000;
+/** And how long he can spend on his diary. */
+const WRITING_MS = 6 * 60_000;
 /** How many pages to ask for at once, and how many times. */
 const PAGES = 5;
 /** Goes up when pages come to be told better, and then the old tellings are done again. */
-export const TELLING = 3;
-const GOES = 3;
+export const TELLING = 4;
+const GOES = 6;
+const NOTES = 3;
 
 export interface Plan {
   rules: string;
@@ -143,17 +148,26 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   if (pen) {
     let goes = 0;
     for (const x of [...sim.state.growth.notes].reverse()) {
-      if (x.told || goes++ >= GOES || clock() > deadline - ASKING_MS + WRITING_MS) continue;
+      if (x.told || goes++ >= NOTES || clock() > deadline - ASKING_MS + NOTES_MS) continue;
       const words = await pen(sim.state, x);
       if (words) fresh.push({ n: Math.max(left.get(x.hours) ?? 0, Math.ceil(n + LEAD) + 1), kind: 'note', args: [x.hours, x.spot, words] });
     }
   }
   if (write) {
+    // He only holds on to so many memories, so gather them on the way.
+    const known = new Set(sim.state.memories);
+    while (life.n < n + PAGES_AHEAD) {
+      step();
+      if (sim.state.diary.at(-1)?.day === day) continue;
+      bed.set(day = sim.state.diary.at(-1)!.day, life.n);
+      for (const m of sim.state.memories) known.add(m);
+    }
+    const began = clock();
     const bare = sim.state.diary.filter((p) => (!p.told || (p.telling ?? 1) < TELLING) && !p.helped);
     const todo = [...bare.filter((p) => bed.has(p.day)), ...bare.filter((p) => !bed.has(p.day)).reverse()];
-    for (let i = 0; i < GOES && todo.length && clock() < deadline - ASKING_MS + WRITING_MS; i++) {
+    for (let i = 0; i < GOES && todo.length && clock() < began + WRITING_MS; i++) {
       const days = todo.splice(0, PAGES);
-      const told = await write(sim.state, days);
+      const told = await write({ ...sim.state, memories: [...known] }, days);
       if (!told.size) break;
       for (const p of days) {
         const lines = told.get(p.day);

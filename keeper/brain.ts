@@ -155,15 +155,17 @@ ${BELIEF_TASK}`, 1500, shape({
   /** Writes up several days at once, each from what he jotted down that night. A page with one bad line is left out. */
   async pages(s: SimState, days: readonly DiaryEntry[]): Promise<Map<number, string[]>> {
     const out = new Map<number, string[]>();
-    const before = s.diary.filter((p) => p.day < Math.min(...days.map((d) => d.day))).slice(-2).map((p) => (p.told ?? p.text)[0]);
+    const before = s.diary.filter((p) => p.day < Math.min(...days.map((d) => d.day))).slice(-3).map((p) => (p.told ?? p.text).join(' '));
     try {
-      const r = (await this.call('diary', `${data({ days: days.map((p) => ({ day: p.day, mood: p.mood, jotted: p.text, also_true: ofThatDay(s, p.day) })), openings_already_used: before, believes: believes(s), life: s.growth.keeps.gist })}
+      const r = (await this.call('diary', `${data({ days: days.map((p) => ({ day: p.day, mood: p.mood, jotted: p.text, also_true: ofThatDay(s, p.day) })), recent_pages: before, believes: believes(s), life: s.growth.keeps.gist })}
 Write a diary page for each of "days", as Biscuit would write it in bed that night: first person, past tense.
 "jotted" is his own notes and "also_true" is what the town knows about the same day. Together they are all that happened.
-Write the page NEW, don't copy the notes out. Tell the same things in other words, and after each one add what he thinks about it: an opinion, a worry, a question, a small wrong conclusion. That is what makes it a diary. You may keep one or two of his funniest sentences from "jotted" exactly. Leave out a dull note rather than list everything. For example, from the note "I gave Wren a button. Wren said “how… nice”. There was a gap in the middle." he might write "I gave Wren a button today. Wren said “how… nice”, and I’ve been thinking about the gap in the middle ever since. You could fit another button in it."
+His notes are made from a small stock of sayings, and his reader has seen every one of them many times. NEVER reuse a sentence or a joke from "jotted" or from "recent_pages". Take only the facts.
+Don't list the day. Pick the one or two things that make this day different from the days around it, and give them most of the page. Everyday things (another treat, another game won or lost, another present that was liked, another small rule) go in only if something about this one was different, and otherwise are left out. Then say what he thinks about it: an opinion, a worry, a question, a small wrong conclusion. For example, from the note "I gave Wren a button. Wren said “how… nice”. There was a gap in the middle." he might write "I’ve been thinking about the gap in the middle of Wren’s “how… nice”. You could fit another button in it."
+Make each page a different sort of page: one worries about a single thing all the way through, one is an argument with himself, one is very short, one is a complaint, one is instructions, one is a question he can't leave alone.
 Thoughts may be new. Facts may not: add no event, thing, place, reply or result that isn't in the data. "I’ve got a plan" means he hasn't done it yet. If neither list says how something turned out, or what "it" was, leave it open. Never explain one note by another. Mention only neighbours named for that day, by name or as "they", never "he" or "she".
 His voice is plain, sincere and funny without knowing it. Short sentences. Small, exact, silly details. He takes tiny things terribly seriously. Nothing poetic: no similes, no whispering, no stars, nothing gentle or quiet, no lessons learned.
-paragraphs: 3 to 5 for each page, of one to three sentences, each under 200 characters. Pages should open and close differently. No headings and no dates.`, 3500, shape({ pages: { type: 'array', items: shape({ day: { type: 'integer' }, paragraphs: strings }) } }))) as { pages?: unknown } | null;
+paragraphs: 2 to 5 for each page, of one to three sentences, each under 200 characters. No two pages open or close the same way, and not with “Dear diary”, “Goodnight” or “Today” more than once. No headings and no dates.`, 3500, shape({ pages: { type: 'array', items: shape({ day: { type: 'integer' }, paragraphs: strings }) } }))) as { pages?: unknown } | null;
       for (const p of Array.isArray(r?.pages) ? (r.pages as Record<string, unknown>[]) : []) {
         const day = Number(p?.day);
         const lines = Array.isArray(p?.paragraphs) ? p.paragraphs.map((x) => plain(x, 230)) : [];
@@ -284,7 +286,7 @@ export function copied(jotted: readonly string[], page: readonly string[]): bool
   const bare = (t: string): string => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
   const had = bare(jotted.join(' '));
   const all = page.join(' ').split(/(?<=[.!?]["”]?)\s+/).map(bare).filter((t) => t.length > 12);
-  return all.filter((t) => had.includes(t)).length > all.length * 0.5;
+  return all.filter((t) => had.includes(t)).length > all.length * 0.34;
 }
 /** Signs that a page has strayed from what he jotted: somebody who wasn't in it, or a neighbour he would never call that. */
 export function faithful(jotted: string, page: string, known = ''): boolean {

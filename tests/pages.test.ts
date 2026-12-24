@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Brain, claude, copied, faithful, type Helper, type Question } from '../keeper/brain';
 import { Ledger } from '../keeper/ledger';
-import { AHEAD, firstDay, LEAD, plan, TELLING } from '../keeper/plan';
+import { AHEAD, firstDay, LEAD, PAGES_AHEAD, plan, TELLING } from '../keeper/plan';
 import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type LifeFile } from '../src/timeline';
 import { mkdtempSync } from 'node:fs';
@@ -22,6 +22,10 @@ describe('every page of his diary', () => {
     const told = live(file, AHEAD);
     expect(told.diary.length).toBeGreaterThan(5);
     expect(bare(told)).toEqual([]);
+    // Enough for GitHub to miss most of a day.
+    const later = live(file, PAGES_AHEAD);
+    expect(later.diary.length).toBeGreaterThan(20);
+    expect(bare(later)).toEqual([]);
     for (const p of told.diary) { delete p.told; delete p.telling; }
     expect(JSON.stringify(told)).toBe(JSON.stringify(live(plain, AHEAD)));
   }, 60_000);
