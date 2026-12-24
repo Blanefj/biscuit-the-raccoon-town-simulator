@@ -14,6 +14,7 @@ import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
 import { below, goesDown, newBelow } from './well';
 import { tellNote } from './notes';
+import { nightly } from './nights';
 import { settle as settleQuestion, strike, turned, turnPages } from './notebook';
 import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
@@ -82,6 +83,8 @@ export class Simulation {
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
+      const woke = nightly(s, this.mark);
+      if (woke) this.think([woke]);
       sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
     if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) hourly(s, this.rng, this.mark);

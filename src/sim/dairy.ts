@@ -4,6 +4,7 @@
  */
 import type { Rng } from './rng';
 import type { Mark } from './growth';
+import { cameOf, satisfied } from './nights';
 import type { SimState } from './state';
 import { villager, type VillagerId } from './villagers';
 
@@ -35,14 +36,20 @@ export function outcome(r: Recipe): { q: number; got: string } {
   return r.salt === 'salted' ? { q: 6, got: 'a real aged cheese, with a rind' } : { q: 2, got: 'a furry cheese' };
 }
 
+/** Recipes as plain numbers, for dreaming about. */
+export const SIZES = KEYS.map((k) => CHOICES[k].length);
+export const indexes = (r: Recipe): number[] => KEYS.map((k) => (CHOICES[k] as readonly string[]).indexOf(r[k]));
+export const recipeOf = (x: readonly number[]): Recipe => Object.fromEntries(KEYS.map((k, i) => [k, CHOICES[k][x[i]!]])) as Recipe;
+export const recipes = (): number[][] => SIZES.reduce<number[][]>((all, n) => all.flatMap((a) => Array.from({ length: n }, (_, i) => [...a, i])), [[]]);
+
 const same = (a: Recipe, b: Recipe): boolean => KEYS.every((k) => a[k] === b[k]);
 const any = <T,>(r: Rng, from: readonly T[]): T => from[Math.floor(r.next() * from.length)]!;
 const wild = (r: Rng): Recipe => Object.fromEntries(KEYS.map((k) => [k, any(r, CHOICES[k])])) as Recipe;
-const best = (d: Dairy): Try | null => d.tries.reduce<Try | null>((b, t) => (!b || t.q >= b.q ? t : b), null);
+export const bestOf = (d: Dairy): Try | null => d.tries.reduce<Try | null>((b, t) => (!b || t.q >= b.q ? t : b), null);
 
 /** Usually his best so far with one thing changed, so that he can tell what did it. Now and then, anything at all. */
 export function next(d: Dairy, r: Rng): Recipe {
-  const b = best(d);
+  const b = bestOf(d);
   if (!b || (b.q < 3 && r.next() < 0.4)) return wild(r);
   for (let i = 0; i < 24; i++) {
     const k = any(r, KEYS);
@@ -86,7 +93,9 @@ export const ripe = (s: SimState): boolean => { const b = s.growth.dairy.batch; 
 
 export function start(s: SimState, r: Rng, mark: Mark, think: (line: string) => void): void {
   const d = s.growth.dairy;
-  const recipe = next(d, r);
+  const { hunch } = s.growth.nights;
+  // What he dreamed comes first. Once he has stopped dreaming of better, he mostly makes the one he is proud of.
+  const recipe = hunch ? recipeOf(hunch.x) : satisfied(s) && r.next() < 0.75 ? bestOf(d)!.r : next(d, r);
   d.batch = { r: recipe, ready: s.hours + HOURS[recipe.wait] };
   d.count++;
   think(`${recipe.warmth[0]!.toUpperCase()}${recipe.warmth.slice(1)} milk. ${recipe.add === 'nothing' ? 'Nothing else.' : `In go ${recipe.add}.`} Now we wait.`);
@@ -97,17 +106,22 @@ export function taste(s: SimState, mark: Mark, think: (line: string) => void): v
   const d = s.growth.dairy;
   if (!d.batch) return;
   const t: Try = { r: d.batch.r, ...outcome(d.batch.r), hours: s.hours };
-  const before = best(d)?.q ?? -1;
+  const before = bestOf(d)?.q ?? -1;
   const found = learn(d, t);
   d.batch = null;
   if (t.q >= 3) d.share = t.got;
   d.tries.push(t);
-  if (d.tries.length > 30) d.tries.splice(d.tries.findIndex((x) => x !== best(d)), 1);
+  if (d.tries.length > 30) d.tries.splice(d.tries.findIndex((x) => x !== bestOf(d)), 1);
   s.spirits = Math.max(-1, Math.min(1, s.spirits + (t.q - 2) * 0.06));
   s.needs.hunger = Math.min(1, s.needs.hunger + (t.q >= 3 ? 0.25 : 0));
+  const { hunch } = s.growth.nights;
+  const dreamt = !!hunch && same(recipeOf(hunch.x), t.r);
+  if (dreamt) cameOf(s, t.q > before, t.got);
   think(t.q >= 4 ? 'CHEESE! I made CHEESE!' : t.q === 3 ? 'Wobbly. But promising.' : t.q === 0 ? 'That’s just milk.' : 'Oh. Oh no. No.');
   if (t.q >= 4 && !s.growth.doings.bag.includes('cheese')) { if (s.growth.doings.bag.length >= 4) s.growth.doings.bag.shift(); s.growth.doings.bag.push('cheese'); }
-  if (t.q > before && t.q >= 3) mark('aimed', `I made ${t.got}! Me! Here is how, so I never lose it: ${recipeText(t.r)}.`, `He made ${t.got}.`, 0.7);
+  if (dreamt && t.q > before) mark('aimed', `My dream was RIGHT. I did just what I dreamed, and it came out as ${t.got}. Here is how, so I never lose it: ${recipeText(t.r)}.`, `He tried what he had dreamed, and it was right: he made ${t.got}.`, 0.8);
+  else if (dreamt) mark('aimed', `I made the cheese I dreamed of. It came out as ${t.got}. It was better in the dream.`, `He tried what he had dreamed, but it only came out as ${t.got}.`, (t.q - 2) * 0.1);
+  else if (t.q > before && t.q >= 3) mark('aimed', `I made ${t.got}! Me! Here is how, so I never lose it: ${recipeText(t.r)}.`, `He made ${t.got}.`, 0.7);
   else if (found) mark('aimed', `Cheese news. ${found} I checked by changing only that.`, `He worked out that ${found[0]!.toLowerCase()}${found.slice(1, -1)}.`, 0.2);
   else mark('aimed', `Cheese attempt number ${d.count}: ${t.got}. I tasted it so that nobody else has to.`, `His cheese came out as ${t.got}.`, (t.q - 2) * 0.1);
 }

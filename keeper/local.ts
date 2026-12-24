@@ -3,6 +3,7 @@ import { lastJson } from './claude';
 import { VILLAGERS } from '../src/sim/villagers';
 import { ruleText } from '../src/sim/rules';
 import { foundText, keyOf, questionText, wonderingText, type Notebook } from '../src/sim/notebook';
+import { hunchText } from '../src/sim/nights';
 import { strange } from '../src/sim/well';
 import { NEEDS, type Need, type SimState } from '../src/sim/state';
 import { freshMusing, musingNow, type Choice } from '../src/sim/will';
@@ -79,7 +80,7 @@ export async function mull(ask: ReturnType<typeof askLocal>, s: SimState, c: Cho
   const words = JSON.stringify(voice?.said ?? '').replaceAll('<', '\\u003c');
   const wonder = open && !!heard && !heard.mused;
   const about = wonder ? `what the kind voice said to him, which was ${words}` : JSON.stringify(subjectFor(s, c.id));
-  const now = { time: clockOf(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), his_plan: s.growth.doings.aim?.name, his_notebook: s.growth.book.asking ? wonderingText(s.growth.book.asking) : undefined, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), noticed_at_the_well: strange(s, 4).length ? strange(s, 4) : undefined, today_is_day: strange(s, 1).length ? Math.floor(s.hours / 24) + 1 : undefined, turning_over: musingNow(s) || undefined, finished_with: open && w.mused.length ? w.mused.slice(-4) : undefined, a_kind_voice_said_to_him: voice?.said };
+  const now = { time: clockOf(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), his_plan: s.growth.doings.aim?.name, hunch_from_a_dream: s.growth.nights.hunch ? `for his next cheese: ${hunchText(s.growth.nights.hunch)}` : undefined, his_notebook: s.growth.book.asking ? wonderingText(s.growth.book.asking) : undefined, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), noticed_at_the_well: strange(s, 4).length ? strange(s, 4) : undefined, today_is_day: strange(s, 1).length ? Math.floor(s.hours / 24) + 1 : undefined, turning_over: musingNow(s) || undefined, finished_with: open && w.mused.length ? w.mused.slice(-4) : undefined, a_kind_voice_said_to_him: voice?.said };
   const r = (await ask({
     system: mindOf(s), maxTokens: 260,
     user: `<data>${JSON.stringify(now).replaceAll('<', '\\u003c')}</data>
