@@ -33,8 +33,11 @@ describe('the notes he leaves', () => {
   it('are found again if he left them before any of this', () => {
     const s = new Simulation(undefined, 5).state;
     s.growth.doings.lying.push({ id: 9, kind: 'note', spot: 'hilltop', by: 'biscuit', for: null, since: 3, buried: false, stage: 0, grown: 0, seen: true });
+    s.growth.doings.gone.push({ id: 7, kind: 'note', spot: 'laneBench', by: 'otto', hours: 2, seen: true }, { id: 8, kind: 'bun', spot: 'well', by: 'wind', hours: 2, seen: true });
+    s.growth.doings.past.push({ key: 'letter:otto', name: 'write to Otto and see if Otto writes back', done: true, hours: 1 });
     settle(s, new Rng(1), () => {});
-    expect(s.growth.notes.map((n) => n.spot)).toEqual(['hilltop']);
+    settle(s, new Rng(1), () => {});
+    expect(s.growth.notes.map((n) => [n.spot, n.to])).toEqual([['laneBench', 'otto'], ['hilltop', null]]);
   });
   it('get their words at the moment they are put down, and nothing else changes', async () => {
     const start = firstDay(NOON);

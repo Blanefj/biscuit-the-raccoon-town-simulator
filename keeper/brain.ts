@@ -168,7 +168,7 @@ paragraphs: 3 to 5 for each page, of one to three sentences, each under 200 char
         const day = Number(p?.day);
         const lines = Array.isArray(p?.paragraphs) ? p.paragraphs.map((x) => plain(x, 230)) : [];
         const page = days.find((d) => d.day === day);
-        if (page && lines.length >= 2 && lines.length <= 7 && lines.every((l) => l !== null) && faithful([...page.text, ...ofThatDay(s, day)].join(' '), lines.join(' ')) && !copied(page.text, lines)) out.set(day, lines);
+        if (page && lines.length >= 2 && lines.length <= 7 && lines.every((l) => l !== null) && faithful(page.text.join(' '), lines.join(' '), ofThatDay(s, day).join(' ')) && !copied(page.text, lines)) out.set(day, lines);
       }
     } catch (e) { this.log(`no help with the diary (${typeof (e as { status?: unknown } | null)?.status === 'number' ? (e as { status: number }).status : 'no reply'})`); }
     this.log(`diary: ${out.size} of ${days.length} pages written, ${this.ledger.sofar}`);
@@ -287,8 +287,8 @@ export function copied(jotted: readonly string[], page: readonly string[]): bool
   return all.filter((t) => had.includes(t)).length > all.length * 0.5;
 }
 /** Signs that a page has strayed from what he jotted: somebody who wasn't in it, or a neighbour he would never call that. */
-export function faithful(jotted: string, page: string): boolean {
-  if (VILLAGERS.some((v) => page.includes(v.name) && !jotted.includes(v.name))) return false;
+export function faithful(jotted: string, page: string, known = ''): boolean {
+  if (VILLAGERS.some((v) => page.includes(v.name) && !`${jotted} ${known}`.includes(v.name))) return false;
   const he = /\b(he|she|him|her|his|hers)\b/i;
   return !he.test(page) || he.test(jotted);
 }

@@ -76,6 +76,8 @@ describe('every page of his diary', () => {
     expect(copied(['I saw Otto by the well.', 'I had a warm bun.'], ['I saw Otto by the well.', 'Then there was a bun. I have opinions about it.'])).toBe(false);
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto and Wren.')).toBe(false);
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and he waved.')).toBe(false);
+    expect(faithful('I had a bun.', 'Wren tried my cheese, and his smile was real.', 'Wren tried his cheese.')).toBe(false);
+    expect(faithful('I had a bun.', 'Wren tried my cheese.', 'Wren tried his cheese.')).toBe(true);
     // Six full pages fit what is set aside for them, even with a key that costs money.
     let sent = 0;
     const f = JSON.parse(JSON.stringify(s)) as SimState;

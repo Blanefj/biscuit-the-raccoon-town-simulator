@@ -5,7 +5,7 @@
 import type { Ground } from './aims';
 import { plain } from './crafts';
 import type { SimState } from './state';
-import { villager, type VillagerId } from './villagers';
+import { villager, VILLAGERS, type VillagerId } from './villagers';
 
 export interface Note {
   hours: number; spot: Ground; to: VillagerId | null;
@@ -34,6 +34,15 @@ export function keepNote(s: SimState, hours: number, spot: Ground, to: VillagerI
 /** Any that were put down before he kept track of them. */
 export function gatherNotes(s: SimState): void {
   if (s.me) return;
+  const { gone, past } = s.growth.doings;
+  // The first time, the ones that have already gone as well, as far as he can remember what they were for.
+  if (!s.growth.notes.length) for (const x of gone) {
+    if (x.kind !== 'note') continue;
+    const plan = past.filter((p) => /\bnote\b|^write to/.test(p.name) && p.done && Math.abs(p.hours - x.hours) < 60).sort((p, q) => Math.abs(p.hours - x.hours) - Math.abs(q.hours - x.hours))[0];
+    const to = VILLAGERS.find((v) => v.id === x.by || plan?.name.startsWith(`write to ${v.name}`))?.id ?? null;
+    const n = { hours: x.hours, spot: x.spot, to, about: plan?.name ?? '', why: '' };
+    s.growth.notes.push({ ...n, own: scrawl(n) });
+  }
   for (const l of s.growth.doings.lying) if (l.kind === 'note' && l.by === 'biscuit' && !l.buried) keepNote(s, l.since, l.spot, l.for === 'biscuit' ? null : l.for);
 }
 export function answered(s: SimState, by: VillagerId, says: string): void {
