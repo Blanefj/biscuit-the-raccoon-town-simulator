@@ -2,7 +2,7 @@ name: Rehearse his small mind
 # On its own branch only, with a copy of his life, no keys, and nothing published.
 on:
   push:
-    branches: [claude/qwen-trial]
+    branches: [claude/qwen-rehearsal]
 permissions:
   contents: read
 jobs:
