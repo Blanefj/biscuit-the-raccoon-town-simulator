@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askLocal, localUrl, mull, type LocalSend } from '../keeper/local';
+import { askLocal, localUrl, mull, subjectFor, type LocalSend } from '../keeper/local';
 import { firstDay, LEAD, MIND_AHEAD, plan } from '../keeper/plan';
 import { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
@@ -103,6 +103,17 @@ describe('the small mind itself', () => {
   it('is only ever on this machine', () => {
     expect(localUrl('http://127.0.0.1:8080')).toBe('http://127.0.0.1:8080/v1/chat/completions');
     for (const bad of [undefined, '', 'https://example.com', 'http://127.0.0.1.example.com:80', 'http://127.0.0.1:8080@evil.com', 'http://localhost:8080/x']) expect(localUrl(bad)).toBeNull();
+  });
+  it('is given something different to wonder about each time', () => {
+    const { state } = posed();
+    const seen: string[] = [];
+    for (let id = 1; id <= 12; id++) {
+      const x = subjectFor(state, id * 9);
+      expect(seen.slice(-6)).not.toContain(x);
+      seen.push(x);
+      state.growth.will.mused = [...state.growth.will.mused, `I wonder about ${x}.`].slice(-8);
+    }
+    expect(new Set(seen).size).toBeGreaterThan(5);
   });
   it('answers with a number from the list, and anything else is no answer', async () => {
     const sim = posed();

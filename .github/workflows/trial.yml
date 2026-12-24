@@ -36,5 +36,5 @@ jobs:
       - name: Rehearse
         env:
           LIFE_DIR: ../life
-          THINK_MINUTES: 13
+          THINK_MINUTES: 7
         run: node dist-keeper/main.js 2>&1 | sed 's/^/T /'
