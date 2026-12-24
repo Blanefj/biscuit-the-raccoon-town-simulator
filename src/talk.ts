@@ -285,7 +285,7 @@ function past(s: SimState, q: string, n: number): string {
   const old = /\b(yesterday|last night|diary)\b/.test(q);
   if (old) {
     const page = s.diary.at(-1);
-    const lines = page?.text.slice(1, -1) ?? [];
+    const lines = page?.told ?? page?.text.slice(1, -1) ?? [];
     if (page && lines.length) return `${page.day === today ? 'It’s in my diary.' : 'The last thing in my diary says:'} ${lines.slice(0, 2).join(' ')}`;
   }
   const fresh = /\b(today|this)\b/.test(q);

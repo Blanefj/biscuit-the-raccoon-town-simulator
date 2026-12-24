@@ -55,7 +55,7 @@ export interface LifeEvent {
   /** The name of the thing, interest or fact involved. */
   what?: string;
 }
-export interface DiaryEntry { day: number; mood: Mood; text: string[]; about: string[]; sketch: string; /** Written with help from a language model rather than from his own phrases. */ helped?: true }
+export interface DiaryEntry { day: number; mood: Mood; text: string[]; about: string[]; sketch: string; /** Written with help from a language model rather than from his own phrases. */ helped?: true; /** The same day, written up at more length. `text` stays as he first jotted it, and nothing in the town depends on this. */ told?: string[] }
 
 export interface Body {
   x: number; y: number;

@@ -1,4 +1,5 @@
 import { atan2, cos, exp, hypot, sin } from './exact';
+import { plain } from './crafts';
 import { CONFIG } from '../config';
 import { activity, type Activity, type Outcome } from './activities';
 import { HOURS_PER_SECOND, STEP } from './clock';
@@ -569,6 +570,13 @@ export class Simulation {
     page.helped = true;
     const notice = checkNotice(belief);
     if (notice) believe(this.state, notice, WEIGHT.thought, this.mark);
+    return true;
+  }
+  /** A fuller telling of a day he has already written down. It must be of exactly what he jotted, and it changes nothing he does. */
+  offerTold(day: number, jotted: string, lines: string[]): boolean {
+    const page = this.state.diary.find((p) => p.day === day);
+    if (!page || page.told || page.helped || page.text.join(' ') !== jotted || lines.length < 2 || lines.length > 7 || lines.some((l) => plain(l, 230) !== l)) return false;
+    page.told = lines;
     return true;
   }
   offerKeeps(id: number, stories: unknown, gist: unknown, belief: unknown = null): boolean {

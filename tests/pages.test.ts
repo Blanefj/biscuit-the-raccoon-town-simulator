@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { Brain, claude, type Helper, type Question } from '../keeper/brain';
+import { Ledger } from '../keeper/ledger';
+import { AHEAD, firstDay, LEAD, plan } from '../keeper/plan';
+import type { DiaryEntry, SimState } from '../src/sim/state';
+import { HOUR, TICK_MS, Timeline, type LifeFile } from '../src/timeline';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const NOON = Date.UTC(2027, 0, 5, 12);
+const again = (f: LifeFile): LifeFile => JSON.parse(JSON.stringify(f)) as LifeFile;
+const live = (f: LifeFile, ticks: number): SimState => { const t = new Timeline(again(f)); while (t.n < f.n + ticks) t.step(); return t.sim.state; };
+const write = async (_: SimState, days: readonly DiaryEntry[]) => new Map(days.map((d) => [d.day, [`Day ${d.day}, told properly.`, 'I had a think about it.']]));
+const bare = (s: SimState) => s.diary.filter((p) => !p.told).map((p) => p.day);
+
+describe('every page of his diary', () => {
+  it('is written up ahead of time, without changing anything he does', async () => {
+    const start = firstDay(NOON);
+    const plain = await plan(again(start), { rules: 'r', now: NOON, help: () => null });
+    const file = await plan(again(start), { rules: 'r', now: NOON, help: () => null, write });
+    const told = live(file, AHEAD);
+    expect(told.diary.length).toBeGreaterThan(5);
+    expect(bare(told)).toEqual([]);
+    for (const p of told.diary) delete p.told;
+    expect(JSON.stringify(told)).toBe(JSON.stringify(live(plain, AHEAD)));
+  }, 60_000);
+  it('is asked for once, and again only for a day that turned out differently', async () => {
+    const file = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: () => null, write });
+    let asked: number[] = [];
+    const count = (s: SimState, days: readonly DiaryEntry[]) => { asked.push(...days.map((d) => d.day)); return write(s, days); };
+    const now = NOON + HOUR * TICK_MS;
+    const next = await plan(again(file), { rules: 'r', now, help: () => null, write: count });
+    const had = live(file, AHEAD).diary.map((p) => p.day);
+    expect(asked.filter((d) => had.includes(d))).toEqual([]);
+    // Something said to him changes the days after it.
+    asked = [];
+    const heard = await plan(again(next), { rules: 'r', now: now + 60_000, help: () => null, words: [{ id: 3, said: 'I love comets, go and see Otto' }] });
+    const mended = await plan(again(heard), { rules: 'r', now: now + 120_000, help: () => null, write: count });
+    expect(asked.length).toBeGreaterThan(0);
+    expect(bare(live(mended, AHEAD))).toEqual([]);
+    expect(mended.gifts.filter((g) => g.kind === 'page' && !heard.gifts.some((h) => h.n === g.n)).every((g) => g.n > mended.n + LEAD)).toBe(true);
+  }, 60_000);
+  it('goes back over the old ones, a few at a time', async () => {
+    const start = firstDay(NOON);
+    start.state.diary = Array.from({ length: 40 }, (_, i) => ({ day: i - 60, mood: 'content' as const, text: ['Dear diary,', `Bun ${i}.`, 'Night.'], about: [], sketch: 'bun:0' }));
+    const s = live(await plan(start, { rules: 'r', now: NOON, help: () => null, write }), AHEAD);
+    const left = bare(s);
+    expect(left.length).toBeGreaterThan(20);
+    expect(left.length).toBeLessThan(40);
+    expect(Math.max(...left)).toBeLessThan(-20);
+  }, 60_000);
+  it('keeps only whole, decent pages for days that were asked about', async () => {
+    let q: Question | null = null;
+    const helper: Helper = { ask: async (x) => { q = x; return { pages: [{ day: 1, paragraphs: ['I had a bun.', 'It was good.'] }, { day: 2, paragraphs: ['Look at https://example.com', 'Yes.'] }, { day: 9, paragraphs: ['Not a day.', 'At all.'] }] }; }, research: async () => [] };
+    const l = new Ledger(join(mkdtempSync(join(tmpdir(), 'pages-')), 'l'), 1, () => NOON);
+    const s = firstDay(NOON).state;
+    s.diary = [1, 2].map((day) => ({ day, mood: 'content' as const, text: ['Dear diary,', 'I had a bun.', 'Night.'], about: [], sketch: 'bun:0' }));
+    const got = await new Brain(helper, l, () => {}, () => NOON).pages(s, s.diary);
+    expect([...got.keys()]).toEqual([1]);
+    expect(q!.user).toContain('I had a bun.');
+    // Six full pages fit what is set aside for them, even with a key that costs money.
+    let sent = 0;
+    const f = JSON.parse(JSON.stringify(s)) as SimState;
+    f.diary = Array.from({ length: 6 }, (_, i) => ({ day: i + 1, mood: 'content' as const, text: Array.from({ length: 6 }, () => 'I had a think about something for a good long while, and then I had a bun about it.'), about: [], sketch: 'bun:0' }));
+    await new Brain(claude(async () => { sent++; throw new Error('stop here'); }, l), l, () => {}, () => NOON).pages(f, f.diary);
+    expect(sent).toBe(1);
+    const bad: Helper = { ask: async () => { throw new Error('gone'); }, research: async () => [] };
+    expect((await new Brain(bad, l, () => {}, () => NOON).pages(s, s.diary)).size).toBe(0);
+  });
+});

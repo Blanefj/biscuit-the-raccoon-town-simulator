@@ -69,7 +69,7 @@ export class Book {
   private draw(): void {
     if (this.index < 0) this.index = this.pages.length - 1;
     const page = this.pages[this.index];
-    const key = `${page?.day}/${this.pages.length}/${page?.text[0]}`;
+    const key = `${page?.day}/${this.pages.length}/${page?.text[0]}/${page?.told?.[0]}`;
     if (key === this.shown) return;
     this.shown = key;
     $<HTMLButtonElement>('older').disabled = this.index <= 0;
@@ -83,7 +83,7 @@ export class Book {
       $('diary-sketch').replaceChildren();
       return;
     }
-    body.replaceChildren(...page.text.map((line) => {
+    body.replaceChildren(...(page.told ?? page.text).map((line) => {
       const p = document.createElement('p');
       p.textContent = line;
       return p;

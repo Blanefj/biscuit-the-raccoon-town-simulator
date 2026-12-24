@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Away } from '../src/sim/away';
 import { Simulation } from '../src/sim/simulation';
 import { makeOfIt } from '../src/sim/heard';
-import type { SimState } from '../src/sim/state';
+import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
 
 /** Pages may already have worked out this much, so nothing before it may change. Covers the time to publish and to be noticed. */
@@ -13,6 +13,11 @@ export const WORD_LEAD = HOUR / 20;
 export const AHEAD = 3 * HOUR;
 /** No new questions this long after starting, so that the answers are out before anyone gets there. */
 const ASKING_MS = 5 * 60_000;
+/** Nor any more diary pages after this long, for the same reason. */
+const WRITING_MS = 9 * 60_000;
+/** How many pages to ask for at once, and how many times. */
+const PAGES = 6;
+const GOES = 3;
 
 export interface Plan {
   rules: string;
@@ -22,6 +27,8 @@ export interface Plan {
   /** Kinds of idea that were on their way and won't reach him now, to be asked for again. Filled in here, and used up. */
   redo?: Set<Gift['kind']>;
   clock?: () => number;
+  /** Writes up days from what he jotted down. */
+  write?: (state: SimState, days: readonly DiaryEntry[]) => Promise<Map<number, string[]>>;
   /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. */
   words?: readonly { id: number; said: string }[];
   hear?: (sim: Simulation, said: string) => Promise<unknown>;
@@ -47,10 +54,10 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set() }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
-  const due = file.gifts.filter((g) => g.n > file.n).sort((a, b) => a.n - b.n);
+  const due = file.gifts.filter((g) => g.n > file.n && g.kind !== 'page').sort((a, b) => a.n - b.n);
   const ahead = new Timeline(file);
   while (ahead.n < (due.at(-1)?.n ?? 0)) ahead.step();
   const gone = new Set(due.filter((g) => !ahead.taken.includes(g)));
@@ -67,7 +74,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const before = life.taken.length;
 
   // Usually new ideas wait their turn behind the ones on their way. When some were lost, there is a gap to fill now.
-  const last = file.gifts.reduce((m, g) => (redo.size === 0 || g.kind === 'heard' ? Math.max(m, g.n) : m), 0);
+  const last = file.gifts.reduce((m, g) => (g.kind !== 'page' && (redo.size === 0 || g.kind === 'heard') ? Math.max(m, g.n) : m), 0);
   // A life nobody has seen yet can take ideas from the start.
   const settled = Math.max(last, file.n === 0 && n === 0 ? 0 : n + LEAD);
   const fresh: Gift[] = [];
@@ -85,8 +92,12 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const post = words.filter((w) => w.id > heard).map((w, i) => ({ ...w, at: Math.ceil(first + (i * HOUR) / 30) }));
   const end = n + AHEAD;
   const deadline = clock() + ASKING_MS;
+  /** When he goes to bed on each of the days ahead. */
+  const bed = new Map<number, number>();
+  let day = sim.state.diary.at(-1)?.day;
   while (life.n < end) {
     step();
+    if (sim.state.diary.at(-1)?.day !== day) bed.set(day = sim.state.diary.at(-1)!.day, life.n);
     if (post[0] && life.n >= post[0].at) {
       const { id, said } = post.shift()!;
       const own = makeOfIt(said);
@@ -114,6 +125,21 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       if (answer) redo.delete(kind);
       await answer;
     } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; sim.offerKeeps = kept.k; sim.offerProgram = kept.c; sim.offerScheme = kept.a; }
+  }
+  // Last of all, when nothing more can change the days ahead: the pages still without a telling. Tonight's first, then
+  // the nights to come, then back through the old ones. Telling them changes nothing else, so it can't upset what is planned.
+  if (write) {
+    const bare = sim.state.diary.filter((p) => !p.told && !p.helped);
+    const todo = [...bare.filter((p) => bed.has(p.day)), ...bare.filter((p) => !bed.has(p.day)).reverse()];
+    for (let i = 0; i < GOES && todo.length && clock() < deadline - ASKING_MS + WRITING_MS; i++) {
+      const days = todo.splice(0, PAGES);
+      const told = await write(sim.state, days);
+      if (!told.size) break;
+      for (const p of days) {
+        const lines = told.get(p.day);
+        if (lines) fresh.push({ n: Math.max(bed.get(p.day) ?? 0, Math.ceil(n + LEAD) + 1), kind: 'page', args: [p.day, p.text.join(' '), lines] });
+      }
+    }
   }
   // If he had to stop and wait, his clock starts again from now.
   return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh], movedIn: file.movedIn };

@@ -8,7 +8,7 @@ import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
 import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
 import type { Simulation } from '../src/sim/simulation';
-import type { SimState } from '../src/sim/state';
+import type { DiaryEntry, SimState } from '../src/sim/state';
 import { PLACES } from '../src/sim/town';
 import { VILLAGERS } from '../src/sim/villagers';
 import { ask, lastJson, type Reply, type Send } from './claude';
@@ -17,11 +17,13 @@ import type { Kind, Ledger } from './ledger';
 const HOUR = 3600_000;
 /** Real time to leave between calls of each kind, and how much of the day's money it may use, so there is some left by evening. */
 export const PACE: Record<Kind, { every: number; share: number }> = {
-  interest: { every: 1 * HOUR, share: 0.09 }, research: { every: 1.3 * HOUR, share: 0.15 }, design: { every: 2.5 * HOUR, share: 0.15 }, pastime: { every: 2 * HOUR, share: 0.13 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  interest: { every: 1 * HOUR, share: 0.07 }, research: { every: 1.3 * HOUR, share: 0.12 }, design: { every: 2.5 * HOUR, share: 0.14 }, pastime: { every: 2 * HOUR, share: 0.1 }, reflect: { every: 3 * HOUR, share: 0.09 },
   program: { every: 1.5 * HOUR, share: 0.09 },
-  aim: { every: 0.75 * HOUR, share: 0.11 },
-  remember: { every: 1.4 * HOUR, share: 0.08 },
-  heard: { every: 0, share: 0.08 },
+  aim: { every: 0.75 * HOUR, share: 0.1 },
+  remember: { every: 1.4 * HOUR, share: 0.1 },
+  heard: { every: 0, share: 0.07 },
+  // Several pages to a call, and only ever for days that have none.
+  diary: { every: 0, share: 0.12 },
 };
 
 const HIM = `You are helping with a gentle, family-friendly storybook town. Biscuit is a raccoon who lives there: very curious, loves food, sociable, a bit lazy and not at all tidy. He is sincere, never sarcastic, and funny without knowing it. His neighbours are Marnie (hedgehog, baker), Otto (badger, librarian), Wren (rabbit, gardener) and Fergus (frog, retired ferryman).
@@ -147,6 +149,24 @@ ${BELIEF_TASK}`, 1500, shape({
       this.log(`heard: ${r ? 'understood with help' : 'no help'}, ${this.ledger.sofar}`);
       return r && { thought: r.thought, feeling: typeof r.feeling === 'number' ? r.feeling / 2 : 0, topic: { name: r.topic, theme: r.theme, questions: r.questions }, friend: r.friend, place: r.place, food: r.food, belief: belief(r) };
     } catch { this.log('heard: no help came, so he makes of it what he can'); return null; }
+  }
+
+  /** Writes up several days at once, each from what he jotted down that night. A page with one bad line is left out. */
+  async pages(s: SimState, days: readonly DiaryEntry[]): Promise<Map<number, string[]>> {
+    const out = new Map<number, string[]>();
+    const before = s.diary.filter((p) => p.day < Math.min(...days.map((d) => d.day))).slice(-2).map((p) => (p.told ?? p.text)[0]);
+    try {
+      const r = (await this.call('diary', `${data({ days: days.map((p) => ({ day: p.day, mood: p.mood, jotted: p.text })), openings_already_used: before, believes: believes(s), life: s.growth.keeps.gist })}
+Write a diary page for each of "days", in Biscuit's own voice, first person, past tense, as he would write it in bed that night. "jotted" is all that he noted down, and all that is known to have happened: keep every event, invent none, and don't mention anything from another day as if it had happened on this one. Say it freshly rather than copying his notes. Let him connect two things, wonder, or feel something about it that fits his mood. "believes" and "life" are only for his way of seeing things. Every page should open and close differently.
+paragraphs: 3 to 5 for each page, of one or two sentences, each under 180 characters. No headings and no dates.`, 3500, shape({ pages: { type: 'array', items: shape({ day: { type: 'integer' }, paragraphs: strings }) } }))) as { pages?: unknown } | null;
+      for (const p of Array.isArray(r?.pages) ? (r.pages as Record<string, unknown>[]) : []) {
+        const day = Number(p?.day);
+        const lines = Array.isArray(p?.paragraphs) ? p.paragraphs.map((x) => plain(x, 230)) : [];
+        if (days.some((d) => d.day === day) && lines.length >= 2 && lines.length <= 7 && lines.every((l) => l !== null)) out.set(day, lines);
+      }
+    } catch (e) { this.log(`no help with the diary (${typeof (e as { status?: unknown } | null)?.status === 'number' ? (e as { status: number }).status : 'no reply'})`); }
+    this.log(`diary: ${out.size} of ${days.length} pages written, ${this.ledger.sofar}`);
+    return out;
   }
 
   private call(kind: Kind, user: string, maxTokens: number, schema: Record<string, unknown>): Promise<unknown> {
