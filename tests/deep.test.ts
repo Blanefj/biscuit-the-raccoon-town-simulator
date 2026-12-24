@@ -97,10 +97,9 @@ describe('Biscuit and the well', () => {
     await mull(askLocal(send), sim.state, sim.state.growth.will.choice!);
     sim.state.below = { ...newBelow(sim.state.hours), facts: [{ hours: sim.state.hours, kind: 'light', text: 'There was a light down the well.' }] };
     await mull(askLocal(send), sim.state, sim.state.growth.will.choice!);
-    // Two questions for each choice: which, and then what he thinks of it.
-    expect(heard.slice(0, 2).join()).not.toMatch(/at_the_well/);
-    expect(heard[2]).toMatch(/There was a light down the well/);
-    expect(heard.slice(2).join()).not.toMatch(/creature|something lives|alive|evol/i);
+    expect(heard[0]).not.toMatch(/at_the_well/);
+    expect(heard[1]).toMatch(/There was a light down the well/);
+    expect(heard[1]).not.toMatch(/creature|something lives|alive|evol/i);
     sim.state.below.facts[0]!.hours -= 80;
     expect(strange(sim.state)).toEqual([]);
   });
