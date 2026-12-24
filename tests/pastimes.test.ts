@@ -132,7 +132,7 @@ describe('help with inventing', () => {
   });
   it('shares out the day’s money without promising more than there is, and every kind of call can fit in its share', async () => {
     expect(Object.values(PACE).reduce((a, k) => a + k.share, 0)).toBeLessThanOrEqual(1.0001);
-    for (const kind of ['interest', 'research', 'design', 'reflect', 'pastime', 'program'] as const) {
+    for (const kind of ['interest', 'research', 'design', 'reflect', 'pastime', 'program', 'remember'] as const) {
       const s = sim();
       s.state.growth.interests.push({ name: 'comets', theme: 'sky', heat: 0.6, since: 0, facts: [], questions: ['What are comets?'], tries: 0 });
       s.state.diary.push({ day: 3, mood: 'content', text: ['I had a bun.', 'Goodnight.'], about: [], sketch: 'bun:0' });

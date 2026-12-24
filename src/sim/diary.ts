@@ -92,6 +92,7 @@ const LINES: Record<string, readonly string[]> = {
   'bug:0': ['{what} is a program with a mistake in it. The chalk says it only did what I said. We’re both looking for who’s to blame.', 'I wrote {what} and it came out wonky. It’s one number. I just don’t know which one.'],
   'debugged:0': ['I found the mistake in {what}! It was one tiny number, sitting there like it hadn’t done anything.', '{what} works now. I stared at it until it was embarrassed.'],
   'stumped:0': ['I still can’t find what’s wrong with {what}. I’ve asked the chalk. It’s not talking.'],
+  'kept:0': ['I went through my head and chose what to keep for good. This is one. {what}', 'Some days fall out of my head. I’m not letting this one. {what}'],
   'believes:0': ['I’ve been thinking about what I am. I’ve got as far as this. {what}', 'I worked something out, lying very still. {what}'],
   'rethinks:0': ['I used to think something else, but now I think this. {what}', 'I changed my mind about a big thing. {what}'],
   'heard:0': ['A voice spoke to me today. It said “{what}” and then there was nobody there. I’ve been thinking about it.', 'Somebody said “{what}”. I looked behind the oak. Nobody. I’ll keep it anyway.', 'I heard it again, the voice. It said “{what}”.'],

@@ -23,6 +23,7 @@ const wanting = (kind: Want['kind']): Simulation => {
   const sim = new Simulation(undefined, 11);
   sim.state.growth.interests.push({ name: 'comets', theme: 'sky', heat: 0.6, since: 0, facts: [], questions: [], tries: 0 });
   sim.state.diary.push({ day: 3, mood: 'content', text: ['I had a bun.', 'Goodnight.'], about: [], sketch: 'bun:0' });
+  sim.state.memories.push({ hours: 5, act: 'chat', text: 'Marnie saved him a treat.', value: 0.5 });
   ask(sim.state, { kind, subject: 'comets', question: 'Why do comets have tails?', theme: 'sky' });
   return sim;
 };
@@ -39,6 +40,7 @@ describe('help from Groq', () => {
       research: { facts: [{ text: 'A comet’s tail always points away from the Sun.', quote: 'Comet tails always point away from the Sun' }] },
       design: { name: 'The Comet Seat', purpose: 'For sitting.', parts: [{ shape: 'box', x: 0, y: 0, w: 60, h: 20, colour: 'plum', moves: false }, { shape: 'box', x: 0, y: 0, w: 60, h: 20, colour: 'plum', moves: false }] },
       reflect: { paragraphs: ['I had a bun and thought about ice.', 'Goodnight, comets.'] },
+      remember: { stories: [{ text: 'Marnie saved me a bun, and she pretended it was an accident.', day: 1, who: 'marnie', weight: 2, feeling: 2 }], life: 'I came to Mossbell and people kept giving me buns.', belief: '', beliefAbout: 'me' },
       aim: { name: 'see what the fish does with a button', why: 'It’s round. The fish might respect that.', steps: [{ do: 'get', what: 'button', who: 'nobody', where: 'nowhere', pose: 'none', wait: 0, think: 'A round one.' }, { do: 'leave', what: 'button', who: 'nobody', where: 'dockEnd', pose: 'none', wait: 0, think: 'For you, fish.' }, { do: 'look', what: 'nothing', who: 'nobody', where: 'dockEnd', pose: 'none', wait: 8, think: 'Well?' }] },
       program: { name: 'Comet Tail', says: 'It draws a comet, over and over.', lines: [{ do: 'repeat', n: 5, by: 'one', colour: 'red', when: 'day' }, { do: 'forward', n: 30, by: 'one', colour: 'red', when: 'day' }, { do: 'turn', n: 144, by: 'one', colour: 'red', when: 'day' }, { do: 'end', n: 1, by: 'one', colour: 'red', when: 'day' }] },
       pastime: { name: 'Leaf Racing', doing: 'racing leaves', idea: 'Go, leaf.', friend: 'nobody', using: '', when: 'day', sky: 'any', theme: 'water', turns: [{ at: 'woods', pose: 'peer', secs: 12, run: false, think: 'A fast one.' }, { at: 'bridge', pose: 'cheer', secs: 9, run: false, think: 'Go on!' }], well: 'He won.', badly: 'He lost.' },

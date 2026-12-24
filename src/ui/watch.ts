@@ -143,7 +143,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -177,6 +177,9 @@ export class Card {
         return li;
       }), ...(aim.at + 1 < aim.steps.length ? [Object.assign(document.createElement('li'), { textContent: 'And then he’ll see' })] : []));
     }
+    $('keeps-part').hidden = g.keeps.stories.length === 0;
+    $('gist').textContent = g.keeps.gist;
+    $('keeps').replaceChildren(...[...g.keeps.stories].sort((a, b) => b.weight - a.weight || b.day - a.day).map((k) => item(k.text, `Day ${k.day}`)));
     $('known-part').hidden = known.length === 0;
     $('known').replaceChildren(...[...known].reverse().slice(0, 5).map((k) => item(k.text, when(s, k.hours))));
     const { dairy } = g;

@@ -3,6 +3,7 @@ import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
 import { FOODS } from '../src/sim/heard';
 import { ACTS, GROUND, KINDS, TRIES } from '../src/sim/aims';
 import { BYS, CHALKS, listing, MAX_LINES, WHENS as IFS, WORDS } from '../src/sim/code';
+import { remembers, sift } from '../src/sim/keeps';
 import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
 import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
@@ -16,9 +17,10 @@ import type { Kind, Ledger } from './ledger';
 const HOUR = 3600_000;
 /** Real time to leave between calls of each kind, and how much of the day's money it may use, so there is some left by evening. */
 export const PACE: Record<Kind, { every: number; share: number }> = {
-  interest: { every: 1 * HOUR, share: 0.09 }, research: { every: 1.3 * HOUR, share: 0.2 }, design: { every: 2.5 * HOUR, share: 0.18 }, pastime: { every: 2 * HOUR, share: 0.13 }, reflect: { every: 3 * HOUR, share: 0.12 },
+  interest: { every: 1 * HOUR, share: 0.09 }, research: { every: 1.3 * HOUR, share: 0.15 }, design: { every: 2.5 * HOUR, share: 0.15 }, pastime: { every: 2 * HOUR, share: 0.13 }, reflect: { every: 3 * HOUR, share: 0.12 },
   program: { every: 1.5 * HOUR, share: 0.09 },
   aim: { every: 0.75 * HOUR, share: 0.11 },
+  remember: { every: 1.4 * HOUR, share: 0.08 },
   heard: { every: 0, share: 0.08 },
 };
 
@@ -134,7 +136,7 @@ export class Brain {
   async hear(sim: Simulation, said: string): Promise<unknown> {
     const s = sim.state;
     try {
-      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', believes: believes(s), lately: lately(s) })}
+      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', believes: believes(s), remembers: remembers(s), lately: lately(s) })}
 A kind voice that Biscuit can't see has just said "said" to him. Decide what he makes of it.
 thought: what goes through his head, under 90 characters, in his own voice, answering what was really said. feeling: from -2 (it hurts) to 2 (it makes his day). topic: the one subject it makes him curious about, 1 to 3 words, lower case, or "" if there is none. theme: the closest one to the topic. questions: up to 3 short questions about the topic that he would type into a search box. friend, place and food: only if the words point to one.
 ${BELIEF_TASK}`, 1500, shape({
@@ -172,7 +174,7 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const r = await this.call('design', `${data({
         interests: g.interests.map((i) => ({ name: i.name, keen: round(i.heat), learned: i.facts.slice(-3).map((f) => f.text) })),
         made: g.creations.map((c) => ({ name: c.design.name, does: c.powers, used: c.uses, loved: round(c.love) })),
-        believes: believes(s), foundUseful: Object.fromEntries(POWERS.map((p) => [p, round(g.leaning[p])])),
+        believes: believes(s), remembers: remembers(s), foundUseful: Object.fromEntries(POWERS.map((p) => [p, round(g.leaning[p])])),
         buildingSkill: round(g.skills.building), pockets: Object.fromEntries(MATERIALS.map((m) => [m, g.stuff[m]])), lately: lately(s),
       })}\n${DESIGN_TASK}`, 5000, DESIGN_SCHEMA);
       return !!r && sim.offerDesign(w.id, r);
@@ -183,14 +185,14 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
         interests: g.interests.map((i) => ({ name: i.name, keen: round(i.heat), learned: i.facts.slice(-3).map((f) => f.text) })),
         made: g.creations.map((c) => c.design.name), friends: Object.fromEntries(Object.entries(s.friends).map(([k, v]) => [k, round(v)])),
         usual: ACTIVITIES.filter((a) => !a.reflex && !['own', 'use'].includes(a.id)).map((a) => a.label), invented: g.pastimes.map((p) => ({ name: p.name, doing: p.doing, times: p.times, liked: round(g.liking[`own:${p.id}`] ?? 0) })),
-        believes: believes(s), skills: Object.fromEntries(Object.entries(g.skills).map(([k, v]) => [k, round(v)])), lately: lately(s),
+        believes: believes(s), remembers: remembers(s), skills: Object.fromEntries(Object.entries(g.skills).map(([k, v]) => [k, round(v)])), lately: lately(s),
       })}\n${PASTIME_TASK}`, 2500, PASTIME_SCHEMA);
       return !!r && sim.offerPastime(w.id, r);
     }
     if (w.kind === 'program') {
       const g = s.growth;
       const r = await this.call('program', `${data({
-        programs: g.programs.map((p) => ({ name: p.name, version: p.version, says: p.says, lines: listing(p) })), codingSkill: round(g.skills.coding), believes: believes(s), interests: g.interests.map((i) => i.name),
+        programs: g.programs.map((p) => ({ name: p.name, version: p.version, says: p.says, lines: listing(p) })), codingSkill: round(g.skills.coding), believes: believes(s), remembers: remembers(s), interests: g.interests.map((i) => i.name),
         friends: Object.fromEntries(Object.entries(s.friends).map(([k, v]) => [k, round(v)])), lately: lately(s),
       })}\n${PROGRAM_TASK}`, 2500, PROGRAM_SCHEMA);
       return !!r && sim.offerProgram(w.id, r);
@@ -199,17 +201,31 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const g = s.growth;
       const o = g.doings;
       const r = await this.call('aim', `${data({
-        believes: believes(s), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
+        believes: believes(s), remembers: remembers(s), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
         lyingAbout: o.lying.filter((l) => l.by === 'biscuit').slice(-8).map((l) => ({ what: l.kind, where: l.spot, buried: l.buried })), made: g.creations.slice(-4).map((c) => c.design.name),
         friends: Object.fromEntries(VILLAGERS.map((v) => [v.id, { job: v.job, closeness: round(s.friends[v.id]), likes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) > 0.25), dislikes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) < 0) }])),
         before: o.past.slice(-12).map((p) => ({ plan: p.name, worked: p.done })), mood: s.body.mood, lately: lately(s),
       })}\n${AIM_TASK}`, 2500, AIM_SCHEMA);
       return !!r && sim.offerScheme(w.id, r);
     }
+    if (w.kind === 'remember') {
+      const happened = sift(s);
+      const r = (await this.call('remember', `${data({ today: Math.floor(s.hours / 24) + 1, happened, keeps: remembers(s), diary: s.diary.slice(-5).map((p) => ({ day: p.day, page: p.text.slice(1, -1) })), believes: believes(s) })}
+Biscuit is lying awake, deciding what to remember for the rest of his life. Everything in "happened" will fade. "keeps" is what he has already put away.
+stories: 1 to 3 things worth keeping for good. Choose what mattered: friends, losses, firsts, surprises, kindness, and lessons that several things together have taught him. Each must be true to the data, with nothing invented, and not already in "keeps". text: one or two short sentences in his own voice, first person, under 130 characters, that will still make sense to him years later without anything else to go on, so use names. day: the day it happened, from the data. who: the neighbour it is about, if any. weight: 1 nice to have, 2 important, 3 part of who he is; use 3 rarely. feeling: from -2 to 2.
+life: his whole life so far in one or two sentences in his own voice, under 220 characters. Carry forward what matters from "keeps", and never drop a friend who has died.
+${BELIEF_TASK}`, 2500, shape({
+        stories: { type: 'array', items: shape({ text: { type: 'string' }, day: { type: 'integer' }, who: { type: 'string', enum: ['nobody', ...VILLAGERS.map((v) => v.id)] }, weight: { type: 'integer' }, feeling: { type: 'integer' } }) }, life: { type: 'string' }, ...BELIEF,
+      }))) as Record<string, unknown> | null;
+      // Only days he really has something to remember from.
+      const days = new Set([...happened.map((h) => h.day), ...s.diary.slice(-5).map((p) => p.day)]);
+      const stories = (Array.isArray(r?.stories) ? (r.stories as Record<string, unknown>[]) : []).filter((x) => days.has(Number(x?.day))).map((x) => ({ ...x, feeling: typeof x.feeling === 'number' ? x.feeling / 2 : 0 }));
+      return !!r && sim.offerKeeps(w.id, stories, r.life, belief(r));
+    }
     const page = s.diary.at(-1);
     if (!page) return false;
     const day = page.day;
-    const r = await this.call('reflect', `${data({ day, mood: page.mood, draft: page.text, happened: lately(s), interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-4).map((c) => c.design.name), believes: believes(s) })}
+    const r = await this.call('reflect', `${data({ day, mood: page.mood, draft: page.text, happened: lately(s), interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-4).map((c) => c.design.name), believes: believes(s), remembers: remembers(s) })}
 Rewrite "draft" as tonight's diary page, in Biscuit's own voice, first person, past tense. Use only things that are in the data; invent no events. Let him connect two things from his day, or wonder about something. 3 to 6 short paragraphs of one or two sentences, each under 180 characters. No headings and no date.
 ${BELIEF_TASK}`, 2800, shape({ paragraphs: strings, ...BELIEF }));
     const out = (r as { paragraphs?: unknown } | null);

@@ -3,6 +3,7 @@
  * is wrong: by coming across him, getting no answer, and thinking about it, or by hearing it from someone who has.
  */
 import { hypot } from './exact';
+import { recall } from './keeps';
 import type { SimState } from './state';
 import { villager, VILLAGERS, type VillagerId } from './villagers';
 
@@ -77,7 +78,9 @@ export function sense(s: SimState, chance: () => number, told: Told): void {
     else m.doubt = Math.max(m.doubt, 9);
     const now = stageOf(l, t.id);
     const lines = now === 4 && was === 4 ? RESTING : THOUGHTS[Math.max(1, now) as 1];
-    says(s, t.id, lines[Math.floor(chance() * lines.length)]!, told);
+    const line = lines[Math.floor(chance() * lines.length)]!;
+    // Long after the day itself has faded, this is how he knows why he comes.
+    says(s, t.id, (t.id === 'biscuit' && was === 4 && s.hours - l.since > 24 * 7 && chance() < 0.4 && recall(s, l.who)) || line, told);
     if (now > was) reach(s, t, now, 'saw', told);
   }
   // Whoever has got further tells whoever they're with.

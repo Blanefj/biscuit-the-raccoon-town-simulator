@@ -86,15 +86,16 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       if (hour >= 8 && hour < 18 && sim.state.neighbours.some((x) => x.id === FAREWELL && !x.home)) wrap('death', sim.offerDeath)(FAREWELL);
     }
     if (life.n <= settled || !sim.state.growth.want || clock() > deadline) continue;
-    const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage, c: sim.offerProgram, a: sim.offerScheme };
+    const kept = { i: sim.offerInterest, f: sim.offerFacts, d: sim.offerDesign, t: sim.offerPastime, p: sim.offerPage, k: sim.offerKeeps, c: sim.offerProgram, a: sim.offerScheme };
     sim.offerInterest = wrap('interest', kept.i);
     sim.offerFacts = wrap('research', kept.f);
     sim.offerDesign = wrap('design', kept.d);
     sim.offerPastime = wrap('pastime', kept.t);
     sim.offerPage = wrap('reflect', kept.p);
+    sim.offerKeeps = wrap('remember', kept.k);
     sim.offerProgram = wrap('program', kept.c);
     sim.offerScheme = wrap('aim', kept.a);
-    try { await help(sim); } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; sim.offerProgram = kept.c; sim.offerScheme = kept.a; }
+    try { await help(sim); } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; sim.offerKeeps = kept.k; sim.offerProgram = kept.c; sim.offerScheme = kept.a; }
   }
   // If he had to stop and wait, his clock starts again from now.
   return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh], movedIn: file.movedIn };

@@ -11,6 +11,7 @@ import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled 
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
+import { keep, readyToKeep, recall } from './keeps';
 import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
@@ -249,8 +250,9 @@ export class Simulation {
         const awake = s.body.pose !== 'sleep' && d.id !== 'sleep';
         // In quiet moments the big things come back to him, and so does whatever he means to do next.
         const deep = awake && this.ticks % (THINK_EVERY * 77) === 0 ? muse(s) : null;
+        const old = awake && !deep && this.ticks % (THINK_EVERY * 143) === 0 ? recall(s) : null;
         const plan = awake && this.ticks % (THINK_EVERY * 55) === 0 ? mutter(s) : null;
-        this.think(told ? [told.thought] : deep ? [deep] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
+        this.think(told ? [told.thought] : deep ? [deep] : old ? [old] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
       }
       if (s.body.pose === 'sleep' && d.id === 'sleep' && this.rested()) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
@@ -421,7 +423,7 @@ export class Simulation {
     if (s.diary.length > DIARY_PAGES) s.diary.shift();
     s.today = [];
     s.sky = { sun: 0, cloud: 0, rain: 0, fog: 0 };
-    if (!s.growth.want) ask(s, { kind: 'reflect', subject: null, question: null, theme: null });
+    if (!s.growth.want) ask(s, { kind: readyToKeep(s) ? 'remember' : 'reflect', subject: null, question: null, theme: null });
   }
   protected react(d: Doing, act: Activity): void {
     const s = this.state;
@@ -565,6 +567,13 @@ export class Simulation {
     this.state.growth.want = null;
     page.text = lines;
     page.helped = true;
+    const notice = checkNotice(belief);
+    if (notice) believe(this.state, notice, WEIGHT.thought, this.mark);
+    return true;
+  }
+  offerKeeps(id: number, stories: unknown, gist: unknown, belief: unknown = null): boolean {
+    if (!this.wanted(id, 'remember') || !keep(this.state, stories, gist, this.mark)) return false;
+    this.state.growth.want = null;
     const notice = checkNotice(belief);
     if (notice) believe(this.state, notice, WEIGHT.thought, this.mark);
     return true;

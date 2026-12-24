@@ -99,7 +99,7 @@ function reply(q: string, s: SimState, n: number): string {
   if (s.lost && (has(/\b(fergus|die[ds]?|dead|death|grave|buried|gone)\b/))) {
     const stage = stageOf(s.lost, 'biscuit');
     return stage === 0 ? 'Fergus? Somewhere by the river, I expect. He’s always somewhere by the river.' : stage < 3 ? 'He’s having a very long sleep. I didn’t like to wake him.'
-      : stage === 3 ? 'I don’t know. He won’t wake up. I keep going to look.' : s.lost.grave ? 'He’s by the river, under the good stone. He died. I still think of things to tell him.' : 'Fergus died. He’s still lying there. I can’t move him by myself.';
+      : stage === 3 ? 'I don’t know. He won’t wake up. I keep going to look.' : s.lost.grave ? 'He’s by the river, under the good stone. He died. I still think of things to tell him.' + (g.keeps.stories.length ? ` ${g.keeps.stories.find((x) => x.who === s.lost!.who && !x.text.includes('good stone'))?.text ?? ''}`.trimEnd() : '') : 'Fergus died. He’s still lying there. I can’t move him by myself.';
   }
   // ---- Things with names come first: his creations, inventions, interests and neighbours.
   const named = subject(q, words, s);
@@ -143,6 +143,12 @@ function reply(q: string, s: SimState, n: number): string {
   // ---- Next, instead, plans
   if (has(/\b(next|later|tomorrow|plans?|planning|going to do|after (this|that)|soon)\b/)) return next(s, n);
   if (has(/\b(else|instead|nearly|almost|consider\w*)\b/)) return s.doing?.tempted.length ? `I nearly went for ${mine(list(s.doing.tempted))}. It was close.` : 'Not this time. My feet had already decided.';
+  // ---- What he has kept for good
+  if (g.keeps.stories.length && has(/\b(long ago|long time ago|never forget|always remember|(remember|matters?) (the )?most|(favourite|oldest|first|best|important) memor(y|ies)|your (whole )?life|life story|life been|tell me a story|your (story|stories|memories)|do you remember)\b/)) {
+    if (g.keeps.gist && has(/\blife\b|\byour story\b/)) return g.keeps.gist;
+    const x = g.keeps.stories[g.keeps.stories.length - 1 - (n % g.keeps.stories.length)]!;
+    return `${x.text} That was day ${x.day}. I’m keeping that one.`;
+  }
   // ---- What happened
   if (has(/\b(yesterday|last night|today|this (morning|afternoon|evening)|remember|memory|memories|happened|diary|been up to|been doing|did you do|have you done|(best|worst) (day|thing)|news|lately|recently)\b/)) return past(s, q, n);
   // ---- Making things

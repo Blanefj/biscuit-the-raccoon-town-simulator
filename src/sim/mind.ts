@@ -1,4 +1,5 @@
 import { canStart, ripe } from './dairy';
+import { fondness } from './keeps';
 import { pull, stageOf, type Who } from './loss';
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
@@ -152,7 +153,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   }
   if (who) {
     const bond = s.friends[who];
-    score *= 0.75 + bond * 0.9;
+    score *= (0.75 + bond * 0.9) * (s.me ? 1 : fondness(s, who));
     if (bond > 0.35) why.push([bond * 2, `${villager(who).name} is a good friend`]);
     else if (bond < 0.08) why.push([0.6, `he hardly knows ${villager(who).name}`]);
   }
