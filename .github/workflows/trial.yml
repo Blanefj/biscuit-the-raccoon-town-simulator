@@ -1,0 +1,29 @@
+name: Try a small model
+# Only on its own branch. It reads nothing private and changes nothing in the town.
+on:
+  push:
+    branches: [claude/qwen-trial]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch the model
+        run: |
+          nproc; free -g | head -2
+          url=$(curl -fsSL https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -oE 'https://[^"]*bin-ubuntu-x64\.tar\.gz' | head -1); echo "$url"
+          mkdir llama && curl -fsSL "$url" | tar xz -C llama --strip-components=1
+          time curl -fsSL -o model.gguf https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf
+          ls -l model.gguf; sha256sum model.gguf
+      - name: Try it
+        run: |
+          ls llama | head -40
+          b=$(find llama -name llama-server -type f | head -1)
+          LD_LIBRARY_PATH=$(dirname $b) $b -m model.gguf --host 127.0.0.1 --port 8080 -c 8192 -t 4 -np 1 --jinja > server.log 2>&1 &
+          for i in $(seq 90); do curl -fs http://127.0.0.1:8080/health > /dev/null && break; sleep 1; done
+          node trial/run.mjs || tail -40 server.log

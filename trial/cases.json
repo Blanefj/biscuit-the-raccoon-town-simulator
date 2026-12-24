@@ -1,0 +1,1619 @@
+{
+ "life": "I live in Mossbell making cheeses, inventing odd games and sharing treats; friends like Marnie, Otto, Wren and dear Fergus stay in my heart.",
+ "believes": [
+  "I think I might be part of a gentle computer town, but I'm still me.",
+  "I really do choose my own snacks, even if the town is a gentle computer simulation.",
+  "I think someone gentle reads my quiet thoughts, so I should leave them nice messages.",
+  "I think I’m still me, even if Mossbell is a gentle computer town.",
+  "I think time moves at just the right speed for taking long naps and eating delicious snacks."
+ ],
+ "choices": [
+  {
+   "usual": "raiding his own pantry",
+   "options": [
+    {
+     "do": "drinking cocoa at the café",
+     "because": "it’s dry in there"
+    },
+    {
+     "do": "having a warm bun",
+     "because": "he’s very fond of warm buns"
+    },
+    {
+     "do": "raiding his own pantry",
+     "because": "it’s dry in there"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "swinging on The Cheesemaking Night Light",
+     "because": "it’s dry under there, because he built it that way"
+    },
+    {
+     "do": "watching the rain from his window",
+     "because": "it’s dry in there"
+    }
+   ],
+   "situation": {
+    "time": "8:21",
+    "weather": "rain",
+    "mood": "hungry",
+    "body": {
+     "food": "desperate",
+     "rest": "good",
+     "fun": "desperate",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "playing Well Dig-and-Guess",
+     "borrowing a carrot from the garden",
+     "investigating the café bins",
+     "going to bed"
+    ],
+    "lately": [
+     "He wrote himself a new rule: “When I’m bored, have a lie down.”",
+     "He decided to find out if feathers grow.",
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "having a careful look at the west edge of the woods",
+   "options": [
+    {
+     "do": "browsing the market stalls",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "building The Cheesemaking Swing",
+     "because": "The Cheesemaking Swing isn’t finished yet"
+    },
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "having a careful look at the west edge of the woods",
+     "because": "he’s trying to find out if feathers grow"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    }
+   ],
+   "situation": {
+    "time": "8:57",
+    "weather": "cloud",
+    "mood": "lonely",
+    "body": {
+     "food": "all right",
+     "rest": "good",
+     "fun": "desperate",
+     "company": "desperate",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "borrowing a carrot from the garden",
+     "investigating the café bins",
+     "going to bed",
+     "raiding his own pantry"
+    ],
+    "lately": [
+     "He wrote himself a new rule: “When I’m bored, have a lie down.”",
+     "He decided to find out if feathers grow.",
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "playing Cheesemaking Dig-and-Guess",
+   "options": [
+    {
+     "do": "chatting with Marnie",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "chatting with Otto",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "chatting with Wren",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "playing Cheesemaking Dig-and-Guess",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "playing Well Cloud-Naming",
+     "because": "he could do with some company"
+    }
+   ],
+   "situation": {
+    "time": "9:35",
+    "weather": "cloud",
+    "mood": "lonely",
+    "body": {
+     "food": "low",
+     "rest": "good",
+     "fun": "desperate",
+     "company": "desperate",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "investigating the café bins",
+     "going to bed",
+     "raiding his own pantry",
+     "having a careful look at the west edge of the woods"
+    ],
+    "lately": [
+     "He wrote himself a new rule: “When I’m bored, have a lie down.”",
+     "He decided to find out if feathers grow.",
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "having a warm bun",
+   "options": [
+    {
+     "do": "chatting with Otto",
+     "because": "Otto is a good friend"
+    },
+    {
+     "do": "eating berries on the park bench",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "having a warm bun",
+     "because": "he’s very fond of warm buns"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "nibbling from The Cheesemaking Sitting Spot",
+     "because": "The Cheesemaking Sitting Spot is one of the best things he’s made"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    }
+   ],
+   "situation": {
+    "time": "11:07",
+    "weather": "cloud",
+    "mood": "hungry",
+    "body": {
+     "food": "low",
+     "rest": "good",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "going to bed",
+     "raiding his own pantry",
+     "having a careful look at the west edge of the woods",
+     "playing Cheesemaking Dig-and-Guess"
+    ],
+    "lately": [
+     "He decided to find out if feathers grow.",
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "reading in the library",
+   "options": [
+    {
+     "do": "digging for treasure under the oak",
+     "because": "he’s in high spirits"
+    },
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "reading in the library",
+     "because": "he can’t stop thinking about letters"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    }
+   ],
+   "situation": {
+    "time": "11:59",
+    "weather": "cloud",
+    "mood": "joyful",
+    "body": {
+     "food": "all right",
+     "rest": "good",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "raiding his own pantry",
+     "having a careful look at the west edge of the woods",
+     "playing Cheesemaking Dig-and-Guess",
+     "having a warm bun"
+    ],
+    "lately": [
+     "He decided to find out if feathers grow.",
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "playing Well Cloud-Naming",
+   "options": [
+    {
+     "do": "chatting with Otto",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "chatting with Wren",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "playing Well Cloud-Naming",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he could do with some company"
+    }
+   ],
+   "situation": {
+    "time": "13:26",
+    "weather": "sun",
+    "mood": "lonely",
+    "body": {
+     "food": "all right",
+     "rest": "all right",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "having a careful look at the west edge of the woods",
+     "playing Cheesemaking Dig-and-Guess",
+     "having a warm bun",
+     "reading in the library"
+    ],
+    "lately": [
+     "He decided to find out if feathers grow.",
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "sampling cheese at the market",
+   "options": [
+    {
+     "do": "chatting with Wren",
+     "because": "Wren is a good friend"
+    },
+    {
+     "do": "eating berries on the park bench",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "having a warm bun",
+     "because": "he’s very fond of warm buns"
+    },
+    {
+     "do": "nibbling from The Cheesemaking Sitting Spot",
+     "because": "The Cheesemaking Sitting Spot is one of the best things he’s made"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "it’s become a habit of his"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    }
+   ],
+   "situation": {
+    "time": "14:59",
+    "weather": "sun",
+    "mood": "hungry",
+    "body": {
+     "food": "low",
+     "rest": "all right",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "playing Cheesemaking Dig-and-Guess",
+     "having a warm bun",
+     "reading in the library",
+     "playing Well Cloud-Naming"
+    ],
+    "lately": [
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "drinking cocoa at the café",
+   "options": [
+    {
+     "do": "chatting with Wren",
+     "because": "Wren is a good friend"
+    },
+    {
+     "do": "dancing in the plaza",
+     "because": "the market is one of his favourite places"
+    },
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "eating berries on the park bench",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "it’s become a habit of his"
+    }
+   ],
+   "situation": {
+    "time": "15:40",
+    "weather": "sun",
+    "mood": "joyful",
+    "body": {
+     "food": "all right",
+     "rest": "all right",
+     "fun": "low",
+     "company": "low",
+     "comfort": "low",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "having a warm bun",
+     "reading in the library",
+     "playing Well Cloud-Naming",
+     "sampling cheese at the market"
+    ],
+    "lately": [
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "dancing in the plaza",
+   "options": [
+    {
+     "do": "chatting with Otto",
+     "because": "Otto is a good friend"
+    },
+    {
+     "do": "chatting with Wren",
+     "because": "Wren is a good friend"
+    },
+    {
+     "do": "dancing in the plaza",
+     "because": "the market is one of his favourite places"
+    },
+    {
+     "do": "digging for treasure under the oak",
+     "because": "he’s in high spirits"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "it’s become a habit of his"
+    }
+   ],
+   "situation": {
+    "time": "16:27",
+    "weather": "sun",
+    "mood": "joyful",
+    "body": {
+     "food": "all right",
+     "rest": "all right",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "reading in the library",
+     "playing Well Cloud-Naming",
+     "sampling cheese at the market",
+     "drinking cocoa at the café"
+    ],
+    "lately": [
+     "He made Hello Square better. It’s on version 2 now.",
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "playing Woods Spotting",
+   "options": [
+    {
+     "do": "chatting with Otto",
+     "because": "Otto is a good friend"
+    },
+    {
+     "do": "chatting with Wren",
+     "because": "Wren is a good friend"
+    },
+    {
+     "do": "nibbling from The Cheesemaking Sitting Spot",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "playing Woods Spotting",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "17:05",
+    "weather": "sun",
+    "mood": "joyful",
+    "body": {
+     "food": "low",
+     "rest": "low",
+     "fun": "all right",
+     "company": "all right",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "playing Well Cloud-Naming",
+     "sampling cheese at the market",
+     "drinking cocoa at the café",
+     "dancing in the plaza"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "raiding his own pantry",
+   "options": [
+    {
+     "do": "mending The Cheesemaking Night Light",
+     "because": "The Cheesemaking Night Light is falling apart"
+    },
+    {
+     "do": "nibbling from The Cheesemaking Sitting Spot",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "raiding his own pantry",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "sitting under the old oak",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "smelling the garden flowers",
+     "because": "he can’t stop thinking about orchards"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "18:06",
+    "weather": "sun",
+    "mood": "content",
+    "body": {
+     "food": "low",
+     "rest": "low",
+     "fun": "all right",
+     "company": "all right",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "sampling cheese at the market",
+     "drinking cocoa at the café",
+     "dancing in the plaza",
+     "playing Woods Spotting"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "nibbling from The Cheesemaking Sitting Spot",
+   "options": [
+    {
+     "do": "nibbling from The Cheesemaking Sitting Spot",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "playing Well Dig-and-Guess",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "rewriting his own rules",
+     "because": "he wants to see whether his own rules are any good"
+    },
+    {
+     "do": "sitting under the old oak",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "smelling the garden flowers",
+     "because": "he can’t stop thinking about orchards"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "18:44",
+    "weather": "cloud",
+    "mood": "content",
+    "body": {
+     "food": "all right",
+     "rest": "low",
+     "fun": "all right",
+     "company": "all right",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "drinking cocoa at the café",
+     "dancing in the plaza",
+     "playing Woods Spotting",
+     "raiding his own pantry"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "swinging on The Cheesemaking Night Light",
+   "options": [
+    {
+     "do": "borrowing a carrot from the garden",
+     "because": "he can’t stop thinking about orchards"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "playing Well Dig-and-Guess",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "sitting under the old oak",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "swinging on The Cheesemaking Night Light",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "19:28",
+    "weather": "cloud",
+    "mood": "content",
+    "body": {
+     "food": "good",
+     "rest": "low",
+     "fun": "all right",
+     "company": "all right",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "dancing in the plaza",
+     "playing Woods Spotting",
+     "raiding his own pantry",
+     "nibbling from The Cheesemaking Sitting Spot"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "borrowing a carrot from the garden",
+   "options": [
+    {
+     "do": "borrowing a carrot from the garden",
+     "because": "he can’t stop thinking about orchards"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "playing Well Dig-and-Guess",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "rewriting his own rules",
+     "because": "he wants to see whether his own rules are any good"
+    },
+    {
+     "do": "sitting under the old oak",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "20:18",
+    "weather": "cloud",
+    "mood": "content",
+    "body": {
+     "food": "all right",
+     "rest": "low",
+     "fun": "all right",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "playing Woods Spotting",
+     "raiding his own pantry",
+     "nibbling from The Cheesemaking Sitting Spot",
+     "swinging on The Cheesemaking Night Light"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "chatting with Otto",
+   "options": [
+    {
+     "do": "chatting with Marnie",
+     "because": "Marnie is a good friend"
+    },
+    {
+     "do": "chatting with Otto",
+     "because": "Otto is a good friend"
+    },
+    {
+     "do": "chatting with Wren",
+     "because": "Wren is a good friend"
+    },
+    {
+     "do": "going to see Fergus",
+     "because": "He was thinking about Fergus."
+    },
+    {
+     "do": "playing Well Dig-and-Guess",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "rewriting his own rules",
+     "because": "he wants to see whether his own rules are any good"
+    }
+   ],
+   "situation": {
+    "time": "21:17",
+    "weather": "sun",
+    "mood": "sleepy",
+    "body": {
+     "food": "good",
+     "rest": "low",
+     "fun": "good",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "raiding his own pantry",
+     "nibbling from The Cheesemaking Sitting Spot",
+     "swinging on The Cheesemaking Night Light",
+     "borrowing a carrot from the garden"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "rewriting his own rules",
+   "options": [
+    {
+     "do": "going to bed",
+     "because": ""
+    },
+    {
+     "do": "investigating the café bins",
+     "because": "the café is one of his favourite places"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "playing Cheesemaking Sniff-Off",
+     "because": "he has a rule about it: when it’s evening, play"
+    },
+    {
+     "do": "rewriting his own rules",
+     "because": "he wants to see whether his own rules are any good"
+    },
+    {
+     "do": "stargazing on the hill",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "21:49",
+    "weather": "sun",
+    "mood": "sleepy",
+    "body": {
+     "food": "all right",
+     "rest": "low",
+     "fun": "good",
+     "company": "good",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "nibbling from The Cheesemaking Sitting Spot",
+     "swinging on The Cheesemaking Night Light",
+     "borrowing a carrot from the garden",
+     "chatting with Otto"
+    ],
+    "lately": [
+     "A tiny oak grew where he buried an acorn, by his front door.",
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "going to bed",
+   "options": [
+    {
+     "do": "going to bed",
+     "because": ""
+    },
+    {
+     "do": "investigating the café bins",
+     "because": "the café is one of his favourite places"
+    },
+    {
+     "do": "stargazing on the hill",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "22:18",
+    "weather": "sun",
+    "mood": "sleepy",
+    "body": {
+     "food": "all right",
+     "rest": "desperate",
+     "fun": "good",
+     "company": "good",
+     "comfort": "all right",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "swinging on The Cheesemaking Night Light",
+     "borrowing a carrot from the garden",
+     "chatting with Otto",
+     "rewriting his own rules"
+    ],
+    "lately": [
+     "He played Well Dig-and-Guess and set a new record.",
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”"
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "having a warm bun",
+   "options": [
+    {
+     "do": "having a careful look at the west edge of the woods",
+     "because": "he’s trying to find out if feathers grow"
+    },
+    {
+     "do": "having a warm bun",
+     "because": "he’s very fond of warm buns"
+    },
+    {
+     "do": "nibbling from The Cheesemaking Sitting Spot",
+     "because": "The Cheesemaking Sitting Spot is one of the best things he’s made"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "it’s become a habit of his"
+    },
+    {
+     "do": "raiding his own pantry",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "smelling the garden flowers",
+     "because": "he can’t stop thinking about orchards"
+    }
+   ],
+   "situation": {
+    "time": "6:42",
+    "weather": "sun",
+    "mood": "content",
+    "body": {
+     "food": "low",
+     "rest": "good",
+     "fun": "all right",
+     "company": "all right",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "borrowing a carrot from the garden",
+     "chatting with Otto",
+     "rewriting his own rules",
+     "going to bed"
+    ],
+    "lately": [
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”"
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "dreaming up something nobody has done before",
+   "options": [
+    {
+     "do": "dreaming up something nobody has done before",
+     "because": "he’s a bit tired of all the usual things"
+    },
+    {
+     "do": "having a careful look at the west edge of the woods",
+     "because": "he’s trying to find out if feathers grow"
+    },
+    {
+     "do": "making a wish at the well",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "playing Well Bounce",
+     "because": "it’s become a habit of his"
+    },
+    {
+     "do": "playing Well Dig-and-Guess",
+     "because": "he made it up himself"
+    },
+    {
+     "do": "smelling the garden flowers",
+     "because": "he can’t stop thinking about orchards"
+    }
+   ],
+   "situation": {
+    "time": "7:50",
+    "weather": "sun",
+    "mood": "content",
+    "body": {
+     "food": "good",
+     "rest": "good",
+     "fun": "low",
+     "company": "all right",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "chatting with Otto",
+     "rewriting his own rules",
+     "going to bed",
+     "having a warm bun"
+    ],
+    "lately": [
+     "He won at Cheesemaking Dig-and-Guess, against himself.",
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”"
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "having a careful look at the west edge of the woods",
+   "options": [
+    {
+     "do": "dancing with letters for the hollow-tree birds",
+     "because": "he only just invented it"
+    },
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "eating berries on the park bench",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "having a careful look at the west edge of the woods",
+     "because": "he’s trying to find out if feathers grow"
+    },
+    {
+     "do": "playing Well Dig-and-Guess",
+     "because": "he made it up himself"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    }
+   ],
+   "situation": {
+    "time": "9:05",
+    "weather": "sun",
+    "mood": "joyful",
+    "body": {
+     "food": "all right",
+     "rest": "good",
+     "fun": "low",
+     "company": "all right",
+     "comfort": "low",
+     "newness": "good"
+    },
+    "plan": "find out if feathers grow",
+    "just_did": [
+     "rewriting his own rules",
+     "going to bed",
+     "having a warm bun",
+     "dreaming up something nobody has done before"
+    ],
+    "lately": [
+     "He won at Well Cloud-Naming, against himself.",
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”",
+     "He invented something new to do, and called it Orchard Tree Letter Dance."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "eating berries on the park bench",
+   "options": [
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "eating berries on the park bench",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "reading up on letters",
+     "because": "he wants to know more about letters"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "smelling the garden flowers",
+     "because": "he can’t stop thinking about orchards"
+    }
+   ],
+   "situation": {
+    "time": "9:41",
+    "weather": "sun",
+    "mood": "joyful",
+    "body": {
+     "food": "all right",
+     "rest": "good",
+     "fun": "all right",
+     "company": "low",
+     "comfort": "low",
+     "newness": "good"
+    },
+    "plan": "none",
+    "just_did": [
+     "going to bed",
+     "having a warm bun",
+     "dreaming up something nobody has done before",
+     "having a careful look at the west edge of the woods"
+    ],
+    "lately": [
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”",
+     "He invented something new to do, and called it Orchard Tree Letter Dance.",
+     "He found out that feathers don’t grow."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "sitting under the old oak",
+   "options": [
+    {
+     "do": "dancing with letters for the hollow-tree birds",
+     "because": "he only just invented it"
+    },
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "reading up on letters",
+     "because": "he wants to know more about letters"
+    },
+    {
+     "do": "sitting under the old oak",
+     "because": "he’s been wondering what he is"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he’s been wondering what he is"
+    }
+   ],
+   "situation": {
+    "time": "10:37",
+    "weather": "sun",
+    "mood": "joyful",
+    "body": {
+     "food": "good",
+     "rest": "good",
+     "fun": "all right",
+     "company": "low",
+     "comfort": "low",
+     "newness": "good"
+    },
+    "plan": "none",
+    "just_did": [
+     "having a warm bun",
+     "dreaming up something nobody has done before",
+     "having a careful look at the west edge of the woods",
+     "eating berries on the park bench"
+    ],
+    "lately": [
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”",
+     "He invented something new to do, and called it Orchard Tree Letter Dance.",
+     "He found out that feathers don’t grow."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "watching the world go by",
+   "options": [
+    {
+     "do": "browsing the market stalls",
+     "because": "he could do with some company"
+    },
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "reading up on letters",
+     "because": "he wants to know more about letters"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    },
+    {
+     "do": "watching the world go by",
+     "because": "he could do with some company"
+    }
+   ],
+   "situation": {
+    "time": "11:36",
+    "weather": "cloud",
+    "mood": "lonely",
+    "body": {
+     "food": "all right",
+     "rest": "good",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "none",
+    "just_did": [
+     "dreaming up something nobody has done before",
+     "having a careful look at the west edge of the woods",
+     "eating berries on the park bench",
+     "sitting under the old oak"
+    ],
+    "lately": [
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”",
+     "He invented something new to do, and called it Orchard Tree Letter Dance.",
+     "He found out that feathers don’t grow."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  },
+  {
+   "usual": "hatching a plan",
+   "options": [
+    {
+     "do": "drinking cocoa at the café",
+     "because": "he’s very fond of cocoa"
+    },
+    {
+     "do": "hatching a plan",
+     "because": "he’s got a feeling there’s something he wants to do"
+    },
+    {
+     "do": "having a warm bun",
+     "because": "he’s very fond of warm buns"
+    },
+    {
+     "do": "making cheese, or trying to",
+     "because": "he still hasn’t got cheese worked out"
+    },
+    {
+     "do": "reading up on letters",
+     "because": "he wants to know more about letters"
+    },
+    {
+     "do": "sampling cheese at the market",
+     "because": "he can’t stop thinking about cheesemaking"
+    }
+   ],
+   "situation": {
+    "time": "12:41",
+    "weather": "cloud",
+    "mood": "content",
+    "body": {
+     "food": "all right",
+     "rest": "good",
+     "fun": "low",
+     "company": "low",
+     "comfort": "all right",
+     "newness": "all right"
+    },
+    "plan": "none",
+    "just_did": [
+     "having a careful look at the west edge of the woods",
+     "eating berries on the park bench",
+     "sitting under the old oak",
+     "watching the world go by"
+    ],
+    "lately": [
+     "He danced alone in the plaza and bowed at the end.",
+     "He rewrote one of his rules: “When it’s evening, play.” is now “When it’s evening and it’s raining, play.”",
+     "He decided never to forget this: “Marnie saved me a treat and it made my day.”",
+     "He invented something new to do, and called it Orchard Tree Letter Dance.",
+     "He found out that feathers don’t grow."
+    ],
+    "rules_he_made": [
+     "When it’s evening and I’m bored, don’t be so quick to find a snack.",
+     "When I’m feeling good and it’s foggy, go and see Otto.",
+     "When I’m tired, play.",
+     "When it’s evening and it’s raining, play.",
+     "When my paws are full, go and see Otto.",
+     "When I’m feeling good, go and see Fergus.",
+     "When I’m bored, have a lie down."
+    ]
+   }
+  }
+ ],
+ "days": [
+  {
+   "day": 80,
+   "mood": "content",
+   "jotted": [
+    "Things happened today. I’ll tell you some.",
+    "New from me: Cheesemaking Sniff-Off. I’ll be writing the rules down as soon as I find out what they are.",
+    "I made Weather Window better. It was good before, but now it’s good in more places.",
+    "The fish likes cheese. There was a splash mark. We have something in common now.",
+    "I’ll stop here, because the page has."
+   ]
+  },
+  {
+   "day": 81,
+   "mood": "joyful",
+   "jotted": [
+    "I’m writing this in bed, so forgive the crumbs.",
+    "I’ve got a plan. I’m going to find out if acorns grow. Seeds grow. Acorns might. Has anybody checked?",
+    "I did Well Bounce and I was the best at it. I’m also the only one who does it.",
+    "This evening I counted the fireflies by the pond and got to nine, and then one of them was on my face.",
+    "I’m smiling and there’s nobody here to see it, so you know that it’s real."
+   ]
+  },
+  {
+   "day": 82,
+   "mood": "content",
+   "jotted": [
+    "The sun came out and so did I.",
+    "The flowers I buried by my front door: it’s more flowers now. I did that. Me and the rain.",
+    "Wren likes berries! I gave Wren some berries and got a real smile back. I’m writing that down so I don’t lose it.",
+    "This evening I wrote a new rule for myself: “When I’m bored, have a lie down.” We’ll see.",
+    "Tomorrow: buns."
+   ]
+  },
+  {
+   "day": 83,
+   "mood": "sleepy",
+   "jotted": [
+    "Hello, book.",
+    "I made Hello Square better. It was good before, but now it’s good in more places.",
+    "I wrote some instructions in chalk. Chalk is a very good listener.",
+    "The acorn I buried by my front door: it’s a tiny oak now. I did that. Me and the rain.",
+    "If anyone asks, I do not know anything about a carrot.",
+    "Can’t write any more. Eyes are clos"
+   ]
+  },
+  {
+   "day": 84,
+   "mood": "sleepy",
+   "jotted": [
+    "Today was a day, all right.",
+    "A very good go of Cheesemaking Dig-and-Guess. I bowed afterwards.",
+    "This evening I danced in the plaza all by myself and took a bow. The lampposts were a good audience.",
+    "Otto told me all about moss. I said “mm” in the right places.",
+    "I changed one of my own rules. It wasn’t working. Now it says: “When it’s evening and it’s raining, play.”",
+    "I wonder what the fish is doing."
+   ]
+  }
+ ]
+}
