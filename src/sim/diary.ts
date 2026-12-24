@@ -96,6 +96,9 @@ const LINES: Record<string, readonly string[]> = {
   'believes:0': ['I’ve been thinking about what I am. I’ve got as far as this. {what}', 'I worked something out, lying very still. {what}'],
   'rethinks:0': ['I used to think something else, but now I think this. {what}', 'I changed my mind about a big thing. {what}'],
   'heard:0': ['A voice spoke to me today. It said “{what}” and then there was nobody there. I’ve been thinking about it.', 'Somebody said “{what}”. I looked behind the oak. Nobody. I’ll keep it anyway.', 'I heard it again, the voice. It said “{what}”.'],
+  'kite:0': ['I worked on my kite. There’s paper in my fur and string on everything.', 'Kite business today. The paper and I had words.'],
+  'fly:0': ['I took my kite out. My neck is tired from looking up.', 'The kite and I went out. One of us was in charge, and I think it was the wind.', 'I had the sky on a string for a while.'],
+  'wished:0': ['I made a wish. {what} I said it out loud, in case anybody collects them.', 'I thought about it all day, and it came out like this. {what} That’s all. I only wanted it written down.'],
   'own:0': ['I did {what} and I was the best at it. I’m also the only one who does it.', '{what} went well today. I think it might catch on.', 'A very good go of {what}. I bowed afterwards.'],
   'own:1': ['{what} went wrong. I checked with the inventor and he doesn’t know why either.', 'I was bad at {what} today, and I MADE IT UP.'],
   'dropped:0': ['I’ve stopped doing {what}. It was a good name, and that was the good part.', 'Goodbye, {what}. Not every idea has legs. That one had one leg.'],
@@ -154,7 +157,13 @@ const WHEN = (hour: number): string => (hour < 4 ? 'In the middle of the night' 
 /** Turn everything since the last entry into a page. Returns null when there is too little to say. */
 export function writeDiary(s: SimState): DiaryEntry | null {
   // He often turns in after midnight, but the page still belongs to the day before.
-  const day = Math.floor((s.hours - 5) / 24) + 1;
+  let day = Math.floor((s.hours - 5) / 24) + 1;
+  const last = s.diary.at(-1);
+  if (last && s.hours % 24 >= 5 && s.hours % 24 < 9) {
+    // Going back to bed at dawn is no time to write up a day that has hardly begun, or it would get no page of its own.
+    if (last.day >= day - 1) return null;
+    day--;
+  }
   if (s.today.length < 3 || s.diary.at(-1)?.day === day) return null;
   // Its own generator, so how he phrases things can never change how he lives.
   const rng = new Rng(Math.imul(day, 0x9e3779b1) ^ s.rng);

@@ -32,7 +32,8 @@ jobs:
     # Copies of this repository don't get a life of their own by accident.
     if: github.ref_name == github.event.repository.default_branch && (github.event_name != 'issues' || (github.event.issue.user.id == github.event.repository.owner.id && startsWith(github.event.issue.title, 'To Biscuit')))
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    # Two hours of thinking at most, and his diary afterwards.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

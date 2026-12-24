@@ -5,8 +5,11 @@ import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
 import { recipeText } from '../sim/dairy';
+import { kiteText, wentText } from '../sim/kite';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
+import { foundText, questionText, rightSoFar, tallyOf, times } from '../sim/notebook';
+import { hunchText } from '../sim/nights';
 import { lyingNote, wordsOf, type Note } from '../sim/notes';
 import { listing, type Program } from '../sim/code';
 import { sureness } from '../sim/self';
@@ -156,7 +159,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -192,6 +195,20 @@ export class Card {
         return li;
       }), ...(aim.at + 1 < aim.steps.length ? [Object.assign(document.createElement('li'), { textContent: 'And then he’ll see' })] : []));
     }
+    const { book } = g;
+    const q = book.asking;
+    $('book-part').hidden = !q && !book.found.length;
+    const { pro, con } = q ? tallyOf(q) : { pro: 0, con: 0 };
+    $('wondering').replaceChildren(...(q ? [item(`Wondering: ${questionText(q.matter)}?`, `He thinks ${q.yes ? 'yes' : 'no'}.${q.trials.length ? ` Seen: ${pro} for, ${con} against.` : ' He hasn’t tested it yet.'}${q.why ? ` “${q.why}”` : ''}`)] : []));
+    $('found').replaceChildren(...[...book.found].reverse().slice(0, 4).map((f) => item(foundText(f), `${when(s, f.hours)}. ${f.yes === null ? `He looked ${times(f.times)}` : `He’d guessed ${f.yes === f.guess ? 'right' : 'wrong'}`}.`)));
+    const score = rightSoFar(book);
+    $('book-score').textContent = score.of > 1 ? `Guessed right so far: ${score.right} of ${score.of}.` : '';
+    const { hunch, past: dreamt } = g.nights;
+    $('dream-part').hidden = !hunch && !dreamt.length;
+    $('dreamt').replaceChildren(
+      ...(hunch ? [item(`Hunch: ${hunchText(hunch)}.`, `He dreamed ${hunch.of.toLocaleString('en')} ways that cheese might work, and this did best in more of them than anything else. He hasn’t tasted it yet.`)] : []),
+      ...[...dreamt].reverse().slice(0, 4).map((h) => item(`He dreamed of ${hunchText(h)}.`, `${when(s, h.at)}. ${h.right ? 'It was right' : 'It was no better than his best'}: it came out as ${h.got}.`)),
+    );
     $('notes-part').hidden = g.notes.length === 0;
     $('notes').replaceChildren(...[...g.notes].reverse().slice(0, 8).map((n) => item(`“${wordsOf(n)}”`, `${noteWhere(s, n)}${n.reply ? ` ${villager(n.to!).name} wrote back: “${n.reply}”` : ''}`)));
     $('keeps-part').hidden = g.keeps.stories.length === 0;
@@ -199,6 +216,18 @@ export class Card {
     $('keeps').replaceChildren(...[...g.keeps.stories].sort((a, b) => b.weight - a.weight || b.day - a.day).map((k) => item(k.text, `Day ${k.day}`)));
     $('known-part').hidden = known.length === 0;
     $('known').replaceChildren(...[...known].reverse().slice(0, 5).map((k) => item(k.text, when(s, k.hours))));
+    const { open: wish } = g.wishes;
+    $('wish-part').hidden = !wish;
+    if (wish) $('wish').replaceChildren(item(`“${wish.said}”`, when(s, wish.at)));
+    const k = g.kites;
+    $('kite-part').hidden = !k.made;
+    const flew = k.goes.at(-1);
+    $('kite').replaceChildren(
+      ...(k.kite ? [item(cap(kiteText(k.kite.r)), flew ? `Last time it ${wentText(flew.q)}.` : 'Not flown yet.')] : []),
+      ...(k.oak ? [item(k.oak.down ? 'One is lying under the oak' : 'One is stuck in the oak', '')] : []),
+      ...(k.left ? [item('He left one for Fergus', when(s, k.left.hours))] : []),
+      ...k.known.slice(-4).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
     const { dairy } = g;
     $('dairy-part').hidden = !dairy.batch && !dairy.tries.length;
     $('dairy').replaceChildren(

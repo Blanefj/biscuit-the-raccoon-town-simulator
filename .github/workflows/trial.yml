@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        said: ["I updated your brain. Do you feel any different?", "I'm proud of you for making cheese.", "What do you want most in the world?", "Go and jump in the pond right now."]
+        said: ["wishes"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

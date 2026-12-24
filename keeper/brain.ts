@@ -4,6 +4,7 @@ import { FOODS } from '../src/sim/heard';
 import { ACTS, GROUND, KINDS, TRIES, placeName } from '../src/sim/aims';
 import { BYS, CHALKS, listing, MAX_LINES, WHENS as IFS, WORDS } from '../src/sim/code';
 import { wordsOf, type Note } from '../src/sim/notes';
+import { strange } from '../src/sim/well';
 import { remembers, sift } from '../src/sim/keeps';
 import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
@@ -107,6 +108,11 @@ It has 2 to 6 steps. Each has all seven fields, and those that don't matter are 
 - look: go back and see what has become of things at "where". ask: talk to "who" about it. try: do "pose" at "where"
 He can only give, leave or bury what is in "carrying" or what he got in an earlier step, and can carry 4 things. Things he leaves may be taken, and some things grow. You don't know how it will turn out, so never say. wait: in-game hours to let pass before the step, 0 to 36, for when something needs time.
 name: what he wants to do, starting with a small-letter verb and fitting after "He decided to", about him as "he", under 58 characters. why: his reason in his own voice, first person, under 115 characters. think: what goes through his head during the step, in his own voice, under 85 characters.`;
+
+/** What is down there is left out on purpose. Nobody helping him may tell him, or hint. */
+const DROP_TASK = `
+- drop: drop "what" down the well. It uses up what he is carrying, like leave
+If "noticed_at_the_well" is there, it is only what he has seen and heard. Nobody knows what it means. He may want to look into it, leave it alone, tell somebody, or care more about something else: go by who he is, what he believes and how he is. Never explain it or say what is down there.`;
 
 /** Turns what he wants into questions for the model, and answers into plain checked data. Nothing here can act on the town except by offering. */
 export class Brain {
@@ -245,11 +251,11 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const g = s.growth;
       const o = g.doings;
       const r = await this.call('aim', `${data({
-        believes: believes(s), remembers: remembers(s), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
+        believes: believes(s), remembers: remembers(s), ...(strange(s).length ? { noticed_at_the_well: strange(s) } : {}), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
         lyingAbout: o.lying.filter((l) => l.by === 'biscuit').slice(-8).map((l) => ({ what: l.kind, where: l.spot, buried: l.buried })), made: g.creations.slice(-4).map((c) => c.design.name),
         friends: Object.fromEntries(VILLAGERS.map((v) => [v.id, { job: v.job, closeness: round(s.friends[v.id]), likes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) > 0.25), dislikes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) < 0) }])),
         before: o.past.slice(-12).map((p) => ({ plan: p.name, worked: p.done })), mood: s.body.mood, lately: lately(s),
-      })}\n${AIM_TASK}`, 2500, AIM_SCHEMA);
+      })}\n${AIM_TASK}${s.below ? DROP_TASK : ''}`, 2500, AIM_SCHEMA);
       return !!r && sim.offerScheme(w.id, r);
     }
     if (w.kind === 'remember') {

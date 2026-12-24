@@ -1,10 +1,18 @@
-import { it } from 'vitest'; import { readFileSync } from 'node:fs';
-import { askLocal, connectLocal, localUrl, mull, clockOf } from '../keeper/local'; import { plan } from '../keeper/plan';
-const url = localUrl(process.env.LOCAL_MIND);
-it.runIf(url)('rehearse', async () => {
-  const life = JSON.parse(readFileSync('../life/life.json', 'utf8')); const ask = askLocal(connectLocal(url!));
-  const told = await plan(life, { rules: __RULES__, now: Date.now(), help: () => null, words: [{ id: 9999, said: process.env.SAID! }] });
-  process.stdout.write(`T SAID ${process.env.SAID}\n`); let k = 0;
-  await plan(told, { rules: __RULES__, now: Date.now(), help: () => null, mulling: 200_000, mull: async (s, c) => { if (k >= 8) throw new Error('enough'); const a = await mull(ask, s, c); k++;
-    process.stdout.write(`T  ${clockOf(s.hours)} [${s.body.mood}] ${c.could.find((x) => x.key === a?.key)?.label} “${a?.thought}”${a?.musing ? ` … ${a.musing}` : ''}\n`); return a; } });
+import { execSync } from 'node:child_process';
+import { it } from 'vitest';
+import { askLocal, connectLocal, localUrl, wish } from '../keeper/local';
+import { Simulation } from '../src/sim/simulation';
+import { stuckOn } from '../src/sim/wishes';
+it('wishes', async () => {
+  const f = JSON.parse(execSync('cat ../life/life.json', { encoding: 'utf8', maxBuffer: 1e9 }));
+  const ask = askLocal(connectLocal(localUrl(process.env.LOCAL_MIND)!));
+  for (const name of ['pastry wheels', 'puppets', 'drums', 'umbrellas', 'lighthouses', 'honey bees', 'riddles', 'maps', 'snowflakes', 'pottery', 'rafts', 'clocks']) {
+    const s = new Simulation(structuredClone(f.state)).state;
+    const i = { name, theme: 'making' as const, heat: 0.9, since: 0, facts: [], questions: [`How ${name} are made`], tries: 0 };
+    s.growth.interests = [i];
+    const o = { id: 1, about: name, said: `I wish I could do something with ${name}, and not only read about it.`, at: s.hours };
+    s.growth.wishes.open = o;
+    const from = Date.now();
+    console.log(`T ${name} | stuck ${stuckOn(s, i)} | ${await wish(ask, s, o)} | ${Date.now() - from}ms`);
+  }
 }, 600_000);

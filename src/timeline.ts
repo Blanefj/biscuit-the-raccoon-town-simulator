@@ -20,7 +20,11 @@ export type Gift =
   | { n: number; kind: 'program'; args: Parameters<Simulation['offerProgram']> }
   | { n: number; kind: 'aim'; args: Parameters<Simulation['offerScheme']> }
   | { n: number; kind: 'choice'; args: Parameters<Simulation['offerChoice']> }
+  | { n: number; kind: 'guess'; args: Parameters<Simulation['offerGuess']> }
+  | { n: number; kind: 'wish'; args: Parameters<Simulation['offerWish']> }
+  | { n: number; kind: 'settled'; args: Parameters<Simulation['offerWishOver']> }
   | { n: number; kind: 'death'; args: Parameters<Simulation['offerDeath']> }
+  | { n: number; kind: 'well'; args: Parameters<Simulation['offerWell']> }
   | { n: number; kind: 'heard'; args: Parameters<Simulation['offerWord']> };
 
 /** What the keeper publishes. From this alone, any page can work out exactly where he is at any moment. */
@@ -51,7 +55,11 @@ export function give(sim: Simulation, g: Gift): boolean {
     case 'program': return sim.offerProgram(...g.args);
     case 'aim': return sim.offerScheme(...g.args);
     case 'choice': return sim.offerChoice(...g.args);
+    case 'guess': return sim.offerGuess(...g.args);
+    case 'wish': return sim.offerWish(...g.args);
+    case 'settled': return sim.offerWishOver(...g.args);
     case 'death': return sim.offerDeath(...g.args);
+    case 'well': return sim.offerWell(...g.args);
     case 'heard': return sim.offerWord(...g.args);
   }
 }

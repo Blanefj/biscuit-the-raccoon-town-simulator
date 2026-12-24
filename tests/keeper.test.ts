@@ -200,6 +200,9 @@ const ideas = (now: number) => {
 /** Somebody arriving at this moment, with only the file to go by. */
 const arrive = (f: LifeFile, now: number): Timeline => { const t = new Timeline(JSON.parse(JSON.stringify(f)) as LifeFile); while (t.n < t.tickAt(now)) t.step(); return t; };
 
+/** Things that happen once, whatever anybody thinks of. */
+const oneOff = (k: Gift['kind']): boolean => k === 'death' || k === 'well';
+
 describe('the one town', () => {
   it('is the same for a page left open on old news and one that has just arrived', async () => {
     let now = NOON;
@@ -252,16 +255,16 @@ describe('the one town', () => {
     expect([...quiet]).toEqual([]);
     expect(calm.gifts).toEqual(first.gifts.filter((g) => g.n > calm.n));
     // An idea answering a wish he never gets round to having stands in for any that a change knocks out.
-    const lost: LifeFile = { ...first, gifts: first.gifts.filter((g) => g.kind !== 'death').map((g) => ({ ...g, args: [999, ...g.args.slice(1)] }) as unknown as Gift) };
+    const lost: LifeFile = { ...first, gifts: first.gifts.filter((g) => !oneOff(g.kind)).map((g) => ({ ...g, args: [999, ...g.args.slice(1)] }) as unknown as Gift) };
     const now = NOON + MIN;
     const redo = new Set<Gift['kind']>();
     const heard = await plan(lost, { rules: 'r', now, redo, help: () => null, words: [{ id: 3, said: 'Hello Biscuit' }] });
     expect([...redo].sort()).toEqual([...new Set(lost.gifts.map((g) => g.kind))].sort());
-    expect(heard.gifts.map((g) => g.kind).filter((k) => k !== 'death')).toEqual(['heard']);
+    expect(heard.gifts.map((g) => g.kind).filter((k) => !oneOff(k))).toEqual(['heard']);
     // The same helper, which would otherwise say it had only just been asked.
     const mended = await plan(heard, { rules: 'r', now: now + MIN, redo, help: (s, again) => helper.consider(s, again) });
-    expect(mended.gifts.filter((g) => g.kind !== 'heard' && g.kind !== 'death').length).toBeGreaterThan(0);
-    for (const g of mended.gifts) if (g.kind !== 'heard' && g.kind !== 'death') expect(g.n).toBeGreaterThan(mended.n + LEAD);
+    expect(mended.gifts.filter((g) => g.kind !== 'heard' && !oneOff(g.kind)).length).toBeGreaterThan(0);
+    for (const g of mended.gifts) if (g.kind !== 'heard' && !oneOff(g.kind)) expect(g.n).toBeGreaterThan(mended.n + LEAD);
     expect(arrive(mended, now + MIN + AHEAD * TICK_MS).taken).toEqual(mended.gifts);
   }, 60_000);
   it('never changes a moment that somebody may already be watching', async () => {

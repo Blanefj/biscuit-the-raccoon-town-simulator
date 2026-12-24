@@ -118,10 +118,10 @@ export function pull(s: SimState, who: Who): { score: number; why: string } | nu
   const friend = (who === 'biscuit' ? s.friends[l.who] : s.folk?.[who]?.friends[l.who]) ?? 0.2;
   const hour = s.hours % 24;
   if (since < 9 || hour < 6.5 || hour > 21.5) return null;
-  if (stage < 4) return { score: 0.35 + stage * 0.2 + friend * 0.4, why: 'He can’t stop wondering about Fergus.' };
+  if (stage < 4) return { score: 0.35 + stage * 0.2 + friend * 0.4, why: 'he can’t stop wondering about Fergus' };
   // Grief comes round less often as the days pass, and is never quite gone.
   const days = (s.hours - l.since) / 24;
-  return { score: (0.3 + friend * 0.7) * Math.max(0.25, 1 - days / 24), why: 'He was thinking about Fergus.' };
+  return { score: (0.3 + friend * 0.7) * Math.max(0.25, 1 - days / 24), why: 'he’s been thinking about Fergus' };
 }
 /** Fergus’s neighbours, for anyone listing who is left. */
 export const MOURNERS: readonly Who[] = ['biscuit', ...VILLAGERS.filter((v) => v.id !== 'fergus').map((v) => v.id)];

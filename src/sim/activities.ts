@@ -218,6 +218,13 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'taste', label: 'trying the cheese he made', idea: ['It should be something by now.', 'Time to find out what I’ve done.'], hours: [7, 22], rest: 1, rainproof: true, traits: { foodie: 0.8 },
     steps: [{ at: 'porch', pose: 'sniff', secs: [6, 10], think: ['It smells… like something.'] }, { at: 'porch', pose: 'eat', secs: [8, 12], think: ['Small bite. Brave face.'] }],
     gain: { curiosity: 0.2, fun: 0.2, comfort: 0.25 }, outcomes: [ok('peer', 0.05, 'Hm.')] },
+  { id: 'kite', label: 'making a kite', idea: ['Paper. Sticks. String. It’s practically a kite already.', 'I know what to do about the kite.'], hours: [7, 18], shop: 'library', rest: 5, weather: ['sun', 'cloud', 'fog'], traits: { curious: 0.7 },
+    steps: [{ at: 'libraryPapers', pose: 'peer', secs: [6, 9], think: ['Does anybody want these? No? Good.'] }, { at: 'porch', pose: 'dig', secs: [26, 36], think: ['Stick goes this way. Other stick goes the other way.', 'Hold still, corner.', 'More string. There’s always room for more string.'] }],
+    gain: { curiosity: 0.25, fun: 0.25 }, outcomes: [ok('cheer', 0.2, 'It looks like a kite. From here.')] },
+  // Where he takes it, and what it does up there, depend on the kite and the wind.
+  { id: 'fly', label: 'flying his kite', idea: ['I think the kite wants to go out.', 'Is that wind? That’s wind!'], hours: [7, 19.5], rest: 5, weather: ['sun', 'cloud'], traits: { curious: 0.3 }, lively: true,
+    steps: [{ at: 'meadow', pose: 'stargaze', secs: [38, 56], think: ['Come on, wind. I’m ready. I’ve got the string.', 'Let it out a bit. Now hold on. Now let it out.', 'What does it look like from up there?'] }],
+    gain: { fun: 0.42, curiosity: 0.12, energy: -0.02 }, outcomes: [ok('peer', 0.1, 'Hm.')] },
   { id: 'tinker', label: 'rewriting his own rules', idea: ['Time to have a look at how I work.', 'Some of my rules need looking at.'], hours: [7, 22], rest: 8, traits: { curious: 0.5 },
     steps: [{ at: 'here', pose: 'read', secs: [16, 24], think: ['Who wrote this? Oh. Me.', 'If this, then… no. If NOT this…', 'That one stays. That one’s on thin ice.'] }], gain: { curiosity: 0.2, comfort: 0.05 }, outcomes: [ok('cheer', 0.15, 'Better. Probably.')] },
   { id: 'scheme', label: 'hatching a plan', idea: ['I want something, and I’m about to find out what.', 'Shh. I’m having an idea.'], hours: [6.5, 21], rest: 3, weather: ['sun', 'cloud', 'fog'], traits: { curious: 0.6 },

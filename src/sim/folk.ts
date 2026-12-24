@@ -16,7 +16,7 @@ const NATURE: Record<string, Temperament> = {
   fergus: { curious: 0.4, lazy: 0.9, social: 0.7, foodie: 0.6, tidy: 0.35 },
 };
 /** Inventing, building and programming still belong to Biscuit alone. */
-const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste']);
+const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly']);
 /** Ticks between turns when standing still. Divides a second exactly. */
 const STRIDE = 10;
 const AT_HOME: ReadonlySet<string> = new Set(['bed', 'pantry', 'homeWindow']);
