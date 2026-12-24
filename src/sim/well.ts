@@ -153,5 +153,5 @@ function notice(s: SimState, b: Below, kind: SignKind, text: string, note: strin
 }
 /** Leaning toward the well, or away from it, by how things stand. 1 is neither. */
 export const leaning = (s: SimState, p: { x: number; y: number }): number => (s.below && from(p) < 160 ? clamp(1 + s.below.drawn * 0.8 - s.below.wary * 0.9, 0.2, 1.8) : 1);
-/** Plain facts, for whoever is helping him think. */
-export const strange = (s: SimState, most = 6): string[] => (s.below?.facts ?? []).slice(-most).map((f) => `Day ${Math.floor(f.hours / 24) + 1}, ${Math.floor(f.hours % 24)}:00: ${f.text}`);
+/** Plain facts, for whoever is helping him think. They fade in a few days, so that nothing keeps bringing him back to it but himself. */
+export const strange = (s: SimState, most = 6): string[] => (s.below?.facts ?? []).filter((f) => s.hours - f.hours < 72).slice(-most).map((f) => `Day ${Math.floor(f.hours / 24) + 1}, ${Math.floor(f.hours % 24)}:00: ${f.text}`);

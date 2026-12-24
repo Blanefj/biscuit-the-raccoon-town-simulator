@@ -100,6 +100,8 @@ describe('Biscuit and the well', () => {
     expect(heard[0]).not.toMatch(/at_the_well/);
     expect(heard[1]).toMatch(/There was a light down the well/);
     expect(heard[1]).not.toMatch(/creature|something lives|alive|evol/i);
+    sim.state.below.facts[0]!.hours -= 80;
+    expect(strange(sim.state)).toEqual([]);
   });
   it('stays small enough to save, over many days', () => {
     const sim = new Simulation(undefined, 9);
