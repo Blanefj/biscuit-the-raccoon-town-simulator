@@ -80,9 +80,11 @@ export function makeOfIt(said: string): Word {
     if (words.length > 0 && words.length <= 3 && !/\b(it|you|me|him|her|them|this|us|what|i)\b/.test(after!)) name = tidyName(after);
     if (name && (named(name) || FOODS.some((f) => FOOD[f].test(name!)) || PLACES.some((p) => PLACE[p.id].test(name!)))) name = null;
   }
-  const feeling = UNKIND.test(q) || /\b(don['’]?t|not) (love|like|good|happy)\b/.test(q) ? -0.4 : KIND.test(q) ? 0.7 : 0.15;
+  // Being sorry about something can come with a thank you.
+  const thanks = /\b(thanks?|thank you|appreciate)\b/.test(q) && !/\b(no thanks?|hate)\b/.test(q);
+  const feeling = thanks ? 0.7 : UNKIND.test(q) || /\b(don['’]?t|not) (love|like|good|happy)\b/.test(q) ? -0.4 : KIND.test(q) ? 0.7 : 0.15;
   const who = VILLAGERS.find((v) => v.id === friend)?.name;
-  const thought = name ? `A voice said “${name}”. Now it’s all I can think about.`
+  const thought = /\b(your|the|a) (note|letter)\b/.test(q) && !name ? 'Somebody READ it. My note. They really read it.' : name ? `A voice said “${name}”. Now it’s all I can think about.`
     : who ? `Somebody said something about ${who}. I should go and see.`
       : food ? 'A voice mentioned FOOD. I heard it quite clearly.'
         : place ? 'Somebody reminded me of a place. My feet are thinking about it.'

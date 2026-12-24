@@ -1,8 +1,9 @@
 import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
 import { FOODS } from '../src/sim/heard';
-import { ACTS, GROUND, KINDS, TRIES } from '../src/sim/aims';
+import { ACTS, GROUND, KINDS, TRIES, placeName } from '../src/sim/aims';
 import { BYS, CHALKS, listing, MAX_LINES, WHENS as IFS, WORDS } from '../src/sim/code';
+import { wordsOf, type Note } from '../src/sim/notes';
 import { remembers, sift } from '../src/sim/keeps';
 import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
@@ -139,8 +140,8 @@ export class Brain {
   async hear(sim: Simulation, said: string): Promise<unknown> {
     const s = sim.state;
     try {
-      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', believes: believes(s), remembers: remembers(s), lately: lately(s) })}
-A kind voice that Biscuit can't see has just said "said" to him. Decide what he makes of it.
+      const r = (await this.call('heard', `${data({ said, mood: s.body.mood, interests: s.growth.interests.map((i) => i.name), made: s.growth.creations.slice(-5).map((c) => c.design.name), building: s.growth.project?.design.name ?? '', believes: believes(s), remembers: remembers(s), lately: lately(s), notes_he_left: s.growth.notes.slice(-4).map((n) => ({ where: placeName(n.spot), to: n.to ?? 'whoever finds it', words: wordsOf(n) })) })}
+A kind voice that Biscuit can't see has just said "said" to him. Decide what he makes of it. If it is about a note, work out which of "notes_he_left" is meant, and let his thought show that he knows.
 thought: what goes through his head, under 90 characters, in his own voice, answering what was really said. feeling: from -2 (it hurts) to 2 (it makes his day). topic: the one subject it makes him curious about, 1 to 3 words, lower case, or "" if there is none. theme: the closest one to the topic. questions: up to 3 short questions about the topic that he would type into a search box. friend, place and food: only if the words point to one.
 ${BELIEF_TASK}`, 1500, shape({
         thought: { type: 'string' }, feeling: { type: 'integer' }, topic: { type: 'string' }, theme: { type: 'string', enum: THEMES }, questions: strings,
@@ -172,6 +173,21 @@ paragraphs: 3 to 5 for each page, of one to three sentences, each under 200 char
     } catch (e) { this.log(`no help with the diary (${typeof (e as { status?: unknown } | null)?.status === 'number' ? (e as { status: number }).status : 'no reply'})`); }
     this.log(`diary: ${out.size} of ${days.length} pages written, ${this.ledger.sofar}`);
     return out;
+  }
+
+  /** The words of one note. */
+  async note(s: SimState, n: Note): Promise<string | null> {
+    let words: string | null = null;
+    try {
+      const r = (await this.call('diary', `${data({ to: n.to ? VILLAGERS.find((v) => v.id === n.to) : 'nobody he can see: go by "plan" and "why"', left: placeName(n.spot), plan: n.about, why: n.why, lately: s.memories.filter((m) => m.hours <= n.hours && n.hours - m.hours < 40).map((m) => m.text).slice(-10), believes: believes(s), earlier_notes: s.growth.notes.filter((x) => x.hours < n.hours).slice(-3).map(wordsOf) })}
+Write the note Biscuit has left. It is what is really on the paper, in his own words, to whoever it is for.
+His voice is plain, sincere and funny without knowing it. Short sentences. He has something he really wants to say, or ask, to this one reader: go by "plan" and "why", and mention at most one real thing from "lately". Invent no events and make no promises about where anything is. Nothing poetic and no similes. Don't repeat an earlier note.
+words: the whole note, 2 to 4 short sentences, under 230 characters altogether, on one line, ending with his name. He may add a P.S.`, 1500, shape({ words: { type: 'string' } }))) as { words?: unknown } | null;
+      const all = plain(r?.words, 261);
+      if (all && all.length >= 12 && all.length <= 260) words = all;
+    } catch { /* he has his own words for it */ }
+    this.log(`note: ${words ? 'written' : 'in his own words'}, ${this.ledger.sofar}`);
+    return words;
   }
 
   private call(kind: Kind, user: string, maxTokens: number, schema: Record<string, unknown>): Promise<unknown> {

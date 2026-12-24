@@ -12,6 +12,7 @@ import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled 
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
+import { tellNote } from './notes';
 import { keep, readyToKeep, recall } from './keeps';
 import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
 import { checkNotion, pastime } from './pastimes';
@@ -580,6 +581,8 @@ export class Simulation {
     if (telling > 1) page.telling = telling;
     return true;
   }
+  /** The words of a note he has left. This changes nothing he does either. */
+  offerNote(hours: number, spot: string, words: string): boolean { return tellNote(this.state, hours, spot, words); }
   offerKeeps(id: number, stories: unknown, gist: unknown, belief: unknown = null): boolean {
     if (!this.wanted(id, 'remember') || !keep(this.state, stories, gist, this.mark)) return false;
     this.state.growth.want = null;

@@ -69,9 +69,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 /* A long name and its note don't fit on one line, so the note drops below. */
 #interests li, #skills li, #friends li, #favourites li, #dairy li { flex-wrap: wrap; row-gap: 0; }
 #interests small, #skills small, #friends small, #favourites small { margin-left: auto; }
-#keeps li, #self li, #aim li, #known li, #rules li, #programs li, #facts li, #creations li, #pastimes li { display: block; }
+#notes li, #keeps li, #self li, #aim li, #known li, #rules li, #programs li, #facts li, #creations li, #pastimes li { display: block; }
 #facts li { line-height: 1.3; padding: 5px 0; }
-#keeps small, #self small, #aim small, #known small, #rules small, #programs small, #facts small, #creations small, #pastimes small { display: block; white-space: normal; }
+#notes small, #keeps small, #self small, #aim small, #known small, #rules small, #programs small, #facts small, #creations small, #pastimes small { display: block; white-space: normal; }
 #aim-steps { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
 #aim-steps li { position: relative; padding: 3px 0 3px 24px; }
 #aim-steps li::before { content: ''; position: absolute; left: 3px; top: 6px; width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 50%; }

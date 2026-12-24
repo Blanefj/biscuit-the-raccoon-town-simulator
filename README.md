@@ -64,6 +64,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `folk.ts` is the neighbours. Each has needs, choices, memories, tastes and friendships of their own, run by the same code as Biscuit, with their trade as a strong habit. Plans, inventing, building, programming and diaries are still only his
 - `diary.ts` writes a page each night from things that really happened
 - `src/sound/` is the music and the town's sounds, made in the browser with no recordings. `score.ts` writes the tune from the time, so everyone hears the same one, and `cues.ts` listens to the simulation without touching it
+- `src/sim/notes.ts` is the notes he leaves about the town. Tap one to read it. He always has words of his own, and the AI may find better ones
 - `src/sim/keeps.ts` is long-term memory: every five days or so he puts away one to three things for good, each tied to a real day, and they feed back into his thoughts, plans and answers
 - `src/sim/dairy.ts` is cheesemaking: what really happens to milk, which he has to find out by changing one thing at a time
 - `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it

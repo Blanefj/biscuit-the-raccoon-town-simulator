@@ -1,4 +1,5 @@
 import { stageOf } from './loss';
+import { answered, gatherNotes, keepNote } from './notes';
 import type { Activity, Outcome } from './activities';
 import { plain } from './crafts';
 import { hypot, pow } from './exact';
@@ -116,6 +117,7 @@ const cheerUp = (s: SimState, who: VillagerId, by: number): void => { const m = 
 export function settle(s: SimState, r: Rng, mark: Mark): void {
   const g = s.growth.doings;
   const wet = s.weather.kind === 'rain';
+  gatherNotes(s);
   const lose = (l: Lying, by: Gone['by']): void => {
     g.lying.splice(g.lying.indexOf(l), 1);
     if (l.by === 'biscuit') { g.gone.push({ id: l.id, kind: l.kind, spot: l.spot, by, hours: s.hours, seen: false }); if (g.gone.length > 12) g.gone.shift(); }
@@ -193,6 +195,7 @@ export function lookAbout(s: SimState, mark: Mark): string | null {
     }
     g.lying.splice(g.lying.indexOf(l), 1);
     if (l.says) {
+      answered(s, l.by, l.says);
       mark('aimed', `${name(l.by)} wrote back to me! It said: “${l.says}”`, `${name(l.by)} wrote back to him: “${l.says}”`, 0.45);
       s.spirits = clamp(s.spirits + 0.3, -1);
       return `A note! For ME! “${l.says}”`;
@@ -337,7 +340,7 @@ export function hatch(s: SimState, r: Rng, mark: Mark): void {
     const recent = g.past.slice(-5).map((p) => family(p.key));
     // No more plans for someone he knows is gone.
     const gone = stageOf(s.lost, 'biscuit') >= 3 ? s.lost!.who : null;
-    const all = ideas(s, r).filter((i) => !gone || !i.steps.some((t) => t.who === gone)).map((i) => ({ i, v: i.want * pow(0.35, i.urge ? 0 : g.past.filter((p) => p.key === i.key).length) * (i.urge ? 1 : pow(0.45, recent.filter((f) => f === family(i.key)).length)) * (0.5 + r.next()) }));
+    const all = ideas(s, r).filter((i) => !gone || (i.from !== gone && !i.steps.some((t) => t.who === gone))).map((i) => ({ i, v: i.want * pow(0.35, i.urge ? 0 : g.past.filter((p) => p.key === i.key).length) * (i.urge ? 1 : pow(0.45, recent.filter((f) => f === family(i.key)).length)) * (0.5 + r.next()) }));
     pick = all.sort((a, b) => b.v - a.v)[0]?.i ?? null;
   }
   if (!pick) return;
@@ -445,6 +448,7 @@ export function carryOn(s: SimState, r: Rng, d: Doing, mark: Mark, think: (t: st
   const put = (buried: boolean): void => {
     g.bag.splice(g.bag.indexOf(t.what!), 1);
     g.lying.push({ id: s.growth.nextId++, kind: t.what!, spot: t.where!, by: 'biscuit', for: buried ? null : t.who, since: s.hours, buried, stage: 0, grown: 0, seen: true });
+    if (t.what === 'note' && !buried) keepNote(s, s.hours, t.where!, t.who);
   };
   if (t.do === 'get') { if (g.bag.length >= 4) g.bag.shift(); g.bag.push(t.what!); if (t.what === 'carrot') pinched(s, r); }
   else if ((t.do === 'leave' || t.do === 'bury' || t.do === 'give') && !g.bag.includes(t.what!)) { a.steps.splice(a.at, 0, step('get', 'I had one. Where did it go? Another one, then.', { what: t.what })); return; }

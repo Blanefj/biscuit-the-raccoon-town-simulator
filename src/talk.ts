@@ -2,7 +2,7 @@ import { recipeText } from './sim/dairy';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
 import { onTrial, ruleText } from './sim/rules';
-import { aimName, itemName, KINDS, mutter, stepText } from './sim/aims';
+import { aimName, itemName, KINDS, mutter, placeName, stepText } from './sim/aims';
 import { listing, onSlate } from './sim/code';
 import { onHisMind } from './sim/heard';
 import { foodName, isOpen } from './sim/mind';
@@ -10,6 +10,7 @@ import type { Pastime } from './sim/pastimes';
 import type { About } from './sim/self';
 import type { FoodId, Need, SimState } from './sim/state';
 import { place, PLACES, type PlaceId, type Pt } from './sim/town';
+import { wordsOf } from './sim/notes';
 import { villager, VILLAGERS, type VillagerId } from './sim/villagers';
 import { doingNow } from './ui/watch';
 
@@ -143,6 +144,12 @@ function reply(q: string, s: SimState, n: number): string {
   // ---- Next, instead, plans
   if (has(/\b(next|later|tomorrow|plans?|planning|going to do|after (this|that)|soon)\b/)) return next(s, n);
   if (has(/\b(else|instead|nearly|almost|consider\w*)\b/)) return s.doing?.tempted.length ? `I nearly went for ${mine(list(s.doing.tempted))}. It was close.` : 'Not this time. My feet had already decided.';
+  // ---- Notes he has left
+  if (has(/\b(notes?|letters?)\b/) && g.notes.length && !has(/\bmusic\b/)) {
+    const to = VILLAGERS.find((v) => new RegExp(`\\b${v.id}\\b`).test(q))?.id;
+    const x = [...g.notes].reverse().find((y) => !to || y.to === to);
+    if (x) return `I left ${x.to ? `${villager(x.to).name} a note` : 'a note'} ${placeName(x.spot).replace('his', 'my')}. It says: “${wordsOf(x)}”${x.reply ? ` And I got one BACK. “${x.reply}”` : ''}`;
+  }
   // ---- What he has kept for good
   if (g.keeps.stories.length && has(/\b(long ago|long time ago|never forget|always remember|(remember|matters?) (the )?most|(favourite|oldest|first|best|important) memor(y|ies)|your (whole )?life|life story|life been|tell me a story|your (story|stories|memories)|do you remember)\b/)) {
     if (g.keeps.gist && has(/\blife\b|\byour story\b/)) return g.keeps.gist;

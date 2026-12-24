@@ -19,6 +19,7 @@ import { dayOf, formatHour, hourOf } from './sim/clock';
 import { MOODS } from './sim/poses';
 import { creation } from './sim/growth';
 import { place } from './sim/town';
+import { lies } from './sim/aims';
 import { VILLAGERS } from './sim/villagers';
 import { AskPanel } from './ui/ask';
 import { Book, duration, Return } from './ui/book';
@@ -66,6 +67,13 @@ async function start(): Promise<void> {
     const s = live.sim?.state;
     if (!s || sheet.visible) return;
     const b = s.body;
+    // Small, so it goes first: he may be standing right over it.
+    for (const l of s.growth.doings.lying) {
+      const at = lies(l);
+      if (l.kind !== 'note' || Math.abs(p.x - at.x) > 26 || p.y < at.y - 32 || p.y > at.y + 18) continue;
+      const n = s.growth.notes.find((x) => x.hours === l.since && x.spot === l.spot);
+      if (n) return label.read(n, at, s);
+    }
     if (Math.abs(p.x - b.x) < 42 && p.y > b.y - 82 && p.y < b.y + 16) return card.toggle(true);
     const c = s.growth.creations.find((o) => Math.abs(p.x - o.x) < 55 && p.y > o.y - 115 && p.y < o.y + 14);
     if (c) label.show(c, s);
