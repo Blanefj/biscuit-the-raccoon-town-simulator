@@ -138,7 +138,8 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       // Every choice after this one depends on it, so when time runs out there is no use looking further.
       if (clock() > deadline && !post.length) break;
       const { choice } = sim.state.growth.will;
-      if (choice && choice.id !== posed && !choice.made && choice.could.length > 1 && life.n > n + LEAD) {
+      // Once he has set off it is too late to ask.
+      if (choice && choice.id !== posed && !choice.made && choice.could.length > 1 && life.n > n + LEAD && sim.state.doing?.stage === 'decide') {
         const id = posed = choice.id;
         try {
           const a = await mull(sim.state, choice);
