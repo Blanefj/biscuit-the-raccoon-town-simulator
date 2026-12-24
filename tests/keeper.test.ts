@@ -11,7 +11,7 @@ import { AHEAD, firstDay, LEAD, movedIn, plan } from '../keeper/plan';
 import { ask } from '../src/sim/growth';
 import { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
-import { HOUR, STOP_AFTER, TICK_MS, Timeline, type LifeFile } from '../src/timeline';
+import { HOUR, STOP_AFTER, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
 
 const root = mkdtempSync(join(tmpdir(), 'mossbell-'));
 afterAll(() => rmSync(root, { recursive: true }));
@@ -242,6 +242,28 @@ describe('the one town', () => {
     expect(page.taken).toEqual(file.gifts);
     expect(JSON.stringify(page.sim.save())).toBe(JSON.stringify(keeper!.save()));
   });
+  it('asks again for ideas that no longer fit after something is said to him, and only those', async () => {
+    const helper = ideas(NOON);
+    const first = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: (s, again) => helper.consider(s, again) });
+    expect(first.gifts.length).toBeGreaterThan(0);
+    // Left alone, nothing is lost and nothing is asked for twice.
+    const quiet = new Set<Gift['kind']>();
+    const calm = await plan(first, { rules: 'r', now: NOON + MIN, redo: quiet, help: (_, again) => { expect(again).toBe(false); return null; } });
+    expect([...quiet]).toEqual([]);
+    expect(calm.gifts).toEqual(first.gifts.filter((g) => g.n > calm.n));
+    // An idea answering a wish he never gets round to having stands in for any that a change knocks out.
+    const lost: LifeFile = { ...first, gifts: first.gifts.filter((g) => g.kind !== 'death').map((g) => ({ ...g, args: [999, ...g.args.slice(1)] }) as unknown as Gift) };
+    const now = NOON + MIN;
+    const redo = new Set<Gift['kind']>();
+    const heard = await plan(lost, { rules: 'r', now, redo, help: () => null, words: [{ id: 3, said: 'Hello Biscuit' }] });
+    expect([...redo].sort()).toEqual([...new Set(lost.gifts.map((g) => g.kind))].sort());
+    expect(heard.gifts.map((g) => g.kind).filter((k) => k !== 'death')).toEqual(['heard']);
+    // The same helper, which would otherwise say it had only just been asked.
+    const mended = await plan(heard, { rules: 'r', now: now + MIN, redo, help: (s, again) => helper.consider(s, again) });
+    expect(mended.gifts.filter((g) => g.kind !== 'heard' && g.kind !== 'death').length).toBeGreaterThan(0);
+    for (const g of mended.gifts) if (g.kind !== 'heard' && g.kind !== 'death') expect(g.n).toBeGreaterThan(mended.n + LEAD);
+    expect(arrive(mended, now + MIN + AHEAD * TICK_MS).taken).toEqual(mended.gifts);
+  }, 60_000);
   it('never changes a moment that somebody may already be watching', async () => {
     const first = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: nobody });
     const now = NOON + HOUR * TICK_MS;

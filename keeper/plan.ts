@@ -18,7 +18,9 @@ export interface Plan {
   rules: string;
   now: number;
   /** Asks for help with whatever he wants, if it is worth it. The answer comes back through sim.offer…. */
-  help: (sim: Simulation) => Promise<boolean> | null;
+  help: (sim: Simulation, again: boolean) => Promise<boolean> | null;
+  /** Kinds of idea that were on their way and won't reach him now, to be asked for again. Filled in here, and used up. */
+  redo?: Set<Gift['kind']>;
   clock?: () => number;
   /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. */
   words?: readonly { id: number; said: string }[];
@@ -45,16 +47,27 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set() }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
+  // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
+  const due = file.gifts.filter((g) => g.n > file.n).sort((a, b) => a.n - b.n);
+  const ahead = new Timeline(file);
+  while (ahead.n < (due.at(-1)?.n ?? 0)) ahead.step();
+  const gone = new Set(due.filter((g) => !ahead.taken.includes(g)));
+  for (const g of gone) redo.add(g.kind);
+  const step = (): void => {
+    life.step();
+    for (; due[0] && due[0].n <= life.n; due.shift()) if (!gone.has(due[0]) && !life.taken.includes(due[0])) redo.add(due[0].kind);
+  };
   const late = life.stopped(now);
   const target = life.tickAt(now);
-  while (life.n < target) life.step();
+  while (life.n < target) step();
   const { n } = life;
   const state = life.sim.save();
   const before = life.taken.length;
 
-  const last = file.gifts.reduce((m, g) => Math.max(m, g.n), 0);
+  // Usually new ideas wait their turn behind the ones on their way. When some were lost, there is a gap to fill now.
+  const last = file.gifts.reduce((m, g) => (redo.size === 0 || g.kind === 'heard' ? Math.max(m, g.n) : m), 0);
   // A life nobody has seen yet can take ideas from the start.
   const settled = Math.max(last, file.n === 0 && n === 0 ? 0 : n + LEAD);
   const fresh: Gift[] = [];
@@ -73,7 +86,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const end = n + AHEAD;
   const deadline = clock() + ASKING_MS;
   while (life.n < end) {
-    life.step();
+    step();
     if (post[0] && life.n >= post[0].at) {
       const { id, said } = post.shift()!;
       const own = makeOfIt(said);
@@ -95,7 +108,12 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     sim.offerKeeps = wrap('remember', kept.k);
     sim.offerProgram = wrap('program', kept.c);
     sim.offerScheme = wrap('aim', kept.a);
-    try { await help(sim); } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; sim.offerKeeps = kept.k; sim.offerProgram = kept.c; sim.offerScheme = kept.a; }
+    const { kind } = sim.state.growth.want;
+    try {
+      const answer = help(sim, redo.has(kind));
+      if (answer) redo.delete(kind);
+      await answer;
+    } finally { sim.offerInterest = kept.i; sim.offerFacts = kept.f; sim.offerDesign = kept.d; sim.offerPastime = kept.t; sim.offerPage = kept.p; sim.offerKeeps = kept.k; sim.offerProgram = kept.c; sim.offerScheme = kept.a; }
   }
   // If he had to stop and wait, his clock starts again from now.
   return { v: 3, rules, start: late ? now - n * TICK_MS : file.start, n, state, gifts: [...life.taken.slice(before), ...fresh], movedIn: file.movedIn };

@@ -12,7 +12,7 @@ import { inbox, type Letter } from './inbox';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
-import { firstDay, lastLetter, movedIn, plan } from './plan';
+import { firstDay, lastLetter, movedIn, plan, type Plan } from './plan';
 
 // Run about once an hour by .github/workflows/life.yml. LIFE_DIR is a checkout of the branch that holds his life.
 const env = process.env;
@@ -93,11 +93,13 @@ try { letters = (await post?.letters()) ?? []; } catch (e) { console.log(`the po
 // A few at a time. The rest stay where they are until the next run.
 letters = letters.slice(0, 5);
 const words = letters.flatMap(({ id, said }) => { const clean = plain(said, 200); return clean ? [{ id, said: clean }] : []; });
+// Whatever an update or a letter knocks out of his future is asked for again below.
+const redo: Plan['redo'] = new Set();
 // The fast lane: what the owner said is published by itself, before anything slow.
 if (letters.length) {
   /** Better his own reading of it now than a cleverer one much later. */
   const soon = <T>(answer: Promise<T>): Promise<T | null> => Promise.race([answer, new Promise<null>((give) => AbortSignal.timeout(60_000).addEventListener('abort', () => give(null)))]);
-  file = await plan(file, { rules: __RULES__, now: Date.now(), help: () => null, words, hear: async (sim, said) => (brain ? soon(brain.hear(sim, said)) : null) });
+  file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: () => null, words, hear: async (sim, said) => (brain ? soon(brain.hear(sim, said)) : null) });
   writeSafely(path, JSON.stringify(file));
   publish('A word for him');
   // Only once it is safely out. A letter that can't be closed is closed next time, and he won't hear it twice.
@@ -108,7 +110,7 @@ if (letters.length) {
   console.log(`${words.length} of ${letters.length} letters on their way to him`);
 }
 // Timed afresh, so that pages can tell this file is newer than the last one.
-const next = await plan(file, { rules: __RULES__, now: Date.now(), help: (sim) => brain?.consider(sim) ?? null });
+const next = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: (sim, again) => brain?.consider(sim, again) ?? null });
 writeSafely(path, JSON.stringify(next));
 const day = Math.floor(next.state.hours / 24) + 1;
 publish(`Day ${day}`);

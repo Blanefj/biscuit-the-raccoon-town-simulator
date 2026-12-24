@@ -113,11 +113,12 @@ export class Brain {
   constructor(private helper: Helper, private ledger: Ledger, private log: (line: string) => void = console.log, private now: () => number = Date.now) {}
 
   /** Called often. Does nothing unless he has just reached one of the few moments worth paying for. */
-  consider(sim: Simulation): Promise<boolean> | null {
+  consider(sim: Simulation, again = false): Promise<boolean> | null {
     const w = sim.state.growth.want;
     if (!w || this.busy || w.id === this.seen || this.now() < this.rest) return null;
     this.seen = w.id;
-    if (this.ledger.since(w.kind) < PACE[w.kind].every) return null;
+    // An idea that never reached him doesn't count as one he has had.
+    if (!again && this.ledger.since(w.kind) < PACE[w.kind].every) return null;
     this.busy = true;
     return this.help(sim, { ...w }).then((used) => {
       this.log(`thought: ${w.kind}, ${used ? 'used' : 'not used'}, ${this.ledger.sofar}`);
