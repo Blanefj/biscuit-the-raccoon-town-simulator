@@ -134,6 +134,8 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       const hour = sim.state.hours % 24;
       if (hour >= 8 && hour < 18 && sim.state.neighbours.some((x) => x.id === FAREWELL && !x.home)) wrap('death', sim.offerDeath)(FAREWELL);
     }
+    // From here on, whatever he drops down the well goes somewhere. What comes of it is up to him, and to it.
+    if (life.n > settled && !sim.state.below && life.n % 200 === 0) wrap('well', sim.offerWell)();
     if (mull) {
       // Every choice after this one depends on it, so when time runs out there is no use looking further.
       if (clock() > deadline && !post.length) break;

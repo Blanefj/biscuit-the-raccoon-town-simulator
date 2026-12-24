@@ -1,4 +1,5 @@
 import { canStart, ripe } from './dairy';
+import { leaning } from './well';
 import { fondness } from './keeps';
 import { pull, stageOf, type Who } from './loss';
 import { exp, hypot, pow } from './exact';
@@ -192,6 +193,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
 
   if (spot) {
+    // A plan that takes him to the well has to get past how he feels about the well.
+    score *= leaning(s, act.id === 'aim' && stepOf(s)?.where ? SPOTS[stepOf(s)!.where!] : spot);
     const far = hypot(spot.x - s.body.x, spot.y - s.body.y);
     score /= 1 + (far / 2600) * (0.6 + me.lazy) * (mood === 'sleepy' ? 2 : 1);
     if (far < 170) why.push([0.5, 'he’s right beside it']);

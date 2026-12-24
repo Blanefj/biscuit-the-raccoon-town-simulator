@@ -1,6 +1,7 @@
 import type { Question } from './brain';
 import { lastJson } from './claude';
 import { ruleText } from '../src/sim/rules';
+import { strange } from '../src/sim/well';
 import { NEEDS, type Need, type SimState } from '../src/sim/state';
 import { freshMusing, musingNow, type Choice } from '../src/sim/will';
 
@@ -49,7 +50,7 @@ export async function mull(ask: ReturnType<typeof askLocal>, s: SimState, c: Cho
   const turn = c.id % c.could.length;
   const could = [...c.could.slice(turn), ...c.could.slice(0, turn)];
   const open = !freshMusing(s);
-  const now = { time: clockOf(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), his_plan: s.growth.doings.aim?.name, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), turning_over: musingNow(s) || undefined, finished_with: open && w.mused.length ? w.mused.slice(-4) : undefined, told_lately: s.growth.told && s.hours < s.growth.told.until ? s.growth.told.thought : undefined };
+  const now = { time: clockOf(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), his_plan: s.growth.doings.aim?.name, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), noticed_at_the_well: strange(s, 4).length ? strange(s, 4) : undefined, today_is_day: strange(s, 1).length ? Math.floor(s.hours / 24) + 1 : undefined, turning_over: musingNow(s) || undefined, finished_with: open && w.mused.length ? w.mused.slice(-4) : undefined, told_lately: s.growth.told && s.hours < s.growth.told.until ? s.growth.told.thought : undefined };
   const r = (await ask({
     system: mindOf(s), maxTokens: 200,
     user: `<data>${JSON.stringify(now).replaceAll('<', '\\u003c')}</data>

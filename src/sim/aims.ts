@@ -1,4 +1,5 @@
 import { stageOf } from './loss';
+import { goesDown, WAYS, type Way } from './well';
 import { answered, gatherNotes, keepNote } from './notes';
 import type { Activity, Outcome } from './activities';
 import { plain } from './crafts';
@@ -17,7 +18,7 @@ import { villager, VILLAGERS, type VillagerId } from './villagers';
  */
 export const KINDS = ['bun', 'cheese', 'berries', 'carrot', 'flower', 'acorn', 'stone', 'feather', 'button', 'note'] as const;
 export type Kind = (typeof KINDS)[number];
-export const ACTS = ['get', 'give', 'leave', 'bury', 'look', 'ask', 'try'] as const;
+export const ACTS = ['get', 'give', 'leave', 'bury', 'look', 'ask', 'try', 'drop'] as const;
 export type Act = (typeof ACTS)[number];
 /** Out of doors, where things can lie about. */
 export const GROUND = ['porch', 'laneBench', 'parkBench', 'oakShade', 'oakRoots', 'plaza', 'well', 'flowers', 'cabbages', 'dockEnd', 'dockSide', 'bridge', 'riverbank', 'hilltop', 'meadow', 'woodsWest', 'woodsNorth', 'woodsEast', 'woodsSouth'] as const satisfies readonly SpotId[];
@@ -324,6 +325,7 @@ export function ideas(s: SimState, r: Rng): Idea[] {
     steps: [step('get', 'It has to be a stone I’d recognise.', { what: 'stone' }), step('leave', 'Stay. I’m going to stop looking at you NOW.', { what: 'stone', where }), step('look', 'Don’t tell me. Let me guess. Right, tell me.', { where, wait: 22 })] });
   const collect = one(r, ['feather', 'button', 'stone', 'acorn'] as const);
   out.push({ key: `collect:${collect}`, want: 0.5 + keen('digging') * 0.3, name: `start a collection of ${plural(collect)}`, why: `One of a thing is just a thing. Three ${plural(collect)} is a MUSEUM.`, steps: [0, 1, 2].flatMap((i) => [step('get', ['Number one.', 'Another! Different, but the same.', 'The best one yet. They’re all the best one yet.'][i]!, { what: collect }), step('leave', ['Exhibit one.', 'Exhibit two. Please don’t touch.', 'The museum is open.'][i]!, { what: collect, where: 'porch' })]) });
+  out.push(...aboutTheWell(s, r));
   const bush = g.lying.find((l) => l.stage === 2);
   if (bush) out.push({ key: `visit:${bush.id}`, want: 0.45, name: `see how his ${bush.kind === 'acorn' ? 'tiny oak' : bush.kind === 'berries' ? 'berry bush' : 'garden'} is getting on`, why: 'I planted it, so I’m sort of its uncle.', steps: [step('look', 'You’ve grown. Everybody says that, but you have.', { where: bush.spot }), step('try', 'I’m singing to it. Quietly. It’s shy.', { where: bush.spot, pose: 'sit' })] });
   return out;
@@ -371,13 +373,14 @@ export function checkScheme(raw: unknown, s: SimState): Scheme | null {
     const where = isGround(t.where) ? t.where : null;
     const pose = TRIES.find((p) => p === t.pose) ?? null;
     if (act === 'get') { if (!what || has.length >= 4) return null; has.push(what); }
-    if (act === 'give' || act === 'leave' || act === 'bury') { if (!what || !has.includes(what)) return null; has.splice(has.indexOf(what), 1); }
+    if (act === 'drop' && !s.below) return null;
+    if (act === 'give' || act === 'leave' || act === 'bury' || act === 'drop') { if (!what || !has.includes(what)) return null; has.splice(has.indexOf(what), 1); }
     if ((act === 'give' || act === 'ask') && !who) return null;
     if ((act === 'leave' || act === 'look' || act === 'bury' || act === 'try') && !where) return null;
     if (act === 'bury' && !SOFT.includes(where!)) return null;
     if (act === 'try' && !pose) return null;
     const wait = typeof t.wait === 'number' && Number.isFinite(t.wait) ? Math.round(clamp(t.wait, 0, 36)) : 0;
-    steps.push(step(act, think, { wait, what: ['get', 'give', 'leave', 'bury'].includes(act) ? what : null, who: ['give', 'ask', 'leave'].includes(act) ? who : null, where: act === 'get' || act === 'give' || act === 'ask' ? null : where, pose: act === 'try' ? pose : null }));
+    steps.push(step(act, think, { wait, what: ['get', 'give', 'leave', 'bury', 'drop'].includes(act) ? what : null, who: ['give', 'ask', 'leave'].includes(act) ? who : null, where: act === 'drop' ? 'well' : act === 'get' || act === 'give' || act === 'ask' ? null : where, pose: act === 'try' ? pose : null }));
   }
   return { name: title, why, steps };
 }
@@ -395,15 +398,15 @@ export function aimReady(s: SimState): boolean {
 }
 const DOES = (t: AimStep): string => {
   const w = t.where ? AT[t.where] : '';
-  return t.do === 'get' ? SOURCE[t.what!].label : t.do === 'give' ? `giving ${name(t.who!)} ${A[t.what!]}` : t.do === 'leave' ? `leaving ${A[t.what!]} ${w}` : t.do === 'bury' ? `burying ${A[t.what!]} ${w}` : t.do === 'look' ? `having a careful look ${w}` : t.do === 'ask' ? `asking ${name(t.who!)} some questions`
+  return t.do === 'get' ? SOURCE[t.what!].label : t.do === 'give' ? `giving ${name(t.who!)} ${A[t.what!]}` : t.do === 'leave' ? `leaving ${A[t.what!]} ${w}` : t.do === 'drop' ? `dropping ${A[t.what!]} down the well` : t.do === 'bury' ? `burying ${A[t.what!]} ${w}` : t.do === 'look' ? `having a careful look ${w}` : t.do === 'ask' ? `asking ${name(t.who!)} some questions`
     : `${{ sit: 'sitting', peer: 'investigating', dig: 'digging', dance: 'dancing', toss: 'throwing things', stargaze: 'looking up', sniff: 'sniffing', cheer: 'jumping about', wave: 'waving', read: 'reading aloud' }[t.pose!]} ${w}`;
 };
 /** One line of his plan, for anyone who wants to read it. */
-export const stepText = (t: AimStep): string => { const d = DOES(t); const i = d.indexOf(' '); return `${({ getting: 'get', choosing: 'choose', picking: 'pick', borrowing: 'borrow', hunting: 'hunt', looking: 'look', searching: 'search', writing: 'write', giving: 'give', leaving: 'leave', burying: 'bury', having: 'have', asking: 'ask', sitting: 'sit', investigating: 'investigate', digging: 'dig', dancing: 'dance', throwing: 'throw', sniffing: 'sniff', jumping: 'jump', waving: 'wave', reading: 'read' } as Record<string, string>)[d.slice(0, i)] ?? d.slice(0, i)}${d.slice(i)}`; };
+export const stepText = (t: AimStep): string => { const d = DOES(t); const i = d.indexOf(' '); return `${({ getting: 'get', choosing: 'choose', picking: 'pick', borrowing: 'borrow', hunting: 'hunt', looking: 'look', searching: 'search', writing: 'write', giving: 'give', leaving: 'leave', burying: 'bury', dropping: 'drop', having: 'have', asking: 'ask', sitting: 'sit', investigating: 'investigate', digging: 'dig', dancing: 'dance', throwing: 'throw', sniffing: 'sniff', jumping: 'jump', waving: 'wave', reading: 'read' } as Record<string, string>)[d.slice(0, i)] ?? d.slice(0, i)}${d.slice(i)}`; };
 
 const MULL: Record<Act, readonly string[]> = {
   get: ['Not that one. Not that one either.', 'I’ll know it when I see it.', 'Quality matters.'], give: ['Act natural.', 'What if it’s wrong? What if it’s RIGHT?', 'Hold still, present.'], leave: ['A bit to the left.', 'Somebody could find this. That’s the exciting part.', 'Walk away. Don’t look back. I looked back.'],
-  bury: ['Deep, but not too deep.', 'Nobody look.', 'Pat, pat, pat.'], look: ['Right. Eyes on.', 'Don’t get your hopes up. They’re up.', 'Let’s see, let’s see.'], ask: ['I’ll watch the ears. The ears always tell.', 'I’m being very casual.', 'One question. Maybe nine.'], try: ['This is how discoveries happen.', 'For science, or something next to it.', 'Is it working? How would I know?'],
+  bury: ['Deep, but not too deep.', 'Nobody look.', 'Pat, pat, pat.'], look: ['Right. Eyes on.', 'Don’t get your hopes up. They’re up.', 'Let’s see, let’s see.'], ask: ['I’ll watch the ears. The ears always tell.', 'I’m being very casual.', 'One question. Maybe nine.'], drop: ['One, two…', 'Down it goes.', 'I’m counting until it lands.'], try: ['This is how discoveries happen.', 'For science, or something next to it.', 'Is it working? How would I know?'],
 };
 
 export function aimAct(s: SimState, base: Activity): Activity {
@@ -414,12 +417,12 @@ export function aimAct(s: SimState, base: Activity): Activity {
   // Something he grew himself is as good as anybody's.
   const grown = src ? s.growth.doings.lying.find((l) => l.kind === t.what && l.stage === 2) : undefined;
   const chance = src ? clamp(grown ? 1 : src.chance + s.growth.skills.noticing * 0.2) : 1;
-  const good: Outcome = { weight: chance, pose: t.do === 'try' || t.do === 'give' ? 'cheer' : 'peer', joy: 0.12, think: [t.do === 'get' ? `Got ${A[t.what!].replace(/^some /, 'the ')}!` : t.do === 'bury' || t.do === 'leave' ? 'There.' : 'Hm!'] };
+  const good: Outcome = { weight: chance, pose: t.do === 'try' || t.do === 'give' ? 'cheer' : 'peer', joy: 0.12, think: [t.do === 'get' ? `Got ${A[t.what!].replace(/^some /, 'the ')}!` : t.do === 'bury' || t.do === 'leave' || t.do === 'drop' ? 'There.' : 'Hm!'] };
   const bad: Outcome = { weight: 1 - chance, pose: 'idle', joy: -0.02, think: [src?.missed ?? 'Oh.'] };
   return {
     ...base, label: DOES(t), idea: [t.think, ...MULL[t.do]], outcomes: [good, bad],
     gain: { curiosity: 0.15, fun: 0.14, comfort: 0.05, ...(t.who && t.do !== 'leave' ? { social: 0.2 } : {}) },
-    steps: [{ at: src ? grown?.spot ?? src.at : t.do === 'give' || t.do === 'ask' ? 'who' : t.where!, pose: src ? src.pose : t.do === 'give' || t.do === 'ask' ? 'chat' : t.do === 'bury' ? 'dig' : t.do === 'try' ? t.pose! : 'peer', secs: src ? [16, 26] : t.do === 'bury' || t.do === 'try' ? [16, 24] : [11, 17], think: [t.think, ...MULL[t.do]] }],
+    steps: [{ at: src ? grown?.spot ?? src.at : t.do === 'give' || t.do === 'ask' ? 'who' : t.where!, pose: src ? src.pose : t.do === 'give' || t.do === 'ask' ? 'chat' : t.do === 'bury' ? 'dig' : t.do === 'drop' ? 'toss' : t.do === 'try' ? t.pose! : 'peer', secs: src ? [16, 26] : t.do === 'bury' || t.do === 'try' ? [16, 24] : [11, 17], think: [t.think, ...MULL[t.do]] }],
     ...(src?.shop && !grown ? { shop: src.shop } : {}),
   };
 }
@@ -451,12 +454,16 @@ export function carryOn(s: SimState, r: Rng, d: Doing, mark: Mark, think: (t: st
     if (t.what === 'note' && !buried) keepNote(s, s.hours, t.where!, t.who);
   };
   if (t.do === 'get') { if (g.bag.length >= 4) g.bag.shift(); g.bag.push(t.what!); if (t.what === 'carrot') pinched(s, r); }
-  else if ((t.do === 'leave' || t.do === 'bury' || t.do === 'give') && !g.bag.includes(t.what!)) { a.steps.splice(a.at, 0, step('get', 'I had one. Where did it go? Another one, then.', { what: t.what })); return; }
+  else if ((t.do === 'leave' || t.do === 'bury' || t.do === 'give' || t.do === 'drop') && !g.bag.includes(t.what!)) { a.steps.splice(a.at, 0, step('get', 'I had one. Where did it go? Another one, then.', { what: t.what })); return; }
   else if (t.do === 'leave') put(false);
   else if (t.do === 'bury') put(true);
+  else if (t.do === 'drop') { g.bag.splice(g.bag.indexOf(t.what!), 1); goesDown(s, t.what!, FOOD.includes(t.what!)); }
   else if (t.do === 'give') gave(s, r, a, t.who!, t.what!, mark, think);
   else if (t.do === 'look') looked(s, r, a, t.where!, mark, think);
+  else if (t.do === 'ask' && a.key === 'well:ask') askedAbout(s, t.who!, mark, think);
   else if (t.do === 'ask' && a.puzzle !== null) asked(s, r, a, t.who!, mark, think);
+  // Whatever he sees by the well in the next while, he puts down to this.
+  if (s.below && a.key.startsWith('well:')) s.below.trying = { way: a.key.slice(5) as Way, until: s.hours + 16 };
   a.tries = 0;
   a.at++;
   if (g.aim === a && a.at >= a.steps.length) {
@@ -465,6 +472,37 @@ export function carryOn(s: SimState, r: Rng, d: Doing, mark: Mark, think: (t: st
     if (own) mark('aimed', `I did it. I said I’d ${mineOf(a.name)}, and I DID.`, `He managed to ${a.name}.`, 0.55);
     s.spirits = clamp(s.spirits + 0.25, -1);
   }
+}
+/** They can only tell him what they have been near enough to see. */
+function askedAbout(s: SimState, who: VillagerId, mark: Mark, think: (t: string) => void): void {
+  const n = name(who);
+  const saw = (s.below?.others[who] ?? 0) > 0;
+  mark('aimed', saw ? `I asked ${n} about the well. ${n} has noticed something there too.` : `I asked ${n} about the well. ${n} hasn’t noticed anything.`, `He asked ${n} about the well. ${n} ${saw ? 'has noticed something there too' : 'hasn’t noticed anything'}.`, saw ? 0.2 : -0.1);
+  think(saw ? `${n} has seen it too.` : `${n} hasn’t seen it.`);
+  if (s.below?.trying) s.below.trying = null;
+  if (s.below) s.below.worth.ask = clamp((s.below.worth.ask ?? 0) * 0.7 + (saw ? 0.4 : -0.3), -1);
+}
+/** Ways of going about the well. Which he takes to depends on what each has been worth to him, and none is the right one. */
+function aboutTheWell(s: SimState, r: Rng): Idea[] {
+  const b = s.below;
+  const last = b?.facts.at(-1);
+  if (!b || !last) return [];
+  const food = one(r, FOOD);
+  const thing = one(r, ['button', 'stone', 'feather', 'note', 'acorn'] as const);
+  const pose = one(r, ['dance', 'cheer', 'wave', 'read', 'dig'] as const);
+  const who = one(r, VILLAGERS.filter((v) => v.id !== s.lost?.who)).id;
+  const at = 'well' as const;
+  // He looks into the well at whatever time he likes, but some things are only there after dark.
+  const till = Math.round((((21 - (s.hours % 24)) % 24) + 24) % 24);
+  const ways: Record<Way, Pick<Idea, 'name' | 'steps'>> = {
+    food: { name: `drop ${A[food]} down the well and see what happens`, steps: [...wanting(s, food, `I need ${A[food]} for the well.`), step('drop', 'Down it goes.', { what: food, where: at }), step('look', 'I’m having another look.', { where: at, wait: 3 })] },
+    thing: { name: `drop ${A[thing]} down the well and see what happens`, steps: [...wanting(s, thing, `I need ${A[thing]} for the well.`), step('drop', 'Down it goes.', { what: thing, where: at }), step('look', 'I’m having another look.', { where: at, wait: 12 })] },
+    watch: { name: 'watch the well after dark', steps: [step('try', 'I’m watching.', { where: at, pose: 'sit', wait: till })] },
+    noise: { name: 'make a noise at the well', steps: [step('try', 'Hello?', { where: at, pose }), step('look', 'I’m listening.', { where: at, wait: 1 })] },
+    ask: { name: `ask ${name(who)} about the well`, steps: [step('ask', 'Have you noticed anything about the well?', { who })] },
+  };
+  const wants = 0.4 + b.drawn * 1.6 - b.wary * 0.9;
+  return WAYS.map((w) => ({ key: `well:${w}`, why: last.text, ...ways[w], want: Math.max(0.02, (w === 'ask' ? 0.4 + b.drawn + b.wary * 0.6 : wants) + (b.worth[w] ?? 0)) }));
 }
 function gave(s: SimState, r: Rng, a: Aim, who: VillagerId, k: Kind, mark: Mark, think: (t: string) => void): void {
   const g = s.growth.doings;

@@ -67,6 +67,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `src/sim/notes.ts` is the notes he leaves about the town. Tap one to read it. He always has words of his own, and the AI may find better ones
 - `src/sim/keeps.ts` is long-term memory: every five days or so he puts away one to three things for good, each tied to a real day, and they feed back into his thoughts, plans and answers
 - `src/sim/dairy.ts` is cheesemaking: what really happens to milk, which he has to find out by changing one thing at a time
+- `src/sim/deep.ts` is the water under the well: short lists of habits that are copied with mistakes, and nothing that says what they should become. `src/sim/well.ts` is where it meets the town. It holds only what can be seen or heard from above, never what Biscuit should make of it
 - `src/sim/will.ts` is where his choices are made. Ordinary code works out what he could do next and how strongly each thing pulls at him. While he stands and thinks, his own small mind picks from that list, and says what he is thinking and what he is still turning over, which it is told again next time
 - `keeper/local.ts` talks to that mind: Qwen3.5 4B, a free open model that runs on the same GitHub machine as the keeper. It makes his choices hours ahead. Where it hasn't got to yet, he follows the strongest pull, as he always did
 - `src/timeline.ts` is the file format and the replay. `src/live.ts` is the page's side of it

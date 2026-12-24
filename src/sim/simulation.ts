@@ -12,6 +12,7 @@ import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled 
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
+import { below, goesDown, newBelow } from './well';
 import { tellNote } from './notes';
 import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
@@ -76,6 +77,8 @@ export class Simulation {
       s.sky[s.weather.kind] += HOURS_PER_SECOND;
       s.body.mood = feel(s);
       this.notice();
+      const seen = below(s, this.mark);
+      if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
     if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) hourly(s, this.rng, this.mark);
@@ -519,6 +522,7 @@ export class Simulation {
   protected followUp(d: Doing): void {
     const s = this.state;
     learned(s, d);
+    if (d.id === 'wish') goesDown(s, 'coin', false);
     if (d.id === 'tinker') tinker(s, this.rng, this.mark);
     else if (d.id === 'scheme') hatch(s, this.rng, this.mark);
     else if (d.id === 'aim') carryOn(s, this.rng, d, this.mark, (t) => this.think([t]));
@@ -622,6 +626,12 @@ export class Simulation {
     if (!n || s.lost) return false;
     Object.assign(n, { down: 'lying', home: false, walking: false, talking: 0, visit: null, route: [] });
     s.lost = { who: n.id, since: s.hours, x: n.x, y: n.y, grave: null, minds: {} };
+    return true;
+  }
+  /** From now on, whatever goes down the well goes somewhere. */
+  offerWell(): boolean {
+    if (this.state.below) return false;
+    this.state.below = newBelow(this.state.hours);
     return true;
   }
   /** Words from the town's owner. Each letter is heard once. */

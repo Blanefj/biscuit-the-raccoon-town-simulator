@@ -1,4 +1,5 @@
 import type { SimState } from '../sim/state';
+import { BelowView } from './below';
 import { Litter } from './litter';
 import { ChalkView } from './chalk';
 import { Creations } from './creations';
@@ -57,13 +58,14 @@ export class TownView {
   private lightMap = RenderTexture.create({ width: WORLD.w / LIGHT_SCALE, height: WORLD.h / LIGHT_SCALE });
   readonly glowTexture = radialTexture();
   private readonly made = new Creations(this.objects, this.lights, this.glowTexture);
+  private readonly below = new BelowView(this.objects, this.lights, this.glowTexture);
   private rooms = {} as Record<Building, { node: Graphics; glow: Sprite; open: number }>;
 
   constructor() {
     const ground = new Graphics();
     drawGround(new Pen(ground));
     this.objects.interactiveChildren = false;
-    this.root.addChild(ground, this.water, this.chalk.node, this.objects, this.smoke);
+    this.root.addChild(ground, this.water, this.below.ground, this.chalk.node, this.objects, this.smoke);
     const shade = new Sprite(this.lightMap);
     shade.scale.set(LIGHT_SCALE);
     shade.blendMode = 'multiply';
@@ -213,6 +215,7 @@ export class TownView {
 
   update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
     this.chalk.update(s);
+    this.below.update(s);
     this.litter.update(s, him);
     this.made.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);

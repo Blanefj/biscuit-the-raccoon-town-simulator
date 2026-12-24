@@ -141,7 +141,7 @@ describe('plans from outside', () => {
     expect(Object.values(PACE).reduce((a, p) => a + p.share, 0)).toBeCloseTo(1);
   });
   it('can be read by anyone', () => {
-    for (const a of ACTS) expect(stepText({ do: a, what: 'bun', who: 'otto', where: 'porch', pose: 'sit', think: 'x', wait: 0 })).toMatch(/^(get|give|leave|bury|have|ask|sit) /);
+    for (const a of ACTS) expect(stepText({ do: a, what: 'bun', who: 'otto', where: 'porch', pose: 'sit', think: 'x', wait: 0 })).toMatch(/^(get|give|leave|bury|have|ask|sit|drop) /);
     for (const k of KINDS) expect(stepText({ do: 'get', what: k, who: null, where: null, pose: null, think: 'x', wait: 0 }).split(' ')[0]).not.toMatch(/ing$/);
     expect(itemName('acorn')).toBe('an acorn');
   });

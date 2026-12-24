@@ -97,6 +97,8 @@ export interface SimState {
   neighbours: Neighbour[];
   /** A neighbour who has died, and how far each of the others has got with that. */
   lost?: import('./loss').Loss | null;
+  /** The water under the well, if there is anything to it. */
+  below?: import('./well').Below | null;
   /** Whose mind this is, when it is not Biscuit’s. */
   me?: VillagerId;
   /** The neighbours' own minds. `neighbours` is how they look from outside. */
