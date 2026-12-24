@@ -14,9 +14,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch the model
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           nproc; free -g | head -2
-          curl -fsSL "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15" | jq -r '.[]|.tag_name as $t|.assets[]|select(.name|test("ubuntu.*x64"))|"A \($t) \(.name) \(.digest) \(.browser_download_url)"' > a.txt; head -12 a.txt
+          gh api "repos/ggml-org/llama.cpp/releases?per_page=15" | jq -r '.[]|.tag_name as $t|.assets[]|select(.name|test("ubuntu.*x64"))|"A \($t) \(.name) \(.digest) \(.browser_download_url)"' > a.txt; head -12 a.txt
           url=$(awk '$3 ~ /bin-ubuntu-x64\.tar\.gz$/ {print $5; exit}' a.txt); echo "A url $url"
           mkdir llama && curl -fsSL "$url" | tar xz -C llama --strip-components=1
           time curl -fsSL -o model.gguf https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf
