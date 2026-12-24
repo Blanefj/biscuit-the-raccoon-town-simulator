@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { lies, type Kind, type Lying } from '../sim/aims';
 import type { SimState } from '../sim/state';
+import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
 import { C } from './palette';
 import { Pen } from './pen';
 
@@ -27,6 +28,26 @@ function planted(p: Pen, l: Lying): void {
   for (const [x, h, c] of [[-9, 17, C.pink], [0, 23, C.cream], [9, 16, C.mustard]] as const) { p.curve([[x * 0.5, -2], [x, -h * 0.6], [x, -h]], 2, C.leafDark); for (let i = 0; i < 5; i++) p.oval(x + Math.cos(i * 1.257) * 3.6, -h + Math.sin(i * 1.257) * 3.6, 2.7, 2.7, c); p.oval(x, -h, 2, 2, C.mustardDark); }
 }
 
+const TAIL: Record<KiteShape['tail'], number> = { none: 0, short: 3, long: 6 };
+/** A kite, drawn round its middle. The tail streams behind it. */
+function kite(p: Pen, r: KiteShape, t = 0): void {
+  const k = { small: 0.75, middling: 1, big: 1.35 }[r.size];
+  let [x, y]: [number, number] = [0, 15 * k];
+  for (let i = 0; i < TAIL[r.tail]; i++) {
+    const to: [number, number] = [Math.sin(t * 3 - i * 0.9) * (2 + i * 1.3), y + 7];
+    p.line([[x, y], to], 1.2, C.ink, 0.6);
+    p.poly([[to[0] - 4, to[1] - 2.5], [to[0] + 4, to[1] + 2.5], [to[0] + 4, to[1] - 2.5], [to[0] - 4, to[1] + 2.5]], i % 2 ? C.mustard : C.red);
+    [x, y] = to;
+  }
+  p.save().scale(k);
+  if (r.shape === 'square') p.poly([[-12, -12], [12, -12], [12, 12], [-12, 12]], C.cream).poly([[-12, -12], [12, -12], [0, 0]], C.red).line([[-12, -12], [12, 12]], 1.4, C.timber).line([[12, -12], [-12, 12]], 1.4, C.timber);
+  else if (r.shape === 'fish') p.poly([[-5, 9], [5, 9], [10, 18], [-10, 18]], C.waterDeep).oval(0, -1, 10, 14, C.water).oval(0, 3, 7, 7, C.cream, 0.6).oval(-3.5, -8, 1.8, 1.8, C.ink).oval(3.5, -8, 1.8, 1.8, C.ink);
+  else p.poly([[0, -17], [12, -4], [0, 16], [-12, -4]], C.cream).poly([[0, -17], [12, -4], [0, -4]], C.red).poly([[0, 16], [-12, -4], [0, -4]], C.mustard).line([[0, -17], [0, 16]], 1.4, C.timber).line([[-12, -4], [12, -4]], 1.4, C.timber);
+  // It was newspaper to begin with, and still is.
+  p.line([[-6, 1], [-2, 1]], 0.9, C.ink, 0.35).line([[-6, 3.5], [-1, 3.5]], 0.9, C.ink, 0.35).restore();
+}
+const HEIGHT = [0, 26, 90, 90, 150, 205] as const;
+
 /** Everything that has been put down, planted or left for somebody, and what he is carrying. */
 export class Litter {
   private shown = new Map<number, { key: string; node: Graphics }>();
@@ -34,7 +55,51 @@ export class Litter {
   private dairy = new Graphics();
   private churned = '';
   private inHand: Kind | null = null;
-  constructor(private objects: Container) { objects.addChild(this.held, this.dairy); }
+  private papers = new Graphics();
+  private flying = new Graphics();
+  private resting = new Graphics();
+  private rested = '';
+  private up = 0;
+  constructor(private objects: Container) {
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting);
+    this.papers.position.set(PAPERS.x, PAPERS.y);
+    this.papers.zIndex = PAPERS.y;
+    const p = new Pen(this.papers);
+    p.oval(0, 0, 17, 5, C.ink, 0.18);
+    for (let i = 0; i < 4; i++) p.poly([[-14 + (i % 2) * 2, -i * 4], [13 + (i % 2) * 2, -i * 4], [13 + (i % 2) * 2, -4 - i * 4], [-14 + (i % 2) * 2, -4 - i * 4]], i % 2 ? C.stone : C.cream);
+    p.line([[0, 0], [0, -16]], 1.6, C.timber).line([[-9, -14], [-3, -14]], 1, C.ink, 0.5).line([[4, -14], [10, -14]], 1, C.ink, 0.5);
+  }
+  /** His kite: on its string, up the oak, under it, or by Fergus. */
+  private kites(s: SimState, him: { x: number; y: number }, dt: number, t: number): void {
+    const k = s.growth.kites;
+    const d = s.doing;
+    const out = !!k.kite && d?.id === 'fly' && (d.stage === 'perform' || d.stage === 'react') && !s.aside;
+    const f = out ? flightNow(s) : null;
+    const g = this.flying.clear();
+    this.up += ((f && d!.stage === 'perform' ? HEIGHT[f.q]! : 0) - this.up) * (1 - Math.exp(-dt * 0.9));
+    const carried = !!k.kite && !s.body.inside && d?.id === 'fly' && !out && s.body.pose !== 'sleep';
+    if (carried) { g.position.set(him.x + Math.cos(s.body.heading) * 14, him.y - 26); g.zIndex = him.y + 0.6; kite(new Pen(g), k.kite!.r, t); }
+    else if (f && k.kite) {
+      // One without enough tail goes round and round, and every so often comes down on its nose.
+      const wild = f.q === 2;
+      const h = f.q === 1 ? this.up * Math.abs(Math.sin(t * 1.6)) : wild ? this.up * (0.55 + 0.45 * Math.sin(t * 0.8)) : this.up + Math.sin(t * 0.9) * Math.min(9, this.up * 0.08);
+      const x = 46 + this.up * 0.85 + Math.sin(t * 0.6) * Math.min(16, this.up * 0.12) + (wild ? Math.cos(t * 3) * 20 : 0);
+      g.position.set(him.x, him.y);
+      g.zIndex = him.y + 200;
+      const p = new Pen(g);
+      const y = -14 - h;
+      p.curve([[9, -24], [x * 0.55, y * 0.42 - 6], [x, y]], 1, C.cream, 0.85).move(x, y).turn(f.q === 0 ? 1.4 : wild ? t * 3 : 0.3 + Math.sin(t * 0.9) * 0.14);
+      kite(p, k.kite.r, t);
+    }
+    const key = `${k.oak ? `${JSON.stringify(k.oak.r)}${k.oak.down}` : ''}|${k.left && s.lost?.grave ? JSON.stringify(k.left.r) : ''}`;
+    if (key === this.rested) return;
+    this.rested = key;
+    this.resting.clear();
+    const p = new Pen(this.resting);
+    this.resting.zIndex = 5000;
+    if (k.oak) { p.save().move(CAUGHT.x + (k.oak.down ? 28 : 0), k.oak.down ? 1292 : CAUGHT.y).turn(k.oak.down ? 1.2 : -0.6); kite(p, k.oak.r); p.restore(); }
+    if (k.left && s.lost?.grave) { p.save().move(s.lost.grave.x + 34, s.lost.grave.y - 14).turn(0.35); kite(p, k.left.r); p.restore(); }
+  }
   /** His jug by the front door, and any cheeses he has to show for it. */
   private crock(s: SimState): void {
     const d = s.growth.dairy;
@@ -49,8 +114,9 @@ export class Litter {
     if (d.batch) p.oval(0, 0, 13, 4, C.ink, 0.2).poly([[-10, -2], [10, -2], [8, -20], [-8, -20]], C.cream).oval(0, -20, 9, 3, C.stone).oval(0, -23, 4, 2.5, C.timber).line([[-9, -10], [9, -10]], 2, C.water);
     for (let i = 0; i < wheels; i++) p.oval(22 + i * 17, -3, 8, 4.5, C.mustardDark).oval(22 + i * 17, -6, 8, 4, C.mustard);
   }
-  update(s: SimState, him: { x: number; y: number }): void {
+  update(s: SimState, him: { x: number; y: number }, dt: number, time: number): void {
     this.crock(s);
+    this.kites(s, him, dt, time);
     const { lying, bag } = s.growth.doings;
     for (const l of lying) {
       const key = `${l.kind}${l.buried ? l.stage : 'x'}`;
@@ -69,7 +135,7 @@ export class Litter {
     // He holds the newest thing in front of him, unless his paws are busy or he is asleep.
     const b = s.body;
     const now = bag.at(-1) ?? null;
-    this.held.visible = !!now && !['sleep', 'dig', 'read', 'eat', 'fish'].includes(b.pose) && !b.inside;
+    this.held.visible = !!now && s.doing?.id !== 'fly' && !['sleep', 'dig', 'read', 'eat', 'fish'].includes(b.pose) && !b.inside;
     if (!now || !this.held.visible) return;
     if (now !== this.inHand) { this.inHand = now; this.held.clear(); thing(new Pen(this.held), now); }
     const away = Math.sin(b.heading) < -0.5;

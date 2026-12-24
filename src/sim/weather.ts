@@ -1,3 +1,4 @@
+import { sin } from './exact';
 import type { Rng } from './rng';
 
 export type WeatherKind = 'sun' | 'cloud' | 'rain' | 'fog';
@@ -18,4 +19,11 @@ export function nextWeather(now: WeatherKind, hours: number, rng: Rng): Weather 
   let roll = rng.next() * options.reduce((sum, [, w]) => sum + w, 0);
   const kind = (options.find(([, w]) => (roll -= w) <= 0) ?? options[0]!)[0];
   return { kind, until: hours + rng.range(...HOURS[kind]) };
+}
+
+/** How windy it is, 0 to 1: it comes and goes over the hours, more under cloud and hardly at all in fog. */
+export function windAt(s: { hours: number; weather: Weather }): number {
+  const h = s.hours;
+  const v = 0.45 + 0.24 * sin(h / 3.7) + 0.16 * sin(h / 1.9 + 2) + 0.08 * sin(h / 11 + 1) + { sun: -0.04, cloud: 0.12, rain: 0.1, fog: -0.35 }[s.weather.kind];
+  return Math.max(0, Math.min(1, v));
 }

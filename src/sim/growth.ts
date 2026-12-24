@@ -4,6 +4,8 @@ import { newNights, type Nights } from './nights';
 import type { Note } from './notes';
 import { keepAlone, newKeeps, type Keeps } from './keeps';
 import { newDairy, type Dairy } from './dairy';
+import { kiteAct, newKites, shake, wantsSticks, type Kites } from './kite';
+import { newWishes, yearn, type Wishes } from './wishes';
 import { exp, hypot } from './exact';
 import { CONFIG } from '../config';
 import { activity, type Activity, type Outcome } from './activities';
@@ -30,14 +32,14 @@ export const THEMES = ['water', 'sky', 'plants', 'creatures', 'food', 'stories',
 export type Theme = (typeof THEMES)[number];
 
 const PRACTISES: Partial<Record<string, Skill>> = {
-  fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building',
+  fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building', kite: 'building',
   dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', code: 'coding', ponder: 'noticing',
 };
 const skillOf = (s: SimState, id: string, thing: number | null | undefined): Skill | undefined => { const p = id === 'own' ? pastime(s.growth, thing) : null; return p ? skillFor(p) : PRACTISES[id]; };
 const ABOUT: Partial<Record<string, Theme>> = {
   fish: 'water', stones: 'water', wash: 'water', sunset: 'sky', stars: 'sky', telescope: 'sky', fireflies: 'creatures', butterfly: 'creatures', read: 'stories', wish: 'stories', atlas: 'places', explore: 'places',
   sniff: 'plants', oak: 'plants', carrot: 'plants', dig: 'digging', gather: 'digging', bins: 'digging', dance: 'music', browse: 'people', watch: 'people', rainwatch: 'weather', puddles: 'weather', shelter: 'weather', ghosts: 'weather',
-  bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', build: 'making', mend: 'making', plan: 'making', code: 'making',
+  bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', kite: 'sky', fly: 'sky', build: 'making', mend: 'making', plan: 'making', code: 'making',
 };
 const OF_POWER: Record<Power, Theme> = { seat: 'people', swing: 'music', roof: 'weather', light: 'sky', grow: 'plants', spin: 'weather', chime: 'music', basin: 'water', show: 'stories' };
 /** What each neighbour can't help talking about. */
@@ -96,6 +98,10 @@ export interface Growth {
   keeps: Keeps;
   /** What he has tried with milk. */
   dairy: Dairy;
+  /** His kites, and what he has found out about them. */
+  kites: Kites;
+  /** What he would like to do and can't, here. */
+  wishes: Wishes;
   /** Rules of his own, which only he writes. */
   code: Code;
   /** The choice in front of him, and what he is turning over. */
@@ -118,7 +124,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;
@@ -215,6 +221,8 @@ export function hourly(s: SimState, r: Rng, mark: Mark): void {
   }
   weather(s, r, mark);
   settle(s, r, mark);
+  shake(s, r);
+  yearn(s, mark);
 
   // What he hasn't bothered with for weeks he has forgotten, unless he is in the middle of it.
   const busy = s.doing?.id === 'own' ? s.doing.thing : null;
@@ -320,7 +328,7 @@ export const creation = (s: SimState, id: number | null | undefined): Creation |
 export const readyToPlan = (s: SimState): boolean => !s.growth.project && s.growth.itch >= 1 && s.hours - s.growth.lastPlan > G.hoursBetweenPlans;
 /** Enough in his pockets to get on with it? */
 export const canBuild = (s: SimState): boolean => { const g = s.growth; return !!g.project && MATERIALS.some((m) => g.project!.needs[m] > 0 && g.stuff[m] > 0); };
-export const shortOfStuff = (s: SimState): boolean => { const g = s.growth; return g.project ? MATERIALS.some((m) => g.project!.needs[m] > g.stuff[m]) : MATERIALS.reduce((n, m) => n + g.stuff[m], 0) < 8; };
+export const shortOfStuff = (s: SimState): boolean => { const g = s.growth; return wantsSticks(s) || (g.project ? MATERIALS.some((m) => g.project!.needs[m] > g.stuff[m]) : MATERIALS.reduce((n, m) => n + g.stuff[m], 0) < 8); };
 
 function planned(s: SimState, r: Rng, mark: Mark): void {
   const g = s.growth;
@@ -436,6 +444,7 @@ const DOING: Record<Power, string> = { swing: 'swinging on', seat: 'sitting on',
 export function actOf(s: SimState, id: string, thing: number | null | undefined): Activity {
   const base = activity(id);
   if (id === 'aim') return aimAct(s, base);
+  if (id === 'kite' || id === 'fly') return kiteAct(s, base);
   if (id === 'code') { const p = buggy(s.growth); return p ? { ...base, label: `looking for the mistake in ${p.name}` } : base; }
   if (id === 'build' && s.growth.project) return { ...base, label: `building ${s.growth.project.design.name}` };
   if (id === 'study') { const i = curiousAbout(s) ?? s.growth.interests[0]; return i ? { ...base, label: `reading up on ${i.name}` } : base; }

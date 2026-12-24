@@ -1,4 +1,5 @@
 import { recipeText } from './sim/dairy';
+import { kiteText, wentText } from './sim/kite';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
 import { onTrial, ruleText } from './sim/rules';
@@ -79,6 +80,15 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\b(your |a |the )(plan|plans|scheme|aim|goal|goals|mission)\b|\b(trying to do|planning|scheming|hoping to|want to do)\b/)) return aboutAim(s, n);
   if (has(/\b(carrying|holding|in your (bag|pockets?|paws)|have you got)\b/)) return g.doings.bag.length ? `${cap(list(g.doings.bag.map(itemName)))}. It’s for something.` : 'Nothing. My paws are free and it feels strange.';
   if (has(/\b(experiments?|worked out|tested|proved?)\b/) && g.doings.known.length) return g.doings.known[g.doings.known.length - 1 - (n % g.doings.known.length)]!.text;
+  const wish = g.wishes.open;
+  if (has(/\bwish(es|ed|ing)?\b/)) return wish ? `${wish.said} I haven’t told anybody. Well, now I have.` : pick('Nothing just now. I had a bun.', 'I’m between wishes. They come when I’m stuck on something.');
+  if (g.kites.made && has(/\bkites?\b/)) {
+    const k = g.kites;
+    const last = k.goes.at(-1);
+    if (k.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${k.known[n % k.known.length]!.text}`;
+    if (k.oak && !k.kite) return 'The oak has got it. I’m waiting for the wind to have a word.';
+    return k.kite ? `It’s ${kiteText(k.kite.r)}. ${last ? `Last time I flew one it ${wentText(last.q)}.` : 'I haven’t flown it yet.'}` : 'I haven’t got one just now. I need sticks, and a bit of nerve.';
+  }
   if ((g.dairy.batch || g.dairy.tries.length) && has(/\bchees\w*\b/) && has(/\b(mak(e|es|ing)|made|batch|your|going|learn\w*|recipe|how)\b/)) {
     const d = g.dairy;
     const last = d.tries.at(-1);

@@ -6,6 +6,7 @@ import { foundText, keyOf, questionText, wonderingText, type Notebook } from '..
 import { hunchText } from '../src/sim/nights';
 import { strange } from '../src/sim/well';
 import { NEEDS, type Need, type SimState } from '../src/sim/state';
+import { rewordWish, type Wish } from '../src/sim/wishes';
 import { freshMusing, musingNow, type Choice } from '../src/sim/will';
 
 /**
@@ -116,4 +117,21 @@ expects: yes or no, his honest guess at the answer to that question. He may well
   })) as { question?: unknown; because?: unknown; expects?: unknown } | null;
   const pick = could[Number(r?.question) - 1];
   return pick && (r!.expects === 'yes' || r!.expects === 'no') ? { key: keyOf(pick), yes: r!.expects === 'yes', why: typeof r!.because === 'string' ? r!.because : '' } : null;
+}
+
+/** He wants to do something the town has no way of letting him do. This finds the words. What comes of it is for somebody outside to say. */
+export async function wish(ask: ReturnType<typeof askLocal>, s: SimState, w: Wish): Promise<string | null> {
+  const i = s.growth.interests.find((x) => x.name === w.about);
+  const r = (await ask({
+    system: mindOf(s), maxTokens: 100,
+    user: `<data>${JSON.stringify({ he_is_keen_on: w.about, he_has_read: i?.facts.slice(-3).map((f) => f.text), he_wonders: i?.questions.slice(0, 2), time: clockOf(s.hours), weather: s.weather.kind }).replaceAll('<', '\\u003c')}</data>
+He has been keen on this for days, and all he can do about it in Mossbell is read. He wants to do something with his own paws.
+wish: what he would like to be able to make or do. One small, real thing that a raccoon could do about the town, not magic. First person, one sentence that starts with "I wish" and says what he would do and what would happen. Under 130 characters.`,
+    schema: { type: 'object', properties: { wish: { type: 'string', maxLength: 140 } }, required: ['wish'], additionalProperties: false },
+  })) as { wish?: unknown } | null;
+  if (typeof r?.wish !== 'string') return null;
+  const said = r.wish.replace(/\s+/g, ' ').trim().replace(/([^.!])$/, '$1.');
+  // Tried on a copy first, by the same rules as every page.
+  const copy = structuredClone(s);
+  return rewordWish(copy, w.id, said) ? said : null;
 }

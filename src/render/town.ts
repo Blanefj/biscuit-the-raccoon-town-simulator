@@ -1,6 +1,7 @@
 import type { SimState } from '../sim/state';
 import { BelowView } from './below';
 import { Litter } from './litter';
+import { windAt } from '../sim/weather';
 import { ChalkView } from './chalk';
 import { Creations } from './creations';
 import { Container, Graphics, RenderTexture, Sprite, Texture, type Application } from 'pixi.js';
@@ -216,7 +217,9 @@ export class TownView {
   update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
     this.chalk.update(s);
     this.below.update(s);
-    this.litter.update(s, him);
+    this.litter.update(s, him, dt, time);
+    // The trees show what sort of day it is for a kite.
+    const gust = 0.5 + windAt(s) * 1.4;
     this.made.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);
     this.moon.alpha = 0.55 * lampsOn(hour);
@@ -227,7 +230,7 @@ export class TownView {
       const want = r.open * (asleep ? 0.42 : 1);
       r.glow.alpha += (want - r.glow.alpha) * (1 - Math.exp(-dt * 2));
     }
-    for (const s of this.swaying) s.node.skew.x = Math.sin(time * 1.1 + s.phase) * s.amount + Math.sin(time * 2.7 + s.phase * 2) * s.amount * 0.3;
+    for (const s of this.swaying) s.node.skew.x = (Math.sin(time * 1.1 + s.phase) + Math.sin(time * 2.7 + s.phase * 2) * 0.3) * s.amount * gust;
     this.drawWater(time);
     this.drawSmoke(time);
     const lamps = lampsOn(hour);

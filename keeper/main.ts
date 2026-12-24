@@ -9,7 +9,7 @@ import { readIfThere, writeSafely } from './files';
 import { askGemini, connectGemini, inTurn, MODEL, modelFrom, reader, type Ask } from './gemini';
 import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
-import { askLocal, clockOf, connectLocal, localUrl, mull, guess } from './local';
+import { askLocal, clockOf, connectLocal, localUrl, mull, guess, wish } from './local';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
@@ -129,6 +129,17 @@ const save = (why: string): void => { writeSafely(path, JSON.stringify(file)); p
 const day = (): number => Math.floor(file.state.hours / 24) + 1;
 const help: Plan['help'] = (sim, again) => brain?.consider(sim, again) ?? null;
 await openPost();
+/** Whatever he is wishing for goes up where the owner can see it, once it has really happened. Comes back with the number of one that has been settled. */
+async function pinWish(): Promise<number | undefined> {
+  const open = file.state.growth?.wishes?.open;
+  if (!open || !post) return undefined;
+  try {
+    const now = await post.wish(open);
+    console.log(`his wish (${open.about}) is ${now}`);
+    return now === 'settled' ? open.id : undefined;
+  } catch (e) { console.log(`his wish couldn’t be pinned up (${e instanceof Error ? e.message : 'unknown'})`); return undefined; }
+}
+const settled = await pinWish();
 
 // His own mind, if it is up. It makes his choices in stretches, and between them he sees to the post.
 const url = localUrl(env.LOCAL_MIND);
@@ -139,7 +150,7 @@ if (url) {
     let made = 0;
     let swayed = 0;
     const from = Date.now();
-    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
+    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
     if (!made) break;
@@ -148,7 +159,7 @@ if (url) {
   }
 }
 // Timed afresh, so that pages can tell this file is newer than the last one.
-file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: url ? () => null : help, ...(brain ? { pen: (s, n) => brain.note(s, n) } : {}) });
+file = await plan(file, { rules: __RULES__, now: Date.now(), redo, settled, help: url ? () => null : help, ...(brain ? { pen: (s, n) => brain.note(s, n) } : {}) });
 save(`Day ${day()}`);
 // His diary comes by itself afterwards, so that slow answers above can't use up its time.
 if (brain) {

@@ -19,6 +19,7 @@ export const SPOTS = {
   armchair: room('library', -62, DOWN),
   atlas: room('library', 62, UP + 0.7),
   cafeTable: room('cafe', -52, DOWN - 0.4),
+  libraryPapers: { x: 925, y: 500, face: UP + 0.5, place: 'library' },
   porch: { x: 500, y: 525, face: DOWN, place: 'house' },
   bakeryCounter: { x: 1262, y: 500, face: UP, place: 'bakery' },
   bakeryAwning: { x: 1235, y: 500, face: DOWN, place: 'bakery' },

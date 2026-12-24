@@ -5,6 +5,7 @@ import { activity } from '../sim/activities';
 import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
 import { recipeText } from '../sim/dairy';
+import { kiteText, wentText } from '../sim/kite';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
 import { foundText, questionText, rightSoFar, tallyOf, times } from '../sim/notebook';
@@ -215,6 +216,18 @@ export class Card {
     $('keeps').replaceChildren(...[...g.keeps.stories].sort((a, b) => b.weight - a.weight || b.day - a.day).map((k) => item(k.text, `Day ${k.day}`)));
     $('known-part').hidden = known.length === 0;
     $('known').replaceChildren(...[...known].reverse().slice(0, 5).map((k) => item(k.text, when(s, k.hours))));
+    const { open: wish } = g.wishes;
+    $('wish-part').hidden = !wish;
+    if (wish) $('wish').replaceChildren(item(`“${wish.said}”`, when(s, wish.at)));
+    const k = g.kites;
+    $('kite-part').hidden = !k.made;
+    const flew = k.goes.at(-1);
+    $('kite').replaceChildren(
+      ...(k.kite ? [item(cap(kiteText(k.kite.r)), flew ? `Last time it ${wentText(flew.q)}.` : 'Not flown yet.')] : []),
+      ...(k.oak ? [item(k.oak.down ? 'One is lying under the oak' : 'One is stuck in the oak', '')] : []),
+      ...(k.left ? [item('He left one for Fergus', when(s, k.left.hours))] : []),
+      ...k.known.slice(-4).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
     const { dairy } = g;
     $('dairy-part').hidden = !dairy.batch && !dairy.tries.length;
     $('dairy').replaceChildren(
