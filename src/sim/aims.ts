@@ -1,5 +1,6 @@
 import { stageOf } from './loss';
 import { goesDown, WAYS, type Way } from './well';
+import { lookFor, nextTest, strike } from './notebook';
 import { answered, gatherNotes, keepNote } from './notes';
 import type { Activity, Outcome } from './activities';
 import { plain } from './crafts';
@@ -209,7 +210,10 @@ export function lookAbout(s: SimState, mark: Mark): string | null {
   for (const x of g.gone) {
     if (x.seen || !near(lies(x), 80)) continue;
     x.seen = true;
+    // Part of a test, so it goes in the notebook when he comes to look.
+    if (g.aim?.key.startsWith('book:') && g.aim.steps[g.aim.at]?.where === x.spot && x.hours > g.aim.began) continue;
     urge(s, { kind: 'missing', what: x.kind, spot: x.spot, id: x.id });
+    strike(s, { of: 'taken', spot: x.spot, what: x.kind });
     // So much for saving it.
     if (g.aim?.key.startsWith('stash:') && g.aim.at === g.aim.steps.length - 1 && g.aim.steps[g.aim.at]!.where === x.spot) close(s, false);
     mark('aimed', `${THE[x.kind][0]!.toUpperCase()}${THE[x.kind].slice(1)} I left ${my(x.spot)} ${x.kind === 'berries' ? 'have' : 'has'} GONE. ${x.kind === 'berries' ? 'They' : 'It'} didn’t walk off by ${x.kind === 'berries' ? 'themselves' : 'itself'}. I checked the ground for little feet.`, `He noticed that ${THE[x.kind]} he left ${AT[x.spot]} ${x.kind === 'berries' ? 'were' : 'was'} gone.`, -0.1);
@@ -253,6 +257,9 @@ function pinched(s: SimState, r: Rng): void {
 export const readyToScheme = (s: SimState): boolean => { const g = s.growth.doings; return !g.aim && s.hours - g.last > (g.urges.length ? 1 : 3); };
 /** Some things he has to get to the bottom of himself, because only he knows what he saw. */
 export const puzzled = (g: Doings): boolean => g.urges.some((u) => u.kind === 'missing' || u.kind === 'gift' || u.kind === 'amends');
+
+/** Whether his notebook gets the next go. He has the rest of his life to be getting on with too. */
+export const testDue = (s: SimState): boolean => !!s.growth.book?.asking && s.growth.book.asking.matter.of !== 'rain' && !s.growth.doings.past.slice(-2).some((p) => p.key.startsWith('book:'));
 
 type Idea = Scheme & { key: string; puzzle?: number; from?: VillagerId; want: number; urge?: Urge };
 /** What he would give somebody: whatever has gone down well, or something he hasn't tried yet. */
@@ -333,10 +340,12 @@ export function ideas(s: SimState, r: Rng): Idea[] {
 /** He takes to whatever fits him best just now, and tires of ideas he has already had. */
 export function hatch(s: SimState, r: Rng, mark: Mark): void {
   const g = s.growth.doings;
-  const lent = !puzzled(g) ? g.scheme : null;
+  // A question of his own comes before a plan somebody lends him, but not every time.
+  const test = !puzzled(g) && testDue(s) ? nextTest(s) : null;
+  const lent = !puzzled(g) && !test ? g.scheme : null;
   g.scheme = null;
   if (s.growth.want?.kind === 'aim') s.growth.want = null;
-  let pick: Idea | null = lent && { ...lent, key: `own:${lent.name}`, want: 1 };
+  let pick: Idea | null = test ? { ...test, want: 1 } : lent && { ...lent, key: `own:${lent.name}`, want: 1 };
   if (!pick) {
     const family = (k: string): string => k.split(':')[0]!;
     const recent = g.past.slice(-5).map((p) => family(p.key));
@@ -462,6 +471,7 @@ export function carryOn(s: SimState, r: Rng, d: Doing, mark: Mark, think: (t: st
   else if (t.do === 'look') looked(s, r, a, t.where!, mark, think);
   else if (t.do === 'ask' && a.key === 'well:ask') askedAbout(s, t.who!, mark, think);
   else if (t.do === 'ask' && a.puzzle !== null) asked(s, r, a, t.who!, mark, think);
+  if (t.do === 'try' && t.where === 'well' && ['dance', 'cheer', 'dig', 'toss'].includes(t.pose!)) s.growth.book.loud = s.hours;
   // Whatever he sees by the well in the next while, he puts down to this.
   if (s.below && a.key.startsWith('well:')) s.below.trying = { way: a.key.slice(5) as Way, until: s.hours + 16 };
   a.tries = 0;
@@ -533,6 +543,13 @@ function gave(s: SimState, r: Rng, a: Aim, who: VillagerId, k: Kind, mark: Mark,
 }
 function looked(s: SimState, r: Rng, a: Aim, where: Ground, mark: Mark, think: (t: string) => void): void {
   const g = s.growth.doings;
+  if (a.key.startsWith('book:')) {
+    const saw = lookFor(s, a.key, where, a.began);
+    if (saw) return think(saw);
+    // Too early to be any use. He comes back when it is dark, once.
+    if (s.growth.book.asking?.matter.of === 'well' && a.steps.length < 6) a.steps.push(step('look', 'I’ll look again.', { where, wait: Math.round((((20.5 - (s.hours % 24)) % 24) + 24) % 24) }));
+    return;
+  }
   const last = a.steps.slice(a.at + 1).every((t) => t.do !== 'look');
   const here = g.lying.filter((l) => l.by === 'biscuit' && l.spot === where);
   const buried = here.find((l) => l.buried);

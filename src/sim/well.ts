@@ -61,6 +61,7 @@ export function goesDown(s: SimState, what: string, food: boolean): void {
   if (!b) return;
   if (!b.deep) { b.deep = still(Math.floor(s.hours * 977) | 0); b.since = s.hours; }
   if (!b.deep.all.length) quicken(b.deep);
+  if (food && s.growth.book) s.growth.book.fed = s.hours;
   drop(b.deep, food ? 60 : 4, food ? null : { what, id: Math.round(s.hours * 1000) });
 }
 
@@ -75,7 +76,7 @@ const bits = (n: number): number => { let c = 0; for (let v = n; v; v &= v - 1) 
 export const alike = (a: number, b: number): boolean => bits(a ^ b) <= 3;
 
 /** Once a second: the water, and then whatever he is near enough to notice. Returns what goes through his head, if anything. */
-export function below(s: SimState, mark: Mark): string | null {
+export function below(s: SimState, mark: Mark, struck: (sign: SignKind) => void = () => {}): string | null {
   const b = s.below;
   const d = b?.deep;
   if (!b || !d) return null;
@@ -112,17 +113,17 @@ export function below(s: SimState, mark: Mark): string | null {
   if (risen && far < 110) {
     risen.seen = true;
     const days = Math.floor((s.hours - risen.went) / 24);
-    return notice(s, b, 'risen', `The ${risen.what} that went down the well was lying next to it. It was wet.${days > 0 ? ` That was ${days === 1 ? 'a day' : `${days} days`} later.` : ''}`, `He found the ${risen.what} that had gone down the well lying beside it.`, mark);
+    return notice(s, b, 'risen', `The ${risen.what} that went down the well was lying next to it. It was wet.${days > 0 ? ` That was ${days === 1 ? 'a day' : `${days} days`} later.` : ''}`, `He found the ${risen.what} that had gone down the well lying beside it.`, mark, struck);
   }
   const damp = b.damp.find((x) => !x.seen);
   if (damp && far < 110) {
     damp.seen = true;
     const again = b.shapes.some((x) => alike(x, damp.shape));
     b.shapes = [...b.shapes, damp.shape].slice(-12);
-    return notice(s, b, 'marks', `There were wet marks on the stones by the well, ${bits(damp.shape)} of them${again ? ', in the same shape as before' : ''}. It hadn’t rained.`, `He saw wet marks on the stones by the well${again ? ', in the same shape as before' : ''}, though it hadn’t rained.`, mark);
+    return notice(s, b, 'marks', `There were wet marks on the stones by the well, ${bits(damp.shape)} of them${again ? ', in the same shape as before' : ''}. It hadn’t rained.`, `He saw wet marks on the stones by the well${again ? ', in the same shape as before' : ''}, though it hadn’t rained.`, mark, struck);
   }
-  if (shows && fresh('light')) return notice(s, b, 'light', `There was a light down the well. ${b.ring > 6 ? 'It was there when I walked up.' : 'I was standing quite still.'}`, 'He saw a light down the well.', mark);
-  if (far < 90 && s.hours - b.last.sound > 12 && odd) return notice(s, b, 'sound', 'I could hear something moving about in the water at the bottom of the well.', 'He heard something moving in the water at the bottom of the well.', mark);
+  if (shows && fresh('light')) return notice(s, b, 'light', `There was a light down the well. ${b.ring > 6 ? 'It was there when I walked up.' : 'I was standing quite still.'}`, 'He saw a light down the well.', mark, struck);
+  if (far < 90 && s.hours - b.last.sound > 12 && odd) return notice(s, b, 'sound', 'I could hear something moving about in the water at the bottom of the well.', 'He heard something moving in the water at the bottom of the well.', mark, struck);
   return null;
 }
 function settleUp(b: Below, by: number): void {
@@ -131,7 +132,7 @@ function settleUp(b: Below, by: number): void {
   b.trying = null;
 }
 /** How it strikes him depends on how new it is, and on how things are with him just then. */
-function notice(s: SimState, b: Below, kind: SignKind, text: string, note: string, mark: Mark): string {
+function notice(s: SimState, b: Below, kind: SignKind, text: string, note: string, mark: Mark, struck: (sign: SignKind) => void): string {
   const hour = s.hours % 24;
   const strange = 1 / (1 + b.met[kind] * 0.35);
   const company = s.neighbours.some((n) => !n.home && !n.down && hypot(n.x - s.body.x, n.y - s.body.y) < 220);
@@ -143,6 +144,7 @@ function notice(s: SimState, b: Below, kind: SignKind, text: string, note: strin
   s.needs.comfort = clamp(s.needs.comfort - fright * 0.25);
   s.needs.curiosity = clamp(s.needs.curiosity + pull * 0.2);
   s.spirits = clamp(s.spirits + (pull - fright) * 0.4, -1);
+  struck(kind);
   b.met[kind]++;
   b.last[kind] = s.hours;
   b.facts.push({ hours: s.hours, kind, text });
@@ -150,6 +152,13 @@ function notice(s: SimState, b: Below, kind: SignKind, text: string, note: strin
   if (b.trying) settleUp(b, clamp((pull - fright) * 1.2 + 0.25, -1));
   mark('aimed', text, note, clamp(pull - fright + (pull > fright ? 0.15 : -0.15), -0.8, 0.8));
   return text.split('. ')[0]!.replace(/\.?$/, '.');
+}
+/** What there is to see and hear there just now, for someone who has come to look. */
+export function signsNow(s: SimState): Record<Exclude<SignKind, 'risen'>, boolean> {
+  const b = s.below;
+  const d = b?.deep;
+  if (!b || !d) return { light: false, marks: false, sound: false };
+  return { light: isDark(s.hours % 24) && light(d) >= 4, marks: b.damp.length > 0, sound: under(d, 5) >= Math.max(8, b.usual * 3) };
 }
 /** Leaning toward the well, or away from it, by how things stand. 1 is neither. */
 export const leaning = (s: SimState, p: { x: number; y: number }): number => (s.below && from(p) < 160 ? clamp(1 + s.below.drawn * 0.8 - s.below.wary * 0.9, 0.2, 1.8) : 1);

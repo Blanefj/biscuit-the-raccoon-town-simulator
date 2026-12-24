@@ -154,7 +154,13 @@ const WHEN = (hour: number): string => (hour < 4 ? 'In the middle of the night' 
 /** Turn everything since the last entry into a page. Returns null when there is too little to say. */
 export function writeDiary(s: SimState): DiaryEntry | null {
   // He often turns in after midnight, but the page still belongs to the day before.
-  const day = Math.floor((s.hours - 5) / 24) + 1;
+  let day = Math.floor((s.hours - 5) / 24) + 1;
+  const last = s.diary.at(-1);
+  if (last && s.hours % 24 >= 5 && s.hours % 24 < 9) {
+    // Going back to bed at dawn is no time to write up a day that has hardly begun, or it would get no page of its own.
+    if (last.day >= day - 1) return null;
+    day--;
+  }
   if (s.today.length < 3 || s.diary.at(-1)?.day === day) return null;
   // Its own generator, so how he phrases things can never change how he lives.
   const rng = new Rng(Math.imul(day, 0x9e3779b1) ^ s.rng);

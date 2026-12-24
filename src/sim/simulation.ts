@@ -8,12 +8,13 @@ import { checkDesign, sittable } from './crafts';
 import { actOf, ask, creation, curiousAbout, discovered, hourly, learn, newGrowth, odds, roofs, take, type Creation, type Fact, type Growth, type Mark, type Project, type Want } from './growth';
 import { checkWord, hear, onHisMind } from './heard';
 import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
-import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled } from './aims';
+import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled, testDue } from './aims';
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
 import { below, goesDown, newBelow } from './well';
 import { tellNote } from './notes';
+import { settle as settleQuestion, strike, turned, turnPages } from './notebook';
 import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
 import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
@@ -73,12 +74,14 @@ export class Simulation {
     this.live(ticks);
     this.drain();
     if (this.ticks % THINK_EVERY === 0) {
-      if (s.hours >= s.weather.until) s.weather = nextWeather(s.weather.kind, s.hours, this.rng);
+      if (s.hours >= s.weather.until) { const was = s.weather.kind; s.weather = nextWeather(was, s.hours, this.rng); turned(s, was); }
       s.sky[s.weather.kind] += HOURS_PER_SECOND;
       s.body.mood = feel(s);
       this.notice();
-      const seen = below(s, this.mark);
+      const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
+      const learnt = turnPages(s, this.mark);
+      if (learnt) this.think([learnt]);
       sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
     if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) hourly(s, this.rng, this.mark);
@@ -146,6 +149,8 @@ export class Simulation {
     if (c.thought) this.think([c.thought]);
     return true;
   }
+  /** He settles on a question, and on what he thinks the answer is. */
+  offerGuess(id: number, key: string, yes: boolean, why: string): boolean { return settleQuestion(this.state, id, key, yes, why, this.mark); }
   private wonder(id: string): void {
     const s = this.state;
     // Looking something up or designing something is when an outside mind may lend a hand.
@@ -154,7 +159,7 @@ export class Simulation {
     if (id === 'study' && about) ask(s, { kind: 'research', subject: about.name, question: about.questions[0] ?? null, theme: about.theme });
     if (id === 'ponder') ask(s, { kind: 'pastime', subject: hot?.name ?? null, question: null, theme: hot?.theme ?? null });
     if (id === 'code' && !buggy(s.growth)) ask(s, { kind: 'program', subject: null, question: null, theme: 'making' });
-    if (id === 'scheme' && !s.growth.want && !puzzled(s.growth.doings)) ask(s, { kind: 'aim', subject: null, question: null, theme: null });
+    if (id === 'scheme' && !s.growth.want && !puzzled(s.growth.doings) && !testDue(s)) ask(s, { kind: 'aim', subject: null, question: null, theme: null });
     if (id === 'plan') ask(s, { kind: 'design', subject: about?.name ?? null, question: null, theme: about?.theme ?? null });
   }
   protected begin(act: Activity, who: VillagerId | null, reason: string, tempted: string[] = [], thing: number | null = null): void {
@@ -530,6 +535,7 @@ export class Simulation {
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
+      if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
       noted(s, this.rng, d, this.mark);
     }
   }
