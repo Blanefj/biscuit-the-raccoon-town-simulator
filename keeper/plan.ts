@@ -17,6 +17,8 @@ const ASKING_MS = 5 * 60_000;
 const WRITING_MS = 9 * 60_000;
 /** How many pages to ask for at once, and how many times. */
 const PAGES = 6;
+/** Goes up when pages come to be told better, and then the old tellings are done again. */
+export const TELLING = 2;
 const GOES = 3;
 
 export interface Plan {
@@ -129,7 +131,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   // Last of all, when nothing more can change the days ahead: the pages still without a telling. Tonight's first, then
   // the nights to come, then back through the old ones. Telling them changes nothing else, so it can't upset what is planned.
   if (write) {
-    const bare = sim.state.diary.filter((p) => !p.told && !p.helped);
+    const bare = sim.state.diary.filter((p) => (!p.told || (p.telling ?? 1) < TELLING) && !p.helped);
     const todo = [...bare.filter((p) => bed.has(p.day)), ...bare.filter((p) => !bed.has(p.day)).reverse()];
     for (let i = 0; i < GOES && todo.length && clock() < deadline - ASKING_MS + WRITING_MS; i++) {
       const days = todo.splice(0, PAGES);
@@ -137,7 +139,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       if (!told.size) break;
       for (const p of days) {
         const lines = told.get(p.day);
-        if (lines) fresh.push({ n: Math.max(bed.get(p.day) ?? 0, Math.ceil(n + LEAD) + 1), kind: 'page', args: [p.day, p.text.join(' '), lines] });
+        if (lines) fresh.push({ n: Math.max(bed.get(p.day) ?? 0, Math.ceil(n + LEAD) + 1), kind: 'page', args: [p.day, p.text.join(' '), lines, TELLING] });
       }
     }
   }

@@ -573,10 +573,11 @@ export class Simulation {
     return true;
   }
   /** A fuller telling of a day he has already written down. It must be of exactly what he jotted, and it changes nothing he does. */
-  offerTold(day: number, jotted: string, lines: string[]): boolean {
+  offerTold(day: number, jotted: string, lines: string[], telling = 1): boolean {
     const page = this.state.diary.find((p) => p.day === day);
-    if (!page || page.told || page.helped || page.text.join(' ') !== jotted || lines.length < 2 || lines.length > 7 || lines.some((l) => plain(l, 230) !== l)) return false;
+    if (!page || (page.told && (page.telling ?? 1) >= telling) || page.helped || page.text.join(' ') !== jotted || lines.length < 2 || lines.length > 7 || lines.some((l) => plain(l, 230) !== l)) return false;
     page.told = lines;
+    if (telling > 1) page.telling = telling;
     return true;
   }
   offerKeeps(id: number, stories: unknown, gist: unknown, belief: unknown = null): boolean {

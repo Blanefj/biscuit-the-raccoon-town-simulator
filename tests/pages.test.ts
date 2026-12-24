@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Brain, claude, type Helper, type Question } from '../keeper/brain';
+import { Brain, claude, faithful, type Helper, type Question } from '../keeper/brain';
 import { Ledger } from '../keeper/ledger';
-import { AHEAD, firstDay, LEAD, plan } from '../keeper/plan';
+import { AHEAD, firstDay, LEAD, plan, TELLING } from '../keeper/plan';
 import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type LifeFile } from '../src/timeline';
 import { mkdtempSync } from 'node:fs';
@@ -22,7 +22,7 @@ describe('every page of his diary', () => {
     const told = live(file, AHEAD);
     expect(told.diary.length).toBeGreaterThan(5);
     expect(bare(told)).toEqual([]);
-    for (const p of told.diary) delete p.told;
+    for (const p of told.diary) { delete p.told; delete p.telling; }
     expect(JSON.stringify(told)).toBe(JSON.stringify(live(plain, AHEAD)));
   }, 60_000);
   it('is asked for once, and again only for a day that turned out differently', async () => {
@@ -40,6 +40,18 @@ describe('every page of his diary', () => {
     expect(asked.length).toBeGreaterThan(0);
     expect(bare(live(mended, AHEAD))).toEqual([]);
     expect(mended.gifts.filter((g) => g.kind === 'page' && !heard.gifts.some((h) => h.n === g.n)).every((g) => g.n > mended.n + LEAD)).toBe(true);
+  }, 60_000);
+  it('replaces an older way of telling a day, once', async () => {
+    const f = firstDay(NOON);
+    f.state.diary = [{ day: -3, mood: 'content', text: ['Dear diary,', 'A bun.', 'Night.'], about: [], sketch: 'bun:0', told: ['Old.', 'Telling.'] }];
+    const sim = new Timeline(f).sim;
+    expect(sim.offerTold(-3, 'Dear diary, A bun. Night.', ['New.', 'Telling.'], TELLING)).toBe(true);
+    expect(sim.offerTold(-3, 'Dear diary, A bun. Night.', ['Newer.', 'Telling.'], TELLING)).toBe(false);
+    expect(sim.offerTold(-3, 'Something else.', ['Newer.', 'Telling.'], TELLING + 1)).toBe(false);
+    const asked: number[] = [];
+    const out = await plan(f, { rules: 'r', now: NOON, help: () => null, write: (s, d) => { asked.push(...d.map((x) => x.day)); return write(s, d); } });
+    expect(asked).toContain(-3);
+    expect(live(out, AHEAD).diary[0]!.told![0]).toMatch(/told properly/);
   }, 60_000);
   it('goes back over the old ones, a few at a time', async () => {
     const start = firstDay(NOON);
@@ -59,6 +71,9 @@ describe('every page of his diary', () => {
     const got = await new Brain(helper, l, () => {}, () => NOON).pages(s, s.diary);
     expect([...got.keys()]).toEqual([1]);
     expect(q!.user).toContain('I had a bun.');
+    expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and Otto waved at me.')).toBe(true);
+    expect(faithful('I saw Otto. Otto waved.', 'I saw Otto and Wren.')).toBe(false);
+    expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and he waved.')).toBe(false);
     // Six full pages fit what is set aside for them, even with a key that costs money.
     let sent = 0;
     const f = JSON.parse(JSON.stringify(s)) as SimState;
