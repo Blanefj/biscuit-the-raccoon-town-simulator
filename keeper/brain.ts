@@ -156,19 +156,18 @@ ${BELIEF_TASK}`, 1500, shape({
     const out = new Map<number, string[]>();
     const before = s.diary.filter((p) => p.day < Math.min(...days.map((d) => d.day))).slice(-2).map((p) => (p.told ?? p.text)[0]);
     try {
-      const r = (await this.call('diary', `${data({ days: days.map((p) => ({ day: p.day, mood: p.mood, jotted: p.text })), openings_already_used: before, believes: believes(s), life: s.growth.keeps.gist })}
+      const r = (await this.call('diary', `${data({ days: days.map((p) => ({ day: p.day, mood: p.mood, jotted: p.text, also_true: ofThatDay(s, p.day) })), openings_already_used: before, believes: believes(s), life: s.growth.keeps.gist })}
 Write a diary page for each of "days", as Biscuit would write it in bed that night: first person, past tense.
-"jotted" is his own notes, and all that is known to have happened. The facts must stay exactly as he put them:
-- Keep every event. Add no event, place, feeling of somebody else's, or result. If a note doesn't say how something turned out, neither do you: "I did find out" doesn't say what the answer was, and "I've got a plan" means he hasn't done it yet.
-- Each note is a separate thing. Never explain one by another or run two together. If a note says "it" without saying what, keep it just as vague.
-- Mention only neighbours who are named in that day's notes, and call them by name or "they", never "he" or "she".
-His voice is plain, sincere and very funny without knowing it. Short sentences. Small, exact, silly details. He takes tiny things terribly seriously: "I borrowed a carrot. I will not be giving it back, because of what I did to it." Keep his best lines from the notes word for word, and build a little around them: what he thought about it, what it made him wonder. Nothing poetic: no similes, no whispering, no gentle or quiet anything, no stars, no sandman, no lessons learned.
+"jotted" is his own notes and "also_true" is what the town knows about the same day. Together they are all that happened.
+Write the page NEW, don't copy the notes out. Tell the same things in other words, and after each one add what he thinks about it: an opinion, a worry, a question, a small wrong conclusion. That is what makes it a diary. You may keep one or two of his funniest sentences from "jotted" exactly. Leave out a dull note rather than list everything. For example, from the note "I gave Wren a button. Wren said “how… nice”. There was a gap in the middle." he might write "I gave Wren a button today. Wren said “how… nice”, and I’ve been thinking about the gap in the middle ever since. You could fit another button in it."
+Thoughts may be new. Facts may not: add no event, thing, place, reply or result that isn't in the data. "I’ve got a plan" means he hasn't done it yet. If neither list says how something turned out, or what "it" was, leave it open. Never explain one note by another. Mention only neighbours named for that day, by name or as "they", never "he" or "she".
+His voice is plain, sincere and funny without knowing it. Short sentences. Small, exact, silly details. He takes tiny things terribly seriously. Nothing poetic: no similes, no whispering, no stars, nothing gentle or quiet, no lessons learned.
 paragraphs: 3 to 5 for each page, of one to three sentences, each under 200 characters. Pages should open and close differently. No headings and no dates.`, 3500, shape({ pages: { type: 'array', items: shape({ day: { type: 'integer' }, paragraphs: strings }) } }))) as { pages?: unknown } | null;
       for (const p of Array.isArray(r?.pages) ? (r.pages as Record<string, unknown>[]) : []) {
         const day = Number(p?.day);
         const lines = Array.isArray(p?.paragraphs) ? p.paragraphs.map((x) => plain(x, 230)) : [];
-        const jotted = days.find((d) => d.day === day)?.text.join(' ');
-        if (jotted && lines.length >= 2 && lines.length <= 7 && lines.every((l) => l !== null) && faithful(jotted, lines.join(' '))) out.set(day, lines);
+        const page = days.find((d) => d.day === day);
+        if (page && lines.length >= 2 && lines.length <= 7 && lines.every((l) => l !== null) && faithful([...page.text, ...ofThatDay(s, day)].join(' '), lines.join(' ')) && !copied(page.text, lines)) out.set(day, lines);
       }
     } catch (e) { this.log(`no help with the diary (${typeof (e as { status?: unknown } | null)?.status === 'number' ? (e as { status: number }).status : 'no reply'})`); }
     this.log(`diary: ${out.size} of ${days.length} pages written, ${this.ledger.sofar}`);
@@ -261,6 +260,15 @@ ${BELIEF_TASK}`, 2800, shape({ paragraphs: strings, ...BELIEF }));
     if (lines.length < 2 || lines.length > 7 || lines.some((l) => l === null)) return false;
     return sim.offerPage(w.id, day, lines as string[], belief(r as Record<string, unknown>));
   }
+}
+/** What else is known about one of his days. */
+const ofThatDay = (s: SimState, day: number): string[] => [...new Set([...s.memories, ...s.growth.doings.known].filter((m) => Math.floor(m.hours / 24) + 1 === day).map((m) => m.text))].slice(-9);
+/** Written out again rather than told: most of it is sentences he had already jotted. */
+export function copied(jotted: readonly string[], page: readonly string[]): boolean {
+  const bare = (t: string): string => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  const had = bare(jotted.join(' '));
+  const all = page.join(' ').split(/(?<=[.!?]["”]?)\s+/).map(bare).filter((t) => t.length > 12);
+  return all.filter((t) => had.includes(t)).length > all.length * 0.5;
 }
 /** Signs that a page has strayed from what he jotted: somebody who wasn't in it, or a neighbour he would never call that. */
 export function faithful(jotted: string, page: string): boolean {

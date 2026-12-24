@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Brain, claude, faithful, type Helper, type Question } from '../keeper/brain';
+import { Brain, claude, copied, faithful, type Helper, type Question } from '../keeper/brain';
 import { Ledger } from '../keeper/ledger';
 import { AHEAD, firstDay, LEAD, plan, TELLING } from '../keeper/plan';
 import type { DiaryEntry, SimState } from '../src/sim/state';
@@ -64,7 +64,7 @@ describe('every page of his diary', () => {
   }, 60_000);
   it('keeps only whole, decent pages for days that were asked about', async () => {
     let q: Question | null = null;
-    const helper: Helper = { ask: async (x) => { q = x; return { pages: [{ day: 1, paragraphs: ['I had a bun.', 'It was good.'] }, { day: 2, paragraphs: ['Look at https://example.com', 'Yes.'] }, { day: 9, paragraphs: ['Not a day.', 'At all.'] }] }; }, research: async () => [] };
+    const helper: Helper = { ask: async (x) => { q = x; return { pages: [{ day: 1, paragraphs: ['There was a bun today, and I had it.', 'I keep thinking about it.'] }, { day: 2, paragraphs: ['Look at https://example.com', 'Yes.'] }, { day: 9, paragraphs: ['Not a day.', 'At all.'] }] }; }, research: async () => [] };
     const l = new Ledger(join(mkdtempSync(join(tmpdir(), 'pages-')), 'l'), 1, () => NOON);
     const s = firstDay(NOON).state;
     s.diary = [1, 2].map((day) => ({ day, mood: 'content' as const, text: ['Dear diary,', 'I had a bun.', 'Night.'], about: [], sketch: 'bun:0' }));
@@ -72,6 +72,8 @@ describe('every page of his diary', () => {
     expect([...got.keys()]).toEqual([1]);
     expect(q!.user).toContain('I had a bun.');
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and Otto waved at me.')).toBe(true);
+    expect(copied(['I saw Otto by the well.', 'I had a warm bun.'], ['I saw Otto by the well.', 'I had a warm bun.'])).toBe(true);
+    expect(copied(['I saw Otto by the well.', 'I had a warm bun.'], ['I saw Otto by the well.', 'Then there was a bun. I have opinions about it.'])).toBe(false);
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto and Wren.')).toBe(false);
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and he waved.')).toBe(false);
     // Six full pages fit what is set aside for them, even with a key that costs money.

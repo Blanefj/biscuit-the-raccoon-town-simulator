@@ -16,9 +16,9 @@ const ASKING_MS = 5 * 60_000;
 /** Nor any more diary pages after this long, for the same reason. */
 const WRITING_MS = 9 * 60_000;
 /** How many pages to ask for at once, and how many times. */
-const PAGES = 6;
+const PAGES = 5;
 /** Goes up when pages come to be told better, and then the old tellings are done again. */
-export const TELLING = 2;
+export const TELLING = 3;
 const GOES = 3;
 
 export interface Plan {
