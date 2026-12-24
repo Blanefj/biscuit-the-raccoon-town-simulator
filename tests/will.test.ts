@@ -192,6 +192,8 @@ describe('the small mind itself', () => {
     expect(users[1]).not.toMatch(/dancing|Chalk Clock|pastry/);
     // Reciting is not thinking. He says nothing, and does it all the same.
     expect(await answer('I asked the gate. It didn’t know either.')).toMatchObject({ key: 'berries::', thought: '' });
+    expect(await answer('He hopes Wren won’t be lonely. 5 words.')).toMatchObject({ key: 'berries::', thought: '' });
+    expect(await answer('He never locks it. I’ve checked.')).toMatchObject({ thought: 'He never locks it. I’ve checked.' });
   });
   it('knows what a thing is, and that nobody is home by the river', () => {
     const sim = new Simulation(undefined, 3);
