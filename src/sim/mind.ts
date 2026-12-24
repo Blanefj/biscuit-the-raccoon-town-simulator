@@ -237,7 +237,7 @@ export function lostOption(s: SimState, who: Who, me?: Temperament): Option | nu
   return { ...o, score: o.score * 0.2 + p.score, why: [p.why] };
 }
 
-export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: ReadonlySet<string> = new Set(), extra: readonly Option[] = []): { pick: Option; tempted: Option[] } {
+export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: ReadonlySet<string> = new Set(), extra: readonly Option[] = []): { pick: Option; tempted: Option[]; options: Option[] } {
   const options: Option[] = [...extra];
   for (const act of ACTIVITIES) {
     const possible = !never.has(act.id) && available(s, act);
@@ -268,7 +268,7 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
   const weights = few.map((o) => pow(o.score, 2.5));
   let roll = rng.next() * weights.reduce((a, b) => a + b, 0);
   const pick = few[Math.max(0, weights.findIndex((w) => (roll -= w) <= 0))]!;
-  return { pick, tempted: options.filter((o) => o !== pick).slice(0, 2) };
+  return { pick, tempted: options.filter((o) => o !== pick).slice(0, 2), options };
 }
 
 const FEELING: Record<Need, readonly [string, string, string]> = {
