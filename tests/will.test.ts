@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { askLocal, localUrl, mull, type LocalSend } from '../keeper/local';
+import { firstDay, LEAD, MIND_AHEAD, plan } from '../keeper/plan';
+import { Simulation } from '../src/sim/simulation';
+import type { SimState } from '../src/sim/state';
+import type { Choice } from '../src/sim/will';
+import { HOUR, Timeline, type LifeFile } from '../src/timeline';
+
+const NOON = Date.UTC(2027, 0, 5, 12);
+const again = (f: LifeFile): LifeFile => JSON.parse(JSON.stringify(f)) as LifeFile;
+const live = (f: LifeFile, ticks: number): Timeline => { const t = new Timeline(again(f)); while (t.n < f.n + ticks) t.step(); return t; };
+/** Lives on until he has something to choose between. */
+const posed = (seed = 3): Simulation => { const sim = new Simulation(undefined, seed); while (sim.state.doing?.stage !== 'decide' || (sim.state.growth.will.choice?.could.length ?? 0) < 3 || sim.state.growth.will.choice!.made) sim.step(); return sim; };
+const contrary = async (_: SimState, c: Choice) => ({ key: c.could.find((_, i) => i !== c.usual)!.key, thought: 'I will do this instead.', musing: `Choice ${c.id} was a big one.` });
+
+describe('making up his own mind', () => {
+  it('does what he decides, and only from what he could do', () => {
+    const sim = posed();
+    const c = sim.state.growth.will.choice!;
+    const other = c.could.find((_, i) => i !== c.usual)!;
+    expect(sim.offerChoice(c.id, 'fly:moon:', 'Up I go.', '')).toBe(false);
+    expect(sim.offerChoice(c.id + 1, other.key, 'Hm.', '')).toBe(false);
+    expect(sim.offerChoice(c.id, other.key, 'I fancy this instead.', 'I wonder about buns.')).toBe(true);
+    expect([sim.state.doing!.id, sim.state.doing!.who, sim.state.doing!.thing ?? null]).toEqual([other.act, other.who, other.thing]);
+    expect(sim.state.doing!.tempted).toEqual([c.could[c.usual]!.label]);
+    expect(sim.state.thought.text).toBe('I fancy this instead.');
+    expect(sim.state.growth.will).toMatchObject({ made: 1, swayed: 1, musing: 'I wonder about buns.' });
+    expect(sim.offerChoice(c.id, other.key, 'Again.', '')).toBe(false);
+  });
+  it('is too late once he has set off', () => {
+    const sim = posed();
+    const c = sim.state.growth.will.choice!;
+    while (sim.state.doing?.stage === 'decide') sim.step();
+    expect(sim.offerChoice(c.id, c.could[0]!.key, 'Wait.', '')).toBe(false);
+  });
+  it('keeps odd words out of the town', () => {
+    const sim = posed();
+    const c = sim.state.growth.will.choice!;
+    expect(sim.offerChoice(c.id, c.could[0]!.key, 'See https://example.com now', '<b>Look</b> at https://example.com')).toBe(true);
+    expect(JSON.stringify(sim.state.growth.will.musing + sim.state.thought.text)).not.toMatch(/https?:|</);
+  });
+  it('is the same for everyone who watches, and carries on where it left off', async () => {
+    let now = 0;
+    const ids: number[] = [];
+    const ask = async (s: SimState, c: Choice) => { ids.push(c.id); now += 20_000; return contrary(s, c); };
+    const one = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: () => null, clock: () => now, mull: ask, mulling: 200_000 });
+    const some = one.gifts.filter((g) => g.kind === 'choice');
+    expect(some.length).toBeGreaterThan(5);
+    expect(some.every((g) => g.n > one.n + LEAD)).toBe(true);
+    const two = await plan(again(one), { rules: 'r', now: NOON + 1000, help: () => null, clock: () => now, mull: ask, mulling: 200_000 });
+    expect(two.gifts.filter((g) => g.kind === 'choice').length).toBeGreaterThan(some.length + 5);
+    expect(new Set(ids).size).toBe(ids.length);
+    const far = two.gifts.at(-1)!.n - two.n + 100;
+    const a = live(two, far);
+    expect(a.sim.state.growth.will.swayed).toBe(two.gifts.filter((g) => g.kind === 'choice').length);
+    expect(JSON.stringify(live(two, far).sim.save())).toBe(JSON.stringify(a.sim.save()));
+  }, 60_000);
+  it('goes on as he always has when nobody answers', async () => {
+    let asked = 0;
+    const file = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: () => null, mull: async () => { asked++; throw new Error('gone'); } });
+    expect(asked).toBe(1);
+    expect(file.gifts.filter((g) => g.kind === 'choice')).toEqual([]);
+    const shrug = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: () => null, mull: async () => null });
+    expect(live(shrug, HOUR).sim.state.growth.will.swayed).toBe(0);
+  }, 60_000);
+  it('keeps him alive and well, even if he always picks what he wants least', async () => {
+    const last = async (_: SimState, c: Choice) => ({ key: c.could.at(-1)!.key, thought: '', musing: '' });
+    const file = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: () => null, mull: last, mulling: 1e9 });
+    const t = new Timeline(again(file));
+    let starving = 0;
+    let slept = 0;
+    for (let i = 0; i < MIND_AHEAD; i++) { t.step(); const { needs, body } = t.sim.state; if (needs.hunger < 0.05 || needs.energy < 0.03) starving++; if (body.pose === 'sleep') slept++; }
+    // Left to himself it is about 0.025, nearly all of it asleep.
+    expect(starving / MIND_AHEAD).toBeLessThan(0.1);
+    expect(slept / MIND_AHEAD).toBeGreaterThan(0.12);
+  }, 60_000);
+  it('forgets choices that a letter has overtaken, and makes them again', async () => {
+    let now = 0;
+    const ask = async (s: SimState, c: Choice) => { now += 10_000; return contrary(s, c); };
+    const one = await plan(firstDay(NOON), { rules: 'r', now: NOON, help: () => null, clock: () => now, mull: ask, mulling: 300_000 });
+    const told = await plan(again(one), { rules: 'r', now: NOON + 60_000, help: () => null, words: [{ id: 3, said: 'I love comets, go and see Otto' }] });
+    const two = await plan(again(told), { rules: 'r', now: NOON + 120_000, help: () => null, clock: () => now, mull: ask, mulling: 300_000 });
+    const t = live(two, two.gifts.at(-1)!.n - two.n + 10);
+    expect(t.taken.filter((g) => g.kind === 'choice').length).toBeGreaterThan(20);
+    expect(t.taken.length).toBe(two.gifts.length);
+  }, 60_000);
+});
+
+describe('the small mind itself', () => {
+  it('is only ever on this machine', () => {
+    expect(localUrl('http://127.0.0.1:8080')).toBe('http://127.0.0.1:8080/v1/chat/completions');
+    for (const bad of [undefined, '', 'https://example.com', 'http://127.0.0.1.example.com:80', 'http://127.0.0.1:8080@evil.com', 'http://localhost:8080/x']) expect(localUrl(bad)).toBeNull();
+  });
+  it('answers with a number from the list, and anything else is no answer', async () => {
+    const sim = posed();
+    const c = sim.state.growth.will.choice!;
+    let body: Record<string, unknown> = {};
+    const say = (content: string, finish = 'stop'): LocalSend => async (b) => { body = b; return { choices: [{ finish_reason: finish, message: { content } }] }; };
+    const got = await mull(askLocal(say('{"choice":1,"thought":"Buns.","turning_over":"Why are buns round?"}')), sim.state, c);
+    expect(got).toEqual({ key: c.could[c.id % c.could.length]!.key, thought: 'Buns.', musing: 'Why are buns round?' });
+    for (const o of c.could) expect(JSON.stringify(body)).toContain(JSON.stringify(o.label).slice(1, -1));
+    expect(await mull(askLocal(say('{"choice":99,"thought":"","turning_over":""}')), sim.state, c)).toBeNull();
+    expect(await mull(askLocal(say('Buns!')), sim.state, c)).toBeNull();
+    expect(await mull(askLocal(say('{"choice":1', 'length')), sim.state, c)).toBeNull();
+  });
+});

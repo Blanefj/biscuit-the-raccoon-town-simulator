@@ -126,9 +126,9 @@ export class Simulation {
     if (!s.me) pose(s, options, pick, before);
   }
   /** He is still making up his mind, and now he has. */
-  offerChoice(id: number, n: number, thought: string, musing: string): boolean {
+  offerChoice(id: number, key: string, thought: string, musing: string): boolean {
     const s = this.state;
-    const c = settleOn(s, id, n, thought, musing);
+    const c = settleOn(s, id, key, thought, musing);
     if (!c) return false;
     const { act, who, thing, reason } = c.could;
     if (c.changed) {
