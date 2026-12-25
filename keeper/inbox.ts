@@ -47,14 +47,16 @@ export function inbox({ repo, ownerId, token, fetch: get = fetch }: Post): { let
     },
     /** Pins a wish up, once, and says whether the owner has settled it. */
     async wish(w) {
-      type Issue = { state?: unknown; title?: unknown; body?: unknown; user?: { login?: unknown }; pull_request?: unknown };
+      type Issue = { state?: unknown; title?: unknown; body?: unknown; user?: { login?: unknown; id?: unknown }; pull_request?: unknown };
       let mine: Issue | undefined;
+      // From GitHub the robot pins them up. From a computer at home it is the owner's token, so they are the owner's.
+      const his = (i: Issue): boolean => i.user?.login === ROBOT || i.user?.id === ownerId;
       // Who wrote each one is checked here. Asking GitHub to sort them out could come back empty for the wrong reason.
       for (let page = 1; page <= 10 && !mine; page++) {
         const some = await call(`?state=all&sort=created&direction=desc&per_page=100&page=${page}`);
         // Not being able to look is no reason to pin it up twice.
         if (!Array.isArray(some)) throw new Error('GitHub’s list made no sense');
-        mine = (some as Issue[]).find((i) => i.user?.login === ROBOT && !i.pull_request && typeof i.title === 'string' && i.title.startsWith(WISHES) && typeof i.body === 'string' && i.body.includes(mark(w)));
+        mine = (some as Issue[]).find((i) => his(i) && !i.pull_request && typeof i.title === 'string' && i.title.startsWith(WISHES) && typeof i.body === 'string' && i.body.includes(mark(w)));
         if (some.length < 100) break;
       }
       if (mine) return mine.state === 'closed' ? 'settled' : 'waiting';

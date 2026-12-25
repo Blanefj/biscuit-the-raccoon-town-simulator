@@ -114,6 +114,13 @@ describe('wishes', () => {
     list = [...Array.from({ length: 100 }, () => ({ state: 'open', title: 'To Biscuit', body: '', user: { login: 'o' } })), { state: 'open', ...posts[0], user: robot }];
     expect(await box.wish(w)).toBe('waiting');
     expect(posts).toHaveLength(1);
+    // From a computer at home they go up under the owner's account.
+    const owner = { login: 'o', id: 42 };
+    list = [{ state: 'open', ...posts[0], user: owner }];
+    expect(await box.wish(w)).toBe('waiting');
+    list = [{ state: 'closed', ...posts[0], user: owner }];
+    expect(await box.wish(w)).toBe('settled');
+    expect(posts).toHaveLength(1);
     list = { message: 'odd' };
     await expect(box.wish(w)).rejects.toThrow();
     expect(posts).toHaveLength(1);
