@@ -3,11 +3,12 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 HOME_DIR=$HOME/mossbell
+REPO=${MOSSBELL_REPO:-Blanefj/biscuit-the-raccoon-town-simulator}
 . "$HERE/mind.env"
 for need in git curl xz; do command -v $need > /dev/null || { echo "Please install $need first."; exit 1; }; done
 mkdir -p "$HOME_DIR/mind/llama" "$HOME_DIR/node" ~/.config/mossbell ~/.config/systemd/user
 free=$(df -BG --output=avail "$HOME_DIR" | tail -1 | tr -dc 0-9)
-[ "$free" -ge 30 ] || { echo "About 30 GB of free disk is needed. There is $free GB."; exit 1; }
+[ -f "$HOME_DIR/mind/${MODEL_FILES[1]}" ] || [ "$free" -ge 30 ] || { echo "About 30 GB of free disk is needed. There is $free GB."; exit 1; }
 
 cd "$HOME_DIR/mind"
 get() { # address, file, sha256
@@ -25,12 +26,21 @@ for i in "${!MODEL_URLS[@]}"; do get "${MODEL_URLS[$i]}" "${MODEL_FILES[$i]}" "$
 cp "$HERE/run.sh" "$HOME_DIR/run.sh"; chmod +x "$HOME_DIR/run.sh"
 
 keys=~/.config/mossbell/keys.env
+works() { # Can this token save his life? It is passed on stdin, so it never shows in a list of programs.
+  printf 'Authorization: Bearer %s\n' "$1" | curl -fsS -H @- "https://api.github.com/repos/$REPO" 2> /dev/null | node -e 'let t="";process.stdin.on("data",d=>t+=d).on("end",()=>{try{process.exit(JSON.parse(t).permissions.push?0:1)}catch{process.exit(1)}})'
+}
 if [ ! -f "$keys" ]; then
-  echo "Paste a GitHub token that can only reach this repository (contents and issues, read and write). It won’t show."
-  read -rs LETTERS_TOKEN; echo "Paste his Gemini key, or press Enter to leave it out."; read -rs GEMINI
-  (umask 077; printf 'LETTERS_TOKEN=%s\nGEMINI_API_KEY=%s\n' "$LETTERS_TOKEN" "$GEMINI" > "$keys")
+  while true; do
+    echo "Paste a GitHub token that can only reach this repository (contents and issues, read and write). It won’t show."
+    read -rs TOKEN || { echo "No token, so nothing was set up."; exit 1; }
+    works "$TOKEN" && break
+    echo "GitHub didn’t accept that one. Try again, or press Ctrl+C to stop."
+  done
+  echo "Paste his Gemini key, or press Enter to leave it out."; read -rs GEMINI || true
+  echo "Paste his Groq key, or press Enter to leave it out."; read -rs GROQ || true
+  (umask 077; printf 'LETTERS_TOKEN=%s\nGEMINI_API_KEY=%s\nGROQ_API_KEY=%s\n' "$TOKEN" "${GEMINI:-}" "${GROQ:-}" > "$keys")
 fi
-id=$(curl -fsS https://api.github.com/users/Blanefj | node -p 'JSON.parse(require("fs").readFileSync(0)).id')
+id=$(curl -fsS "https://api.github.com/repos/$REPO" | node -p 'JSON.parse(require("fs").readFileSync(0)).owner.id')
 
 cat > ~/.config/systemd/user/biscuit-mind.service <<U
 [Unit]
@@ -63,6 +73,7 @@ U
 systemctl --user daemon-reload
 echo
 echo "Ready. Nothing has started yet."
+echo "To check his speed:   $HERE/check.sh"
 echo "To start him:        systemctl --user enable --now biscuit-mind biscuit"
 echo "To watch him think:  journalctl --user -fu biscuit"
 echo "To stop him:         systemctl --user disable --now biscuit biscuit-mind"
