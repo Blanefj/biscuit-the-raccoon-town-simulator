@@ -18,6 +18,7 @@ import { letGo, rewordWish } from './wishes';
 import { below, goesDown, newBelow } from './well';
 import { tellNote } from './notes';
 import { nightly } from './nights';
+import { murky, rewordDream } from './murk';
 import { settle as settleQuestion, strike, turned, turnPages } from './notebook';
 import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
@@ -88,7 +89,7 @@ export class Simulation {
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
-      const woke = nightly(s, this.mark);
+      const woke = nightly(s, this.mark) ?? murky(s, this.mark);
       if (woke) this.think([woke]);
       sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
@@ -634,6 +635,8 @@ export class Simulation {
   offerNote(hours: number, spot: string, words: string): boolean { return tellNote(this.state, hours, spot, words); }
   /** Better words for something he has wished, and later on, that it has been settled. Neither changes what he does. */
   offerWish(id: number, words: unknown): boolean { return rewordWish(this.state, id, words); }
+  /** And for something he dreamed. */
+  offerDream(id: number, words: unknown): boolean { return rewordDream(this.state, id, words); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }
   offerKeeps(id: number, stories: unknown, gist: unknown, belief: unknown = null): boolean {
     if (!this.wanted(id, 'remember') || !keep(this.state, stories, gist, this.mark)) return false;

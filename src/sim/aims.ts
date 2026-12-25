@@ -1,6 +1,7 @@
 import { stageOf } from './loss';
 import { goesDown, WAYS, type Way } from './well';
 import { lookFor, nextTest, strike } from './notebook';
+import { glimpses } from './murk';
 import { visions } from './nights';
 import { answered, gatherNotes, keepNote } from './notes';
 import type { Activity, Outcome } from './activities';
@@ -639,7 +640,7 @@ const giver = (a: Aim): VillagerId | undefined => VILLAGERS.find((v) => a.key.en
 export function dreams(s: SimState): string[] {
   const g = s.growth.doings;
   const last = g.past.at(-1);
-  return [...visions(s), ...(g.aim ? [`…must ${aimName(g.aim)}…`] : []), ...(last ? [last.done ? '…I did it…' : '…next time… next time…'] : []), ...g.bag.slice(-2).map((k) => `…my ${k}…`), ...g.lying.filter((l) => l.buried && l.by === 'biscuit').slice(-1).map(() => '…grow… grow…'),
+  return [...visions(s), ...glimpses(s), ...(g.aim ? [`…must ${aimName(g.aim)}…`] : []), ...(last ? [last.done ? '…I did it…' : '…next time… next time…'] : []), ...g.bag.slice(-2).map((k) => `…my ${k}…`), ...g.lying.filter((l) => l.buried && l.by === 'biscuit').slice(-1).map(() => '…grow… grow…'),
     ...s.growth.interests.slice(0, 3).map((i) => `…${i.name}…`), ...g.urges.slice(-1).map((u) => (u.who && u.kind !== 'gift' ? `…${name(u.who)}…` : u.kind === 'gift' ? '…who was it…' : '…crumbs…'))];
 }
 /** What he mutters about it while he is doing something else. */

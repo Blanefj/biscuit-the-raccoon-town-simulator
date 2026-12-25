@@ -2,6 +2,7 @@
  * The puzzle he takes to bed with him, the hunch he wakes up with, and whether there was anything in it. A dream is
  * only any help with something that has rules to work out and that he has already had a few goes at. So far that is his
  * cheese. What the neighbours like and what goes on down the well were tried too, and dreaming about them told him nothing.
+ * He does dream about the well, but only as anybody might (see murk.ts).
  */
 import { bestOf, indexes, recipeOf, recipes, recipeText, SIZES } from './dairy';
 import { dream, winner, WORLDS, type Go } from './dream';

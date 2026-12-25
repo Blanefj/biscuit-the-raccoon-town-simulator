@@ -205,8 +205,9 @@ export class Card {
     const score = rightSoFar(book);
     $('book-score').textContent = score.of > 1 ? `Guessed right so far: ${score.right} of ${score.of}.` : '';
     const { hunch, past: dreamt } = g.nights;
-    $('dream-part').hidden = !hunch && !dreamt.length;
+    $('dream-part').hidden = !hunch && !dreamt.length && !g.murks.past.length;
     $('dreamt').replaceChildren(
+      ...g.murks.past.slice(-3).reverse().map((d) => item(`“${d.said}”`, when(s, d.at))),
       ...(hunch ? [item(`Hunch: ${hunchText(hunch)}.`, `He dreamed ${hunch.of.toLocaleString('en')} ways that cheese might work, and this did best in more of them than anything else. He hasn’t tasted it yet.`)] : []),
       ...[...dreamt].reverse().slice(0, 4).map((h) => item(`He dreamed of ${hunchText(h)}.`, `${when(s, h.at)}. ${h.right ? 'It was right' : 'It was no better than his best'}: it came out as ${h.got}.`)),
     );
