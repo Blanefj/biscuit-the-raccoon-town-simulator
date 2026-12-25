@@ -12,7 +12,9 @@ say() { echo "$(date '+%H:%M:%S') $*"; }
 # The token goes to git through its environment, so it is never in a web address, a file in the checkout or a list of programs.
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
 export GIT_CONFIG_KEY_0=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_0='!f() { echo username=x-access-token; echo "password=$LETTERS_TOKEN"; }; f'
+# The keeper drops LETTERS_TOKEN before it calls git, so git has a copy under another name.
+export MOSSBELL_GIT_TOKEN=${LETTERS_TOKEN:-}
+export GIT_CONFIG_VALUE_0='!f() { echo username=x-access-token; echo "password=$MOSSBELL_GIT_TOKEN"; }; f'
 export GIT_AUTHOR_NAME=mossbell-home GIT_AUTHOR_EMAIL=mossbell-home@users.noreply.github.com
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 
