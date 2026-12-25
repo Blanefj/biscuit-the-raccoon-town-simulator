@@ -100,6 +100,7 @@ export class Return {
   private firstNew = 0;
   constructor(book: Book) {
     $('away-close').addEventListener('click', () => this.close());
+    $('away-x').addEventListener('click', () => this.close());
     $('away-diary').addEventListener('click', () => { this.close(); book.toggle(true, this.firstNew); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); });
   }

@@ -26,6 +26,7 @@ export class SoundPanel {
       if (open && !this.kept.on) this.set({ on: true });
       this.toggle(open);
     });
+    $('sound-close').addEventListener('click', () => this.toggle(false));
     $('sound-off').addEventListener('click', () => this.set({ on: !this.kept.on }));
     for (const k of ['music', 'town'] as const) {
       const el = $<HTMLInputElement>(`sound-${k}`);

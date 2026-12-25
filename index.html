@@ -30,7 +30,7 @@
 </div>
 <div id="thought" class="bubble" aria-live="polite"></div>
 <aside id="card" aria-label="About Biscuit" hidden>
-  <button type="button" id="card-close" aria-label="Close">×</button>
+  <button type="button" id="card-close" class="shut" aria-label="Close">×</button>
   <h2>Biscuit <span id="card-mood"></span></h2>
   <p id="card-now"></p>
   <p id="card-why"></p>
@@ -106,7 +106,7 @@
 </aside>
 <div id="note" role="status" hidden><b></b><span></span><small></small></div>
 <section id="move" role="dialog" aria-labelledby="move-title" hidden>
-  <button type="button" id="move-close" aria-label="Close">×</button>
+  <button type="button" id="move-close" class="shut" aria-label="Close">×</button>
   <h2 id="move-title">Move my Biscuit here</h2>
   <p id="move-day"></p>
   <ol>
@@ -127,6 +127,7 @@
   </div>
 </section>
 <section id="away" role="dialog" aria-labelledby="away-title" hidden>
+  <button type="button" id="away-x" class="shut" aria-label="Close">×</button>
   <h2 id="away-title"></h2>
   <div id="away-bar"><b id="away-fill"></b></div>
   <div id="away-body">
@@ -153,6 +154,7 @@
   </form>
 </section>
 <section id="sound" aria-label="Sound" hidden>
+  <button type="button" id="sound-close" aria-label="Close">×</button>
   <label for="sound-music">Music</label><input type="range" id="sound-music" min="0" max="100">
   <label for="sound-town">Town</label><input type="range" id="sound-town" min="0" max="100">
   <button type="button" id="sound-off"></button>
