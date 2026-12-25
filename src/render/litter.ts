@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { lies, type Kind, type Lying } from '../sim/aims';
 import type { SimState } from '../sim/state';
 import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
+import { TABLE } from '../sim/pastry';
 import { C } from './palette';
 import { Pen } from './pen';
 
@@ -59,9 +60,13 @@ export class Litter {
   private flying = new Graphics();
   private resting = new Graphics();
   private rested = '';
+  private floury = new Graphics();
+  private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury);
+    this.floury.position.set(TABLE.x, TABLE.y);
+    this.floury.zIndex = TABLE.y;
     this.papers.position.set(PAPERS.x, PAPERS.y);
     this.papers.zIndex = PAPERS.y;
     const p = new Pen(this.papers);
@@ -114,7 +119,26 @@ export class Litter {
     if (d.batch) p.oval(0, 0, 13, 4, C.ink, 0.2).poly([[-10, -2], [10, -2], [8, -20], [-8, -20]], C.cream).oval(0, -20, 9, 3, C.stone).oval(0, -23, 4, 2.5, C.timber).line([[-9, -10], [9, -10]], 2, C.water);
     for (let i = 0; i < wheels; i++) p.oval(22 + i * 17, -3, 8, 4.5, C.mustardDark).oval(22 + i * 17, -6, 8, 4, C.mustard);
   }
+  /** Marnie’s old table, and whatever he has on it. */
+  private table(s: SimState): void {
+    const p = s.growth.pastry;
+    const at = s.doing?.id === 'pastry' && s.doing.stage !== 'walk' && s.doing.stage !== 'decide';
+    const goods = p.share ? 3 : 0;
+    const key = `${at && s.doing!.step > 0}|${p.wheel?.w.disc ?? ''}${p.wheel?.w.edge ?? ''}|${goods}`;
+    if (key === this.floured) return;
+    this.floured = key;
+    this.floury.clear();
+    const pen = new Pen(this.floury);
+    pen.oval(0, 0, 26, 6, C.ink, 0.18).line([[-18, -2], [-18, -16]], 4, C.timberDark).line([[18, -2], [18, -16]], 4, C.timberDark).poly([[-25, -16], [25, -16], [22, -23], [-22, -23]], C.timber);
+    pen.oval(-6, -20, 9, 2.5, C.cream, 0.8).line([[8, -21], [19, -19]], 4, C.pathEdge);
+    if (at && s.doing!.step > 0 && p.wheel) {
+      const metal = p.wheel.w.disc === 'metal' ? C.stone : p.wheel.w.disc === 'stone' ? C.stoneDark : C.timber;
+      pen.poly([[-18, -20], [2, -20], [0, -22], [-16, -22]], C.mustard).line([[-4, -25], [6, -30]], 2.4, C.timberDark).oval(-5, -24, 4, 4, metal).oval(-5, -24, 1, 1, C.ink);
+    }
+    for (let i = 0; i < goods; i++) pen.oval(-12 + i * 11, -26, 5, 3, C.mustardDark).line([[-15 + i * 11, -26], [-9 + i * 11, -27]], 1.2, C.mustard);
+  }
   update(s: SimState, him: { x: number; y: number }, dt: number, time: number): void {
+    this.table(s);
     this.crock(s);
     this.kites(s, him, dt, time);
     const { lying, bag } = s.growth.doings;

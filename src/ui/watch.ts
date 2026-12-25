@@ -6,6 +6,7 @@ import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
 import { recipeText } from '../sim/dairy';
 import { kiteText, wentText } from '../sim/kite';
+import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
 import { foundText, questionText, rightSoFar, tallyOf, times } from '../sim/notebook';
@@ -219,6 +220,14 @@ export class Card {
     const { open: wish } = g.wishes;
     $('wish-part').hidden = !wish;
     if (wish) $('wish').replaceChildren(item(`“${wish.said}”`, when(s, wish.at)));
+    const cuts = g.pastry;
+    const tray = cuts.bakes.at(-1);
+    $('pastry-part').hidden = !cuts.made;
+    $('pastry').replaceChildren(
+      ...(cuts.wheel ? [item(cap(wheelText(cuts.wheel.w)), !tray ? 'Not used yet.' : tray.burnt ? 'Last tray burnt.' : `Last time he got ${CAME[tray.q]}.`)] : []),
+      ...(cuts.fed.length ? [item(`Had one: ${cuts.fed.map((w) => villager(w).name).join(', ')}`, '')] : []),
+      ...cuts.known.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
     const k = g.kites;
     $('kite-part').hidden = !k.made;
     const flew = k.goes.at(-1);

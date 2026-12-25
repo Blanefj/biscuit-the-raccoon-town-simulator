@@ -12,6 +12,7 @@ import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled,
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
 import { share, start, taste } from './dairy';
+import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
 import { letGo, rewordWish } from './wishes';
 import { below, goesDown, newBelow } from './well';
@@ -83,7 +84,7 @@ export class Simulation {
       this.notice();
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
-      const paper = spotPapers(s, this.mark);
+      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
@@ -539,12 +540,15 @@ export class Simulation {
     else if (d.id === 'scheme') hatch(s, this.rng, this.mark);
     else if (d.id === 'aim') carryOn(s, this.rng, d, this.mark, (t) => this.think([t]));
     else if (d.id === 'dairy') start(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'wheel') makeWheel(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'pastry') bake(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'kite') makeKite(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'fly') flyKite(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
+      if (d.id === 'chat' && d.who && d.who !== s.lost?.who) handRound(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'lookin') leaveKite(s, this.rng, this.mark, (t) => this.think([t]));
       noted(s, this.rng, d, this.mark);
     }

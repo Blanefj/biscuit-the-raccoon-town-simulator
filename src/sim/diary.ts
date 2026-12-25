@@ -96,6 +96,8 @@ const LINES: Record<string, readonly string[]> = {
   'believes:0': ['I’ve been thinking about what I am. I’ve got as far as this. {what}', 'I worked something out, lying very still. {what}'],
   'rethinks:0': ['I used to think something else, but now I think this. {what}', 'I changed my mind about a big thing. {what}'],
   'heard:0': ['A voice spoke to me today. It said “{what}” and then there was nobody there. I’ve been thinking about it.', 'Somebody said “{what}”. I looked behind the oak. Nobody. I’ll keep it anyway.', 'I heard it again, the voice. It said “{what}”.'],
+  'wheel:0': ['I worked on my pastry wheel. There are shavings everywhere and one of them is in my ear.', 'Wheel business. It turns. I’ve checked many times.'],
+  'pastry:0': ['I cut pastry at the old table. I’ve got flour in places flour has never been.', 'More pastry today. I had the wheel, so the pastry didn’t stand a chance.'],
   'kite:0': ['I worked on my kite. There’s paper in my fur and string on everything.', 'Kite business today. The paper and I had words.'],
   'fly:0': ['I took my kite out. My neck is tired from looking up.', 'The kite and I went out. One of us was in charge, and I think it was the wind.', 'I had the sky on a string for a while.'],
   'wished:0': ['I made a wish. {what} I said it out loud, in case anybody collects them.', 'I thought about it all day, and it came out like this. {what} That’s all. I only wanted it written down.'],

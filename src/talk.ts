@@ -1,5 +1,6 @@
 import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
+import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
 import { onTrial, ruleText } from './sim/rules';
@@ -82,6 +83,12 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\b(experiments?|worked out|tested|proved?)\b/) && g.doings.known.length) return g.doings.known[g.doings.known.length - 1 - (n % g.doings.known.length)]!.text;
   const wish = g.wishes.open;
   if (has(/\bwish(es|ed|ing)?\b/)) return wish ? `${wish.said} I haven’t told anybody. Well, now I have.` : pick('Nothing just now. I had a bun.', 'I’m between wishes. They come when I’m stuck on something.');
+  if (g.pastry.made && has(/\b(pastry|pastries|wheel)\b/)) {
+    const p = g.pastry;
+    const last = p.bakes.at(-1);
+    if (p.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${p.known[n % p.known.length]!.text}`;
+    return p.wheel ? `Mine is ${wheelText(p.wheel.w)}. ${!last ? 'I haven’t cut anything yet.' : last.burnt ? 'Last tray burnt. Not the wheel’s fault.' : `Last time I got ${CAME[last.q]}.`}` : 'I’m between wheels.';
+  }
   if (g.kites.made && has(/\bkites?\b/)) {
     const k = g.kites;
     const last = k.goes.at(-1);

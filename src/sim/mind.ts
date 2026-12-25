@@ -1,5 +1,6 @@
 import { canStart, ripe } from './dairy';
 import { canFly, canMake, wantsSticks, windFor } from './kite';
+import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
 import { fondness } from './keeps';
 import { pull, stageOf, type Who } from './loss';
@@ -133,6 +134,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
   else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }
   else if (act.id === 'taste') { score = (score + 0.05) * 3; why.push([3, 'his cheese should be ready']); }
+  else if (act.id === 'wheel') { score = (score + 0.05) * (g.pastry.made ? 4 : 4.5) * atEase(s); why.push([3, g.pastry.wheel ? 'he has thought of something to change about his pastry wheel' : 'he wishes he had a pastry wheel, and he has the bits']); }
+  else if (act.id === 'pastry') { score = (score + 0.05) * (g.pastry.baked ? 4.5 : 5.5) * atEase(s); why.push([3, 'he has a pastry wheel and it wants using']); }
   else if (act.id === 'kite') { score = (score + 0.05) * (g.kites.made ? 2.4 : 3) * atEase(s); why.push([3, g.kites.kite ? 'he has thought of something to change about his kite' : g.kites.made ? 'he hasn’t got a kite at the moment' : 'he thinks he could make a kite']); }
   else if (act.id === 'fly') { score = (score + 0.05) * (1.6 + 2.6 * windFor(s, g.kites.where)) * atEase(s); why.push([3, windFor(s, g.kites.where) > 0.45 ? 'there’s some wind about, and he has a kite' : 'he wants to see what his kite does']); }
   else if (act.id === 'tinker') { score = (score + 0.05) * 3; why.push([3, 'he wants to see whether his own rules are any good']); }
@@ -145,6 +148,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     if (invented.times === 0) { score *= 2; why.push([3, 'he only just invented it']); }
     else why.push([2, invented.times > 6 ? 'it’s become a habit of his' : 'he made it up himself']);
   } else if (act.id === 'build' && g.project) { score *= 2.1; why.push([3, `${g.project.design.name} isn’t finished yet`]); }
+  else if (act.id === 'gather' && wantsHandle(s)) { score = (score + 0.05) * 2.2; why.push([2.5, 'he needs bits for a pastry wheel']); }
   else if (act.id === 'gather' && wantsSticks(s)) { score = (score + 0.05) * 2.2; why.push([2.5, 'he needs sticks for a kite']); }
   else if (act.id === 'gather' && g.project) { score *= canBuild(s) ? 0.8 : 1.7; why.push([2.5, `he needs bits and pieces for ${g.project.design.name}`]); }
   else if (own && act.id === 'mend') { score *= 1 + own.wear + own.love; why.push([3, `${own.design.name} is falling apart`]); }
@@ -194,6 +198,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   // Running low, he looks after himself before he gets on with anything.
   if (s.needs.comfort < 0.3 && (act.gain.comfort ?? 0) >= 0.18) { score *= 1.9; why.push([3.2, 'he’s out of sorts and wants comforting']); }
   if (s.needs.social < 0.3 && (who || (act.gain.social ?? 0) >= 0.2)) { score *= 1.6; why.push([3.1, 'he could do with some company']); }
+  if (act.id === 'chat' && who && s.growth.pastry.share) { score *= 1.6; why.push([3.3, 'he has pastry to hand round']); }
   if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
 
   if (spot) {
@@ -227,6 +232,8 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'dairy' && !canStart(s)) return false;
   if (act.id === 'taste' && !ripe(s)) return false;
   if (act.id === 'kite' && !canMake(s)) return false;
+  if (act.id === 'wheel' && !canCut(s)) return false;
+  if (act.id === 'pastry' && !canBake(s)) return false;
   if (act.id === 'fly' && !canFly(s)) return false;
   if (act.id === 'code' && (!readyToCode(s) || s.growth.want)) return false;
   if (act.id === 'ponder' && (!readyToPonder(s) || s.growth.want)) return false;
