@@ -28,9 +28,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  keep:
-    # Copies of this repository don't get a life of their own by accident.
+  # A computer at home can look after him instead. If it has saved him in the last 45 minutes there is nothing to do here.
+  # When it is switched off, or gets stuck, GitHub carries on as before.
+  home:
     if: github.ref_name == github.event.repository.default_branch && (github.event_name != 'issues' || (github.event.issue.user.id == github.event.repository.owner.id && startsWith(github.event.issue.title, 'To Biscuit')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      awake: ${{ steps.look.outputs.awake }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits/life" --jq '.commit.author.name + " " + .commit.committer.date' || true)
+          awake=false
+          case "$last" in "mossbell-home "*) [ $(( $(date +%s) - $(date -d "${last#* }" +%s) )) -lt 2700 ] && awake=true ;; esac
+          echo "last saved by: ${last:-nobody}. At home and awake: $awake"
+          echo "awake=$awake" >> "$GITHUB_OUTPUT"
+
+  keep:
+    needs: home
+    # Copies of this repository don't get a life of their own by accident.
+    if: needs.home.outputs.awake != 'true'
     runs-on: ubuntu-latest
     # Two hours of thinking at most, and his diary afterwards.
     timeout-minutes: 150
