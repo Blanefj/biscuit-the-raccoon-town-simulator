@@ -81,6 +81,16 @@ describe('wishes', () => {
     const g = made.gifts.find((x) => x.kind === 'wish')!;
     expect(g.n).toBeGreaterThan(LEAD);
     const plainly = await run();
+    // Once he has the words he keeps them, unless the wish has turned into another one.
+    let asked = 0;
+    const twice = async (): Promise<string> => { asked++; return 'I wish I had some other puppet instead.'; };
+    const again = await run(twice, JSON.parse(JSON.stringify(made)) as LifeFile);
+    expect(asked).toBe(0);
+    expect(again.gifts.filter((x) => x.kind === 'wish')).toEqual([g]);
+    const other = JSON.parse(JSON.stringify(made)) as LifeFile;
+    for (const x of other.gifts) if (x.kind === 'wish') { x.n += 3000; x.args[1] = 'I wish I had a drum to bang on.'; }
+    await run(twice, other);
+    expect(asked).toBe(1);
     const [a, b] = [new Timeline(made), new Timeline(plainly)];
     while (a.n < g.n + 5000) { a.step(); b.step(); }
     expect(a.sim.state.growth.wishes.open!.said).toBe('I wish I had a puppet that waved.');

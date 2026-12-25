@@ -129,6 +129,10 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   let wondered = sim.state.growth.book.posed?.id;
   let wished = sim.state.growth.wishes.open?.id;
   let dreamt = sim.state.growth.murks.past.at(-1)?.id;
+  /** It was put into words on an earlier go, and he has just been given them. */
+  const worded = (kind: 'wish' | 'dream', id: number): boolean => life.taken.some((g) => g.kind === kind && g.args[0] === id);
+  /** The words he found for it before, if his day has moved about a little since. */
+  const earlier = (kind: 'wish' | 'dream', id: number): string => String(file.gifts.filter((g) => g.kind === kind && g.args[0] === id).at(-1)?.args[1] ?? '');
   /** When he goes to bed on each of the days ahead. */
   const bed = new Map<number, number>();
   /** And when he puts down each note. */
@@ -168,16 +172,25 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
       if (open && open.id !== wished && life.n > n + LEAD) {
         wished = open.id;
         try {
-          const words = await wishing?.(sim.state, open);
-          if (words) wrap('wish', sim.offerWish)(open.id, words);
+          const offer = wrap('wish', sim.offerWish);
+          const old = earlier('wish', open.id);
+          // Another day might have had another wish in it.
+          const same = old.toLowerCase().includes(open.about.toLowerCase().replace(/s$/, ''));
+          if (!worded('wish', open.id) && !(same && offer(open.id, old))) {
+            const words = await wishing?.(sim.state, open);
+            if (words) offer(open.id, words);
+          }
         } catch { mull = undefined; continue; }
       }
       const dream = sim.state.growth.murks.past.at(-1);
       if (dream && dream.id !== dreamt && life.n > n + LEAD) {
         dreamt = dream.id;
         try {
-          const words = await dreaming?.(sim.state, dream);
-          if (words) wrap('dream', sim.offerDream)(dream.id, words);
+          const offer = wrap('dream', sim.offerDream);
+          if (!worded('dream', dream.id) && !offer(dream.id, earlier('dream', dream.id))) {
+            const words = await dreaming?.(sim.state, dream);
+            if (words) offer(dream.id, words);
+          }
         } catch { mull = undefined; continue; }
       }
       const { choice } = sim.state.growth.will;

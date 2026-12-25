@@ -69,11 +69,12 @@ export const glimpses = (s: SimState): string[] => (s.growth.murks.tonight?.kind
 /** The dream he woke from, for the rest of that day. */
 export const lastNight = (s: SimState): Murk | null => { const d = s.growth.murks.past.at(-1); return d && s.hours - d.at < 16 ? d : null; };
 
+export const STUTTER = /^I dreamed (that )?(?=I dreamed )/;
 /** Better words for it, and nothing more. */
 export function rewordDream(s: SimState, id: number, raw: unknown): boolean {
   const d = s.growth.murks.past.at(-1);
   const said = plain(raw, 200);
-  if (!d || d.id !== id || !said || said !== raw || !/^I dreamed .{15,}[.!?]$/.test(said) || /[@/]/.test(said)) return false;
+  if (!d || d.id !== id || !said || said !== raw || said === d.said || !/^I dreamed .{15,}[.!?]$/.test(said) || /[@/]/.test(said) || STUTTER.test(said)) return false;
   const e = s.today.find((x) => x.what === d.said);
   const m = s.memories.find((x) => x.text === dreamt(d.said));
   if (e) { e.what = said; e.note = dreamt(said); }

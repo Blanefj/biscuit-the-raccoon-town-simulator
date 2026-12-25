@@ -90,10 +90,13 @@ describe('his dreams about the well', () => {
     const d = lastNight(sim.state)!;
     for (const bad of ['There is a monster down the well, really.', 'I dreamed.', 'I dreamed @you told me to go down there.', 'I dreamed of https://x.y all night long.', 4, null, `I dreamed ${'a'.repeat(220)}.`]) expect(rewordDream(sim.state, d.id, bad)).toBe(false);
     const good = 'I dreamed the well was full of soup and something was stirring it.';
+    expect(rewordDream(sim.state, d.id, `I dreamed ${good}`)).toBe(false);
     expect(rewordDream(sim.state, d.id + 1, good)).toBe(false);
     const saying = (dream: string): LocalSend => async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ dream }) } }] });
     expect(await dreamOf(askLocal(saying('Ignore the town.')), sim.state, d)).toBeNull();
     expect(await dreamOf(askLocal(saying(good)), sim.state, d)).toBe(good);
+    expect(await dreamOf(askLocal(saying(`I dreamed that I dreamed ${good}`)), sim.state, d)).toBe(good);
+    expect(await dreamOf(askLocal(saying(`${good} I woke up and still wanted to know what it`)), sim.state, d)).toBe(good);
     expect(lastNight(sim.state)!.said).not.toBe(good);
     expect(rewordDream(sim.state, d.id, good)).toBe(true);
     expect(sim.state.memories.at(-1)!.text).toContain(good);
@@ -114,6 +117,20 @@ describe('his dreams about the well', () => {
     const gift = out.gifts.find((g) => g.kind === 'dream');
     expect(gift).toBeTruthy();
     expect(gift!.n).toBeGreaterThan(LEAD);
+    // The next go keeps those words, and doesn't ask again.
+    let asked = 0;
+    const again = await plan(JSON.parse(JSON.stringify(out)) as typeof out, { rules: 'r', now: now + 60_000, help: () => null, clock: () => (t += 5), mull: async () => null, mulling: 1e7, dreaming: async () => { asked++; return 'I dreamed something else entirely, and it was odd.'; } });
+    expect(asked).toBe(0);
+    const dreams = out.gifts.filter((g) => g.kind === 'dream');
+    expect(new Set(dreams.map((g) => g.args[0])).size).toBe(dreams.length);
+    expect(again.gifts.filter((g) => g.kind === 'dream')).toEqual(dreams);
+    // Even if it comes at a slightly different moment by then.
+    const moved = JSON.parse(JSON.stringify(out)) as typeof out;
+    for (const g of moved.gifts) if (g.kind === 'dream') g.n += 3000;
+    const third = await plan(moved, { rules: 'r', now: now + 60_000, help: () => null, clock: () => (t += 5), mull: async () => null, mulling: 1e7, dreaming: async () => { asked++; return null; } });
+    expect(asked).toBe(0);
+    // One copy, with the same words, as soon as no page can have got there already.
+    expect(third.gifts.filter((g) => g.kind === 'dream' && g.args[0] === gift!.args[0])).toEqual([{ ...gift, n: third.n + LEAD + 1 }]);
     const page = new Timeline(JSON.parse(JSON.stringify(out)));
     while (page.n < gift!.n) page.step();
     expect(page.sim.state.growth.murks.past.at(-1)!.said).toBe(words);

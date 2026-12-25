@@ -4,7 +4,7 @@ import { lastJson } from './claude';
 import { VILLAGERS } from '../src/sim/villagers';
 import { ruleText } from '../src/sim/rules';
 import { foundText, keyOf, questionText, wonderingText, type Notebook } from '../src/sim/notebook';
-import { rewordDream, type Murk } from '../src/sim/murk';
+import { rewordDream, STUTTER, type Murk } from '../src/sim/murk';
 import { hunchText } from '../src/sim/nights';
 import { strange } from '../src/sim/well';
 import { NEEDS, type Need, type SimState } from '../src/sim/state';
@@ -154,6 +154,10 @@ dream: what happened in the dream, as he would tell it. One or two short sentenc
     schema: { type: 'object', properties: { dream: { type: 'string', maxLength: 190 } }, required: ['dream'], additionalProperties: false },
   })) as { dream?: unknown } | null;
   if (typeof r?.dream !== 'string') return null;
-  const said = r.dream.replace(/\s+/g, ' ').trim().replace(/([^.!?])$/, '$1.');
+  const told = r.dream.replace(/\s+/g, ' ').trim();
+  // If he ran out of room, leave off the sentence he was in the middle of.
+  let said = /[.!?]$/.test(told) ? told : told.replace(/(?<=[.!?])[^.!?]*$/, '').replace(/([^.!?])$/, '$1.');
+  // Small minds stammer.
+  while (STUTTER.test(said)) said = said.replace(STUTTER, '');
   return rewordDream(structuredClone(s), d.id, said) ? said : null;
 }

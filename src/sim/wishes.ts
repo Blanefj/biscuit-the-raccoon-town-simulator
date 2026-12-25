@@ -42,7 +42,7 @@ const wished = (said: string): string => `He made a wish: “${said}”`;
 export function rewordWish(s: SimState, id: number, raw: unknown): boolean {
   const o = s.growth.wishes.open;
   const said = plain(raw, 140);
-  if (!o || o.id !== id || !said || said !== raw || !/^I wish .{8,}[.!]$/.test(said) || /[@/…]/.test(said)) return false;
+  if (!o || o.id !== id || !said || said !== raw || said === o.said || !/^I wish .{8,}[.!]$/.test(said) || /[@/…]/.test(said)) return false;
   const e = s.today.find((x) => x.id === 'wished' && x.what === o.said);
   const m = s.memories.find((x) => x.act === 'wished' && x.text === wished(o.said));
   if (e) { e.what = said; e.note = wished(said); }
