@@ -1,3 +1,4 @@
+import { lately, riftWith } from '../sim/heart';
 import { musingNow } from '../sim/will';
 import { settle, type Box, type Side } from './bubbles';
 import { stageOf } from '../sim/loss';
@@ -161,17 +162,17 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${now}|${s.body.mood}|${lately(s)}|${VILLAGERS.map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
-    $('card-mood').textContent = cap(s.body.mood);
+    $('card-mood').textContent = `${cap(s.body.mood)}${lately(s) ? `, and ${lately(s)}` : ''}`;
     $('card-why').textContent = s.doing?.reason ?? '';
     const musing = musingNow(s);
     $('musing').textContent = musing ? `“${musing}”` : '';
     const tempted = s.doing?.tempted ?? [];
     $('card-tempted').textContent = tempted.length ? `He also considered ${tempted.join(' and ')}.` : '';
-    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : bond(s.friends[v.id]))));
+    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : `${bond(s.friends[v.id])}${riftWith(s, v.id) ? ', but it’s awkward just now' : ''}`)));
 
     const top = <K extends string>(love: Partial<Record<K, number>>): K | null => {
       const best = (Object.entries(love) as [K, number][]).sort((a, b) => b[1] - a[1])[0];

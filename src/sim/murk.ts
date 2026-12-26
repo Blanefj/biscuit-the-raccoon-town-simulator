@@ -5,6 +5,7 @@
  */
 import { plain } from './crafts';
 import type { Mark } from './growth';
+import { rifts } from './heart';
 import type { SimState } from './state';
 import type { SignKind } from './well';
 
@@ -29,6 +30,9 @@ function noticed(s: SimState): { kind: SignKind; text: string }[] {
 /** Whatever else is on his mind, so that no two dreams are quite the same. */
 function amongst(s: SimState): string {
   const g = s.growth;
+  // Whatever has been hurting gets in first.
+  const sore = rifts(s)[0];
+  if (sore) return `falling out with ${sore.name}`;
   const all = [...g.interests.slice(0, 3).map((i) => i.name), ...g.pastimes.slice(-2).map((p) => p.name), ...g.doings.bag.slice(-2).map((k) => `my ${k}`), 'my supper'];
   return all[g.murks.count % all.length]!;
 }

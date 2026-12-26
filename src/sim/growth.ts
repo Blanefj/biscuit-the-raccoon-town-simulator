@@ -7,6 +7,7 @@ import { keepAlone, newKeeps, type Keeps } from './keeps';
 import { newDairy, type Dairy } from './dairy';
 import { kiteAct, newKites, shake, wantsSticks, type Kites } from './kite';
 import { grow, newBonsai, type Bonsai } from './bonsai';
+import { newHeart, type Heart } from './heart';
 import { newPastry, wantsHandle, type Pastry } from './pastry';
 import { newWishes, yearn, type Wishes } from './wishes';
 import { exp, hypot } from './exact';
@@ -107,6 +108,8 @@ export interface Growth {
   pastry: Pastry;
   /** His little tree. */
   bonsai: Bonsai;
+  /** What stays with him from one day to the next. */
+  heart: Heart;
   /** What he would like to do and can't, here. */
   wishes: Wishes;
   /** Rules of his own, which only he writes. */
@@ -133,7 +136,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), pastry: newPastry(), bonsai: newBonsai(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), pastry: newPastry(), bonsai: newBonsai(), heart: newHeart(hours), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;

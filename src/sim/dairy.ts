@@ -2,6 +2,7 @@
  * Cheesemaking. The town knows what really happens to milk; he doesn't. He gets a jug, does something to it, leaves
  * it, and tries what comes out. From then on he changes one thing at a time and notices what it does.
  */
+import { warm } from './heart';
 import type { Rng } from './rng';
 import type { Mark } from './growth';
 import { cameOf, satisfied } from './nights';
@@ -136,7 +137,7 @@ export function share(s: SimState, who: VillagerId, mark: Mark, think: (line: st
   if (m) m.thought = { text: 'Is that… cheese? Go on, then.', n: m.thought.n + 1 };
   s.needs.social = Math.min(1, s.needs.social + 0.25);
   s.needs.comfort = Math.min(1, s.needs.comfort + 0.2);
-  s.friends[who] = Math.min(1, s.friends[who] + 0.03);
+  warm(s, who, 0.03);
   think('Try it. Tell me it’s cheese.');
   mark('aimed', `${name} tried my cheese. It was ${got}, and they ate all of it, or most. I watched their whole face.`, `${name} tried his cheese.`, 0.3);
 }

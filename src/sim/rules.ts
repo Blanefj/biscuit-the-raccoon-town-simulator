@@ -54,7 +54,7 @@ export function now(s: SimState): number {
   const n = s.needs;
   const so: Record<When, boolean> = {
     lonely: n.social < 0.35, hungry: n.hunger < 0.4, tired: n.energy < 0.35, dull: n.fun < 0.35, raining: s.weather.kind === 'rain', fog: s.weather.kind === 'fog', morning: hour >= 5 && hour < 11, evening: hour >= 17 && hour < 22,
-    low: s.spirits < -0.05, happy: s.spirits > 0.3, planning: !!s.growth.doings.aim, carrying: s.growth.doings.bag.length > 0,
+    low: s.spirits < -0.05 || (!s.me && s.growth.heart.tide < -0.3), happy: s.spirits > 0.3, planning: !!s.growth.doings.aim, carrying: s.growth.doings.bag.length > 0,
   };
   return WHENS.reduce((c, w) => (so[w] ? c | bit(w) : c), 0);
 }

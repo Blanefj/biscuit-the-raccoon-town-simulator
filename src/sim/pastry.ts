@@ -3,6 +3,7 @@
  * it. If he cares about pastry wheels he may see what it is for. He makes a wheel out of what is in his pockets, rolls
  * something out with it, and finds out from what comes off the tray which wheel was any good.
  */
+import { warm } from './heart';
 import { hypot } from './exact';
 import type { Mark } from './growth';
 import type { Rng } from './rng';
@@ -153,7 +154,7 @@ export function handRound(s: SimState, who: VillagerId, mark: Mark, think: Think
   const m = s.folk?.[who];
   if (m) m.thought = { text: who === 'marnie' ? 'Who cut these? They’re lovely.' : 'For me? Oh, go on then.', n: m.thought.n + 1 };
   s.needs.social = Math.min(1, s.needs.social + 0.25);
-  s.friends[who] = Math.min(1, s.friends[who] + 0.03);
+  warm(s, who, 0.03);
   think('I cut these. With a wheel. That I made.');
   const first = !p.fed.includes(who);
   if (first) p.fed.push(who);
