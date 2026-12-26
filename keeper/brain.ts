@@ -286,7 +286,7 @@ ${BELIEF_TASK}`, 2800, shape({ paragraphs: strings, ...BELIEF }));
   }
 }
 /** What else is known about one of his days. */
-const ofThatDay = (s: SimState, day: number): string[] => [...new Set([...s.memories, ...s.growth.doings.known].filter((m) => Math.floor(m.hours / 24) + 1 === day).map((m) => m.text))].slice(-9);
+export const ofThatDay = (s: SimState, day: number): string[] => [...new Set([...s.memories, ...s.growth.doings.known].filter((m) => Math.floor(m.hours / 24) + 1 === day).map((m) => m.text))].slice(-9);
 /** Written out again rather than told: most of it is sentences he had already jotted. */
 export function copied(jotted: readonly string[], page: readonly string[]): boolean {
   const bare = (t: string): string => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();

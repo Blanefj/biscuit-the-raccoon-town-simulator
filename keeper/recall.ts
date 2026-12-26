@@ -10,6 +10,7 @@ import type { Could } from '../src/sim/will';
  */
 const COMMON = new Set(['about', 'after', 'again', 'because', 'before', 'biscuit', 'could', 'everyone', 'first', 'friend', 'going', 'having', 'invented', 'little', 'mossbell', 'really', 'something', 'somebody', 'their', 'there', 'thing', 'things', 'think', 'today', 'wonder', 'worked', 'would', 'wrote', 'program', 'called', 'managed', 'playing', 'looking', 'trying']);
 const big = (t: string): string[] => [...new Set(t.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3 && !COMMON.has(w)).map((w) => w.replace(/ies$/, 'y').replace(/s$/, '')))];
+/** How many of the words that matter turn up in both. */
 const shared = (words: ReadonlySet<string>, t: string): number => big(t).filter((w) => words.has(w)).length;
 const dayOf = (s: SimState, hours: number): string => { const d = Math.floor(s.hours / 24) - Math.floor(hours / 24); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
 
@@ -36,12 +37,15 @@ export function lastTime(s: SimState, o: Pick<Could, 'act' | 'who' | 'thing' | '
   const m = [...s.memories].reverse().find(same);
   return m && Math.abs(m.value) >= 0.1 ? `${dayOf(s, m.hours)} it went ${m.value > 0 ? 'well' : 'badly'}: ${m.text}` : '';
 }
-/** One thing he has read about whatever he is wondering about, or about what he is keenest on. */
+/** The same subject, even if only part of its name is used: a worry about pastry is a worry about pastry wheels. */
+export const touches = (text: string, subject: string): boolean => shared(new Set(big(text)), subject) > 0 || text.toLowerCase().includes(subject.toLowerCase());
+/** One thing he has read about whatever he is wondering about. Nothing if it isn't one of his subjects, or he has had enough of it. */
 export function learned(s: SimState, about: string, turn: number): string | undefined {
-  const known = s.growth.interests.filter((i) => i.facts.length);
-  const i = known.find((x) => shared(new Set(big(about)), x.name) > 0) ?? known.sort((a, b) => b.heat - a.heat)[0];
-  return i && `${i.name}: ${i.facts[turn % i.facts.length]!.text}`;
+  const i = s.growth.interests.find((x) => x.facts.length && touches(about, x.name) && !enough(s).includes(x.name));
+  return i && i.facts[turn % i.facts.length]!.text;
 }
+/** What he has gone on about lately: at least two of the last five things he turned over. */
+export const enough = (s: SimState): string[] => s.growth.interests.map((i) => i.name).filter((n) => s.growth.will.mused.slice(-5).filter((m) => touches(m, n)).length >= 2);
 /** Friends he hasn't had a word with for a day or more. */
 export function notSeen(s: SimState): string[] {
   return VILLAGERS.filter((v) => v.id !== s.lost?.who && s.hours - (s.lastGreeted[v.id] ?? -Infinity) > 24 && s.lastGreeted[v.id] !== undefined).map((v) => `${v.name}, last seen ${dayOf(s, s.lastGreeted[v.id]!)}`);

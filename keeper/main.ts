@@ -2,14 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { STOP_AFTER, type LifeFile } from '../src/timeline';
+import { STOP_AFTER, TICK_MS, type LifeFile } from '../src/timeline';
 import { Brain, claude, type Helper } from './brain';
 import { connect } from './claude';
 import { readIfThere, writeSafely } from './files';
 import { askGemini, connectGemini, inTurn, MODEL, modelFrom, reader, type Ask } from './gemini';
 import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
-import { askLocal, clockOf, connectLocal, localUrl, dreamOf, mull, guess, wish } from './local';
+import { askLocal, clockOf, connectLocal, localUrl, dreamOf, mull, guess, page, SPARE, standIn, wish } from './local';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
@@ -77,6 +77,15 @@ if (pasted) {
   console.log(`moved in, on day ${Math.floor(file.state.hours / 24) + 1}`);
 }
 
+// His own mind, if it is up.
+const url = localUrl(env.LOCAL_MIND);
+delete env.LOCAL_MIND;
+/** How many minutes of choices he has in hand. */
+const spare = (): number => (file.start + file.gifts.reduce((m, g) => (g.kind === 'choice' ? Math.max(m, g.n) : m), 0) * TICK_MS - Date.now()) / 60_000;
+/** Whether the last question put to anybody outside was turned away. */
+let away = false;
+const outside = (ask: Ask): Ask => async (q) => { try { const r = await ask(q); away = false; return r; } catch (e) { away = true; throw e; } };
+
 /** Without a key, or if the money can't be tracked, he manages on his own ideas. */
 function wake(): Brain | null {
   const book = join(dir, 'ledger.json');
@@ -92,8 +101,9 @@ function wake(): Brain | null {
     const helper: Helper = key
       ? claude(first(connect(key)), ledger, (env.SEARCH_DOMAINS ?? '').split(',').map((d) => d.trim()).filter(Boolean))
       : reader(inTurn([
-        ...(googleKey ? [['Gemini', askGemini(first(connectGemini(googleKey, model, console.log)), ledger)] as [string, Ask]] : []),
-        ...(groqKey ? [['Groq', groq(first(connectGroq(groqKey)), ledger)] as [string, Ask]] : []),
+        ...(googleKey ? [['Gemini', outside(askGemini(first(connectGemini(googleKey, model, console.log)), ledger))] as [string, Ask]] : []),
+        ...(groqKey ? [['Groq', outside(groq(first(connectGroq(groqKey)), ledger))] as [string, Ask]] : []),
+        ...(url ? [['His own mind', standIn(askLocal(connectLocal(url)), ledger, spare)] as [string, Ask]] : []),
       ], console.log));
     return new Brain(helper, ledger);
   } catch (e) {
@@ -139,23 +149,38 @@ async function pinWish(): Promise<number | undefined> {
     return now === 'settled' ? open.id : undefined;
   } catch (e) { console.log(`his wish couldn’t be pinned up (${e instanceof Error ? e.message : 'unknown'})`); return undefined; }
 }
-const settled = await pinWish();
+let settled = await pinWish();
 
-// His own mind, if it is up. It makes his choices in stretches, and between them he sees to the post.
-const url = localUrl(env.LOCAL_MIND);
-delete env.LOCAL_MIND;
+// His own mind makes his choices in stretches, and between them he sees to the post.
 if (url) {
   const ask = askLocal(connectLocal(url));
+  let looked = Date.now();
+  /** Pages that wouldn’t come right, so that he doesn’t spend all night on one. */
+  const spoilt = new Map<number, number>();
+  let written = false;
+  /** One page a round, for tonight, a night to come or one just gone, while nobody better can be reached and he has time in hand. */
+  const write: Plan['write'] = async (s, days) => {
+    const p = away && !written && spare() >= SPARE ? days.find((d) => d.day > day() - 3 && (spoilt.get(d.day) ?? 0) < 2) : undefined;
+    if (!p) return new Map();
+    written = true;
+    const lines = await page(ask, s, p).catch(() => null);
+    if (!lines) spoilt.set(p.day, (spoilt.get(p.day) ?? 0) + 1);
+    console.log(`  his page for day ${p.day}: ${lines ? `“${lines.join(' / ')}”` : 'not good enough'}`);
+    return new Map(lines ? [[p.day, lines]] : []);
+  };
   for (const began = Date.now(); Date.now() - began < THINKING_MS;) {
     let made = 0;
+    written = false;
     let swayed = 0;
     const from = Date.now();
-    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
+    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, write, writingAhead: 0, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
     if (!made) break;
     if (outdated()) { console.log('the town has changed, so the next run takes over'); process.exit(0); }
     await openPost();
+    // A wish can be settled at any time, and he can come up with another.
+    if (Date.now() - looked > 10 * 60_000) { looked = Date.now(); settled = await pinWish(); }
   }
 }
 // Timed afresh, so that pages can tell this file is newer than the last one.

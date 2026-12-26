@@ -55,6 +55,8 @@ export interface Plan {
   dreaming?: (state: SimState, dream: Murk) => Promise<string | null>;
   /** The wish that has been read and settled outside, if he still has it. */
   settled?: number;
+  /** How far past his choices to look for nights to write about. */
+  writingAhead?: number;
   /** How long to spend on choices this time. The next go carries on from there. */
   mulling?: number;
   /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. */
@@ -87,7 +89,7 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, settled: over, mulling = 3 * 60_000 }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
   const due = file.gifts.filter((g) => g.n > file.n && !onlyWords(g)).sort((a, b) => a.n - b.n);
@@ -235,7 +237,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   if (write) {
     // He only holds on to so many memories, so gather them on the way.
     const known = new Set(sim.state.memories);
-    while (life.n < n + PAGES_AHEAD) {
+    while (life.n < n + writingAhead) {
       step();
       if (sim.state.diary.at(-1)?.day === day) continue;
       bed.set(day = sim.state.diary.at(-1)!.day, life.n);
