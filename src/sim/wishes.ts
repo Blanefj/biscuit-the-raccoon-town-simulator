@@ -14,7 +14,7 @@ const BETWEEN = 24 * 12;
 export const newWishes = (hours: number): Wishes => ({ open: null, past: [], count: 0, last: hours - BETWEEN + 24 });
 
 /** What there is something to do about already: look at it, grow it, dig for it, build it, bake it or write it. */
-const CAN = /\b(kites?|pastr(y|ies)|chees\w*|comets?|moon|stars?|constellations?|planets?|telescopes?|(sun)?flowers?|gardens?|gardening|ferns?|moss|orchards?|plants?|seeds?|trees?|acorns?|fish(ing)?|fireflies|butterfl(y|ies)|buns?|toast|cocoa|berries|carrots?|letters?|notes?|detectives?|myster(y|ies)|fossils?|buttons?|coins?|treasure|digging|bells?|chimes?|windmills?|pinwheels?|swings?|benches|lanterns?|lamps?|furniture|danc(e|es|ing)|napping|books?|programs?|coding|chalk|dreams?|wells?)\b/i;
+const CAN = /\b(kites?|bonsai|pastr(y|ies)|chees\w*|comets?|moon|stars?|constellations?|planets?|telescopes?|(sun)?flowers?|gardens?|gardening|ferns?|moss|orchards?|plants?|seeds?|trees?|acorns?|fish(ing)?|fireflies|butterfl(y|ies)|buns?|toast|cocoa|berries|carrots?|letters?|notes?|detectives?|myster(y|ies)|fossils?|buttons?|coins?|treasure|digging|bells?|chimes?|windmills?|pinwheels?|swings?|benches|lanterns?|lamps?|furniture|danc(e|es|ing)|napping|books?|programs?|coding|chalk|dreams?|wells?)\b/i;
 /** Things to think about. Nobody can build those. */
 const THOUGHTS = /\b(identit\w*|choices?|simulat\w*|time|self|minds?|conscious\w*|exist\w*|death|dying|grief|worlds?|cozy|cosy|secrets?|diar(y|ies)|builders?|free will|memor(y|ies)|friendship|feelings?)\b/i;
 /** He has something of his own to do with it: a thing he built, a game, a program. */

@@ -6,6 +6,7 @@ import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
 import { recipeText } from '../sim/dairy';
 import { kiteText, wentText } from '../sim/kite';
+import { styleText, treeText } from '../sim/bonsai';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
@@ -221,6 +222,12 @@ export class Card {
     const { open: wish } = g.wishes;
     $('wish-part').hidden = !wish;
     if (wish) $('wish').replaceChildren(item(`“${wish.said}”`, when(s, wish.at)));
+    const { tree, snips, known: grown } = g.bonsai;
+    $('bonsai-part').hidden = !tree;
+    $('bonsai').replaceChildren(
+      ...(tree ? [item(`It’s ${treeText(tree)}.`, `By his front door since day ${Math.floor(tree.since / 24) + 1}. He wants it ${styleText(tree)}.${tree.water < 0.2 ? ' The soil is dry.' : tree.water > 1 ? ' It’s standing in water.' : ''}${snips ? ` Snipped ${times(snips)}.` : ''}`)] : []),
+      ...grown.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
     const cuts = g.pastry;
     const tray = cuts.bakes.at(-1);
     $('pastry-part').hidden = !cuts.made;

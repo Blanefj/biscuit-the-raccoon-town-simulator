@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { lies, type Kind, type Lying } from '../sim/aims';
 import type { SimState } from '../sim/state';
 import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
+import { DISH, HOME, type Tree } from '../sim/bonsai';
 import { TABLE } from '../sim/pastry';
 import { C } from './palette';
 import { Pen } from './pen';
@@ -47,6 +48,25 @@ function kite(p: Pen, r: KiteShape, t = 0): void {
   // It was newspaper to begin with, and still is.
   p.line([[-6, 1], [-2, 1]], 0.9, C.ink, 0.35).line([[-6, 3.5], [-1, 3.5]], 0.9, C.ink, 0.35).restore();
 }
+/** His bonsai, or the seedling it was. Its dish has a crack in it. */
+function bonsai(p: Pen, t: Pick<Tree, 'leaves' | 'height' | 'shape' | 'style' | 'water'>): void {
+  const h = 15 + t.height * 17;
+  p.oval(0, 0, 18, 5, C.ink, 0.18).poly([[-15, -7], [15, -7], [11, 0], [-11, 0]], C.waterDeep).oval(0, -7, 15, 3.4, C.water).oval(0, -7, 12.5, 2.4, t.water < 0.2 ? C.pathEdge : C.timberDark).line([[6, -5], [4, -3], [6, -1]], 0.9, C.ink, 0.6);
+  // The more he has shaped it, the more it goes the way he wants.
+  const lean = (t.style === 'leaning' ? 13 : t.style === 'clouds' ? 5 : 0) * t.shape;
+  const top: [number, number] = [lean, -7 - h];
+  p.curve([[-1, -7], [lean * 0.1 - 3 * t.shape, -7 - h * 0.5], top], 2.6 + t.height * 1.6, C.timber);
+  p.line([[lean * 0.3, -7 - h * 0.55], [-7, -9 - h * 0.7]], 1.4, C.timber).line([[lean * 0.5, -7 - h * 0.65], [8 + lean * 0.4, -8 - h * 0.8]], 1.4, C.timber);
+  if (t.leaves < 0.08) return;
+  const k = 0.45 + t.leaves * 0.65;
+  const tuft = (x: number, y: number, w: number, v: number): void => { p.oval(x, y, w * k, v * k, C.leafDark).oval(x - 1.5, y - 1.5, w * 0.75 * k, v * 0.7 * k, C.leaf).oval(x - 2.5, y - 2.8, w * 0.4 * k, v * 0.35 * k, C.leafLight); };
+  // Before that it is any old bush.
+  if (t.shape < 0.45) { tuft(-7, -9 - h * 0.7, 8, 6.5); tuft(8, -9 - h * 0.75, 8, 7); tuft(top[0], top[1], 11, 8); if (t.leaves > 0.75) p.line([[4, top[1] - 5], [7, top[1] - 12]], 1.2, C.leafDark).oval(7, top[1] - 13, 2.6, 1.6, C.leafLight); }
+  else if (t.style === 'round') tuft(0, top[1] + 2, 15, 11);
+  else if (t.style === 'clouds') { tuft(-8, -8 - h * 0.62, 10, 4.6); tuft(top[0] + 2, top[1] - 1, 12, 5.4); }
+  else { tuft(-6, -9 - h * 0.7, 7, 4); tuft(top[0] - 1, top[1], 11, 5); tuft(top[0] + 10, top[1] + 6, 8, 4); }
+}
+const SEEDLING = { leaves: 0.55, height: 0, shape: 0, style: 'round', water: 0.6 } as const;
 const HEIGHT = [0, 26, 90, 90, 150, 205] as const;
 
 /** Everything that has been put down, planted or left for somebody, and what he is carrying. */
@@ -60,11 +80,13 @@ export class Litter {
   private flying = new Graphics();
   private resting = new Graphics();
   private rested = '';
+  private potted = new Graphics();
+  private pruned = '';
   private floury = new Graphics();
   private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.potted);
     this.floury.position.set(TABLE.x, TABLE.y);
     this.floury.zIndex = TABLE.y;
     this.papers.position.set(PAPERS.x, PAPERS.y);
@@ -137,8 +159,23 @@ export class Litter {
     }
     for (let i = 0; i < goods; i++) pen.oval(-12 + i * 11, -26, 5, 3, C.mustardDark).line([[-15 + i * 11, -26], [-9 + i * 11, -27]], 1.2, C.mustard);
   }
+  /** The tiny tree: by the garden gate until he fetches it, in his paws on the way, and then by his front door. */
+  private tree(s: SimState, him: { x: number; y: number }): void {
+    const { tree } = s.growth.bonsai;
+    const d = s.doing;
+    const carried = !tree && d?.id === 'pot' && d.step === 1 && d.stage === 'walk';
+    const down = !tree && d?.id === 'pot' && d.step === 1 && !carried;
+    const at = carried ? { x: him.x + Math.cos(s.body.heading) * 14, y: him.y } : tree || down ? HOME : DISH;
+    this.potted.position.set(at.x, carried ? at.y - 12 : at.y);
+    this.potted.zIndex = carried ? him.y + 0.6 : at.y;
+    const key = tree ? `${Math.round(tree.leaves * 12)}|${Math.round(tree.height * 12)}|${Math.round(tree.shape * 12)}|${tree.style}|${tree.water < 0.2}` : 'seedling';
+    if (key === this.pruned) return;
+    this.pruned = key;
+    bonsai(new Pen(this.potted.clear()), tree ?? SEEDLING);
+  }
   update(s: SimState, him: { x: number; y: number }, dt: number, time: number): void {
     this.table(s);
+    this.tree(s, him);
     this.crock(s);
     this.kites(s, him, dt, time);
     const { lying, bag } = s.growth.doings;

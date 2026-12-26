@@ -1,5 +1,6 @@
 import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
+import { styleText, treeText } from './sim/bonsai';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -83,6 +84,11 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\b(experiments?|worked out|tested|proved?)\b/) && g.doings.known.length) return g.doings.known[g.doings.known.length - 1 - (n % g.doings.known.length)]!.text;
   const wish = g.wishes.open;
   if (has(/\bwish(es|ed|ing)?\b/)) return wish ? `${wish.said} I haven’t told anybody. Well, now I have.` : pick('Nothing just now. I had a bun.', 'I’m between wishes. They come when I’m stuck on something.');
+  if (g.bonsai.tree && has(/\b(bonsai|little tree|tiny tree|small tree|your tree)\b/)) {
+    const b = g.bonsai;
+    if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
+    return `It lives by my front door. It’s ${treeText(b.tree!)}. One day it’ll be ${styleText(b.tree!)}. I haven’t told it when.`;
+  }
   if (g.pastry.made && has(/\b(pastry|pastries|wheel)\b/)) {
     const p = g.pastry;
     const last = p.bakes.at(-1);
