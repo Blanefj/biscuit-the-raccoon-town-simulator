@@ -7,7 +7,17 @@ REPO=${MOSSBELL_REPO:-Blanefj/biscuit-the-raccoon-town-simulator}
 CODE=$HOME_DIR/code
 LIFE=$HOME_DIR/life
 MIND=http://127.0.0.1:8080
+POWER=${MOSSBELL_POWER:-/sys/class/power_supply}
 say() { echo "$(date '+%H:%M:%S') $*"; }
+
+on_battery() { grep -qsx Discharging "$POWER"/BAT*/status; }
+# How many minutes of choices he has in hand. 0 if there is no telling, so that he thinks rather than rests.
+ahead() {
+  node -e '
+    const f = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    const last = f.gifts.reduce((m, g) => (g.kind === "choice" ? Math.max(m, g.n) : m), 0);
+    console.log(Math.max(0, Math.floor((f.start + last * 50 - Date.now()) / 60000)) || 0);' "$LIFE/life.json" 2>/dev/null || echo 0
+}
 
 # The token goes to git through its environment, so it is never in a web address, a file in the checkout or a list of programs.
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
@@ -39,8 +49,16 @@ while true; do
   [ -n "$up" ] || say "his mind isn’t up yet"
   # Without a mind, GitHub does it better.
   if [ -z "$up" ]; then sleep 20; continue; fi
-  (cd "$CODE" && LIFE_DIR=$LIFE LIFE_BRANCH=life LOCAL_MIND=$up GITHUB_REPOSITORY=$REPO GITHUB_REF_NAME=main \
+  # Short stretches, so that he soon notices when the plug is pulled. On battery, one round at a time.
+  minutes=20; on_battery && minutes=1
+  (cd "$CODE" && THINK_MINUTES=$minutes LIFE_DIR=$LIFE LIFE_BRANCH=life LOCAL_MIND=$up GITHUB_REPOSITORY=$REPO GITHUB_REF_NAME=main \
     GITHUB_SHA=$(git rev-parse HEAD) node dist-keeper/main.js) || say "that round stopped early"
   # Caught up with himself. A word from his owner is still heard within a couple of minutes.
   sleep "${MOSSBELL_REST:-90}"
+  # Thinking takes about five times the power of resting. So on battery he rests while he has plenty in hand, but never
+  # for as long as 45 minutes, or GitHub would think that nobody was home.
+  if on_battery && [ "$(ahead)" -gt 30 ]; then
+    say "on battery with $(ahead) minutes of choices in hand, so he’s having a rest"
+    for _ in $(seq 46); do sleep 30; on_battery && [ "$(ahead)" -gt 30 ] || break; done
+  fi
 done
