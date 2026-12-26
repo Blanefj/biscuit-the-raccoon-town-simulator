@@ -10,7 +10,7 @@ import { checkWord, hear, onHisMind } from './heard';
 import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled, testDue } from './aims';
 import { buggy, checkProgram } from './code';
-import { sense, stageOf } from './loss';
+import { nextLine, sense, sitBy, stageOf, tellHim } from './loss';
 import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
 import { potUp, spotDish, tend } from './bonsai';
@@ -303,7 +303,8 @@ export class Simulation {
         const deep = awake && this.ticks % (THINK_EVERY * 77) === 0 ? muse(s) : null;
         const old = awake && !deep && this.ticks % (THINK_EVERY * 143) === 0 ? recall(s) : null;
         const plan = awake && this.ticks % (THINK_EVERY * 55) === 0 ? mutter(s) : null;
-        this.think(told ? [told.thought] : deep ? [deep] : old ? [old] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
+        const news = nextLine(s);
+        this.think(news ? [news] : told ? [told.thought] : deep ? [deep] : old ? [old] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
       }
       if (s.body.pose === 'sleep' && d.id === 'sleep' && (this.rested() || rouses(s))) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
@@ -461,6 +462,7 @@ export class Simulation {
       const v = villager(d.who);
       this.think([...step.think, `${v.name} knows a lot about ${v.topics[Math.floor(this.rng.next() * v.topics.length)]!}.`]);
     } else this.think(step.think);
+    if (d.id === 'lookin') sitBy(this.state);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
@@ -652,6 +654,8 @@ export class Simulation {
   offerWish(id: number, words: unknown): boolean { return rewordWish(this.state, id, words); }
   /** And for something he dreamed. */
   offerDream(id: number, words: unknown): boolean { return rewordDream(this.state, id, words); }
+  /** What he says to Fergus, sitting by him. */
+  offerNews(id: number, lines: unknown): boolean { return tellHim(this.state, id, lines); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }
   offerKeeps(id: number, stories: unknown, gist: unknown, belief: unknown = null): boolean {
     if (!this.wanted(id, 'remember') || !keep(this.state, stories, gist, this.mark)) return false;

@@ -11,10 +11,11 @@ import { rewordDream, STUTTER, type Murk } from '../src/sim/murk';
 import { hunchText } from '../src/sim/nights';
 import { strange } from '../src/sim/well';
 import { wellFacts } from '../src/sim/calling';
+import { sayable } from '../src/sim/loss';
 import { plain } from '../src/sim/crafts';
 import { NEEDS, type DiaryEntry, type Need, type SimState } from '../src/sim/state';
 import { rewordWish, type Wish } from '../src/sim/wishes';
-import { freshMusing, musingNow, type Choice } from '../src/sim/will';
+import { alike, freshMusing, musingNow, type Choice } from '../src/sim/will';
 
 /**
  * His own small mind: a free, open model running on the same machine as the keeper, so it costs nothing and is never
@@ -193,6 +194,37 @@ dream: what happened in the dream, as he would tell it. One or two short sentenc
   // Small minds stammer.
   while (STUTTER.test(said)) said = said.replace(STUTTER, '');
   return rewordDream(structuredClone(s), d.id, said) ? said : null;
+}
+
+/** What he gets round to saying, a different one each time, or a small mind only ever thinks of one. */
+const TO_HIM = [
+  'a question about the river or the ferry that he never got round to asking him', 'something small about how it is here without him', 'something about the weather today, since Fergus always had a view on it',
+  'a question about the well, because Fergus lived here longest', 'a promise about something he will look after', 'something he is glad that they did, or were, together',
+] as const;
+/** Made-up words of his, or talking about him to his face. */
+const SLIPS = /\byou (said|told|asked|promised)\b|\bFergus\b/i;
+/** What he says to Fergus, sitting by the grave. Real news, and nobody answers. */
+export async function newsFor(ask: ReturnType<typeof askLocal>, s: SimState): Promise<string[] | null> {
+  const well = [...strange(s, 3).slice(-3), ...wellFacts(s).slice(0, 4)];
+  const question = {
+    system: mindOf(s), maxTokens: 200,
+    user: `<data>${JSON.stringify({ time: clockOf(s.hours), weather: s.weather.kind, he_feels: feels(s), ...carrying(s), what_has_happened_lately: s.memories.slice(-9).map((m) => m.text), noticed_at_the_well: well.length ? well : undefined, he_remembers: missing(s, 'Fergus'), told_him_already: s.lost?.news }).replaceAll('<', '\\u003c')}</data>
+He is sitting by Fergus’s grave, near the river, and talking to him. Fergus is dead, can’t answer and won’t be back, and he knows that.
+news: one real thing out of "what_has_happened_lately"${well.length ? ' or "noticed_at_the_well"' : ''} that Fergus would have liked to hear about. A whole sentence that starts with “I” or with a name.
+makes_of_it: what he thinks or feels about that same thing. One whole sentence.
+to_fergus: ${TO_HIM[(s.lost?.visit?.id ?? 0) % TO_HIM.length]}. One whole sentence, with “you” in it for Fergus.
+Each is under 80 characters, plain and honest. He calls him “you”, never by name. He adds nothing that isn’t in <data>, doesn’t claim that Fergus said or did anything, and doesn’t tell him what is in "told_him_already" again.`,
+    schema: { type: 'object', properties: { news: { type: 'string', maxLength: 100 }, makes_of_it: { type: 'string', maxLength: 100 }, to_fergus: { type: 'string', maxLength: 100 } }, required: ['news', 'makes_of_it', 'to_fergus'], additionalProperties: false },
+  };
+  // One line that won't do needn't spoil the rest. If there is hardly anything left, he is asked once more.
+  for (let go = 0; go < 2; go++) {
+    const r = (await ask(question)) as Record<string, unknown> | null;
+    const said = [r?.news, r?.makes_of_it, r?.to_fergus].map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().replace(/^[“"]|[”"]$/g, '').replace(/^(you|fergus), /i, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase()).replace(/[\s,;:]+([.!?…]*)$/, '$1').replace(/([^.!?…])$/, '$1.') : null)).filter(sayable).filter((x) => !SLIPS.test(x));
+    const fresh: string[] = [];
+    for (const x of said) if (![...(s.lost?.news ?? []), ...fresh].some((y) => alike(y, x))) fresh.push(x);
+    if (fresh.length >= 2) return fresh;
+  }
+  return null;
 }
 
 /** One night's page. Nobody else writes his diary. Only what is known about the day, and by the same rules as any other page. */

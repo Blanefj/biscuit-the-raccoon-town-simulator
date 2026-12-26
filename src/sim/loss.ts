@@ -3,6 +3,7 @@
  * is wrong: by coming across him, getting no answer, and thinking about it, or by hearing it from someone who has.
  */
 import { hypot } from './exact';
+import { plain } from './crafts';
 import { recall } from './keeps';
 import type { SimState } from './state';
 import { villager, VILLAGERS, type VillagerId } from './villagers';
@@ -14,6 +15,10 @@ export interface Loss {
   grave: { x: number; y: number; hours: number; by: Who[] } | null;
   /** How far each of the others has got: how much has not added up, and when they last stopped by him. */
   minds: Partial<Record<Who, { doubt: number; seen: number; told: number }>>;
+  /** His last visit to the grave, and what he found to say there. Nobody answers. */
+  visit?: { id: number; lines: string[]; next: number };
+  /** What he has told him lately, so that he brings something new. */
+  news?: string[];
 }
 /** 0 has no idea, 1 thinks he is asleep, 2 puzzled, 3 worried, 4 understands. */
 export type Stage = 0 | 1 | 2 | 3 | 4;
@@ -107,6 +112,32 @@ export function sense(s: SimState, chance: () => number, told: Told): void {
     if (bearers.some((t) => t.id === 'biscuit')) told.mark(`${others} and me buried Fergus by the river. I put a good stone on top. ${s.growth.doings.known.some((k) => k.key.startsWith('grows:') && k.yes) ? 'Things I bury sometimes come up. I haven’t said that to anyone.' : 'He’d have complained about the digging.'}`, `He helped bury Fergus by the river.`, -0.4);
     else told.mark(`${bearers.map((t) => name(t.id)).join(' and ')} have buried Fergus by the river. I wasn’t there. I’d have liked to be there.`, `${bearers.map((t) => name(t.id)).join(' and ')} buried Fergus.`, -0.5);
   }
+}
+
+/** He has come to sit by the grave. The neighbours do too, and keep what they say to themselves. */
+export function sitBy(s: SimState): void {
+  const l = s.lost;
+  if (!s.me && l?.grave && stageOf(l, 'biscuit') === 4) l.visit = { id: (l.visit?.id ?? 0) + 1, lines: [], next: 0 };
+}
+/** Fergus never says anything back, and nobody else is there to be talked about from outside. */
+const UNFIT = /[@/]|\b(he|she|him|her|his|hers|himself|herself)\b|\bFergus (says?|said|repl\w+|answer\w*|nod\w*|smile\w*|laugh\w*|whisper\w*|croak\w*)\b/i;
+/** Whether it is something he could say there. */
+export const sayable = (raw: unknown): raw is string => typeof raw === 'string' && plain(raw, 110) === raw && raw.length >= 8 && /[.!?…]$/.test(raw) && !UNFIT.test(raw);
+/** What he says to him. It is only words: nothing he does afterwards depends on it. */
+export function tellHim(s: SimState, id: unknown, lines: unknown): boolean {
+  const v = s.lost?.visit;
+  if (!v || v.id !== id || v.lines.length || s.doing?.id !== 'lookin' || s.doing.stage !== 'perform' || !Array.isArray(lines) || lines.length < 1 || lines.length > 4 || !lines.every(sayable)) return false;
+  v.lines = [...lines];
+  v.next = 1;
+  s.lost!.news = [...(s.lost!.news ?? []), ...lines].slice(-9);
+  s.thought = { text: lines[0]!, n: s.thought.n + 1 };
+  return true;
+}
+/** The next thing he has to tell him. After the last of it he just sits. */
+export function nextLine(s: SimState): string | null {
+  const v = s.lost?.visit;
+  if (s.me || !v?.lines.length || s.doing?.id !== 'lookin') return null;
+  return v.lines[v.next++] ?? '…';
 }
 
 /** How much someone wants to go to him just now. */
