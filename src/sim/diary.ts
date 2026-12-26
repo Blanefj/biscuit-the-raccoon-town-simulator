@@ -1,3 +1,4 @@
+import { isLow } from './heart';
 import { Rng } from './rng';
 import type { DiaryEntry, LifeEvent, SimState } from './state';
 import { villager } from './villagers';
@@ -127,7 +128,7 @@ const CLOSERS = {
   lonely: ['It was a bit quiet today. Maybe tomorrow I’ll find someone to sit near.', 'I didn’t talk to anyone much. You’re a good listener, though, book.'],
   tired: ['I am so tired that this pencil is hea', 'Can’t write any more. Eyes are clos', 'Goodnight. I mean it. I’m already'],
   happy: ['Best day. I say that a lot, but I’m usually right.', 'I’m smiling and there’s nobody here to see it, so you know that it’s real.', 'Same again tomorrow, please.'],
-  low: ['Not my best day. They can’t all have jam in.', 'I’m going to try today again tomorrow, but better.'],
+  low: ['It’s still a bit heavy. I’ve put it down by the bed for the night.', 'I’m not at my bounciest. The book doesn’t mind.', 'Not my best day. They can’t all have jam in.', 'I’m going to try today again tomorrow, but better.'],
   any: ['That’s all. Goodnight.', 'Tomorrow: buns.', 'Goodnight, Mossbell.', 'The end, until breakfast.', 'I’ll stop here, because the page has.', 'Goodnight, book. Don’t read yourself.', 'I wonder what the fish is doing.', 'More tomorrow, if there is any.'],
 } as const;
 
@@ -211,7 +212,7 @@ export function writeDiary(s: SimState): DiaryEntry | null {
     return line;
   });
   const n = s.needs;
-  const end = n.hunger < 0.2 ? 'hungry' : n.social < 0.15 ? 'lonely' : n.energy < 0.1 ? 'tired' : s.spirits > 0.3 ? 'happy' : s.spirits < -0.12 ? 'low' : 'any';
+  const end = n.hunger < 0.2 ? 'hungry' : n.social < 0.15 ? 'lonely' : n.energy < 0.1 ? 'tired' : isLow(s) ? 'low' : s.spirits > 0.3 ? 'happy' : s.spirits < -0.12 ? 'low' : 'any';
   return {
     day, mood: s.body.mood, about: chosen.map(lineKey), sketch: lineKey(about),
     text: [pick(`open.${opener}`, OPENERS[opener]), ...body, pick(`close.${end}`, CLOSERS[end])],

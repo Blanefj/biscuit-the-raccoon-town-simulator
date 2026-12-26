@@ -1,3 +1,4 @@
+import { soften, upset, warm } from './heart';
 import { stageOf } from './loss';
 import { goesDown, WAYS, type Way } from './well';
 import { lookFor, nextTest, strike } from './notebook';
@@ -138,7 +139,8 @@ export function settle(s: SimState, r: Rng, mark: Mark): void {
     const meant = near.find((n) => n.id === l.for && !n.down);
     if (meant) {
       lose(l, meant.id);
-      s.friends[meant.id] = clamp(s.friends[meant.id] + 0.04);
+      warm(s, meant.id, 0.04);
+      soften(s, meant.id);
       g.owe[meant.id] = (g.owe[meant.id] ?? 0) + 0.35 + Math.max(0, TASTES[meant.id][l.kind]) * 0.5;
       cheerUp(s, meant.id, 0.4);
       g.gone.at(-1)!.seen = true;
@@ -245,8 +247,9 @@ export function noted(s: SimState, r: Rng, d: Doing, mark: Mark): void {
   if (d.id === 'carrot') pinched(s, r);
   if (d.id === 'chat' && d.who && d.who !== s.lost?.who && (g.cross[d.who] ?? 0) > 0.3 && !g.urges.some((u) => u.kind === 'amends')) {
     urge(s, { kind: 'amends', who: d.who });
-    s.friends[d.who] = clamp(s.friends[d.who] - 0.06);
-    mark('aimed', `${name(d.who)} asked me about the missing carrots. I said “what carrots?” with a carrot face. I feel bad about it.`, `${name(d.who)} is cross with him about the carrots.`, -0.35);
+    const what = `${name(d.who)} asked me about the missing carrots. I said “what carrots?” with a carrot face. I feel bad about it.`;
+    const note = `${name(d.who)} is cross with him about the carrots.`;
+    if (!upset(s, d.who, 'his', 'the carrots', what, note, mark)) mark('aimed', what, note, -0.35);
   }
 }
 function pinched(s: SimState, r: Rng): void {
@@ -522,7 +525,8 @@ function gave(s: SimState, r: Rng, a: Aim, who: VillagerId, k: Kind, mark: Mark,
   const like = TASTES[who][k];
   g.bag.splice(g.bag.indexOf(k), 1);
   g.tastes[`${who}:${k}`] = like;
-  s.friends[who] = clamp(s.friends[who] + like * 0.07);
+  warm(s, who, like * 0.07);
+  if (like > 0) soften(s, who);
   cheerUp(s, who, like * 0.7);
   g.cross[who] = Math.max(0, (g.cross[who] ?? 0) - 0.15 - Math.max(0, like) * 0.6);
   if (a.from && like > 0) {
@@ -620,7 +624,8 @@ function asked(s: SimState, r: Rng, a: Aim, who: VillagerId, mark: Mark, think: 
     // What he does about it depends on how things stand between them.
     const kind = r.next() < 0.25 + s.friends[who] * 0.7;
     urge(s, kind ? { kind: 'share', who } : { kind: 'hide', what: x!.kind });
-    if (!kind) s.friends[who] = clamp(s.friends[who] - 0.04);
+    const theirs = `${n} took my ${x!.kind}. ${n} said sorry. I said it was fine. It wasn’t completely fine.`;
+    if (!kind && upset(s, who, 'theirs', `the ${x!.kind}`, theirs, `He found out that ${n} took the ${x!.kind}, and he minded.`, mark)) return think('I KNEW it. I didn’t. But I do now.');
     mark('aimed', kind ? `${n} took my ${x!.kind}! ${n} thought nobody wanted it. I was going to be cross, but ${n} looked so happy about it.` : `${n} took my ${x!.kind}. ${n} said sorry. I said it was fine. It was a bit fine.`, `He found out that ${n} took the ${x!.kind}.`, 0.35);
     return think(kind ? 'Well. You could have said. I’d have shared.' : 'I KNEW it. I didn’t. But I do now.');
   }

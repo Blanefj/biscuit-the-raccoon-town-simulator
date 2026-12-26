@@ -5,6 +5,7 @@ import { canPot, canTend, droops } from './bonsai';
 import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
 import { fondness } from './keeps';
+import { isLow, isShy, riftWith } from './heart';
 import { pull, stageOf, type Who } from './loss';
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
@@ -171,6 +172,10 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     score *= (0.75 + bond * 0.9) * (s.me ? 1 : fondness(s, who));
     if (bond > 0.35) why.push([bond * 2, `${villager(who).name} is a good friend`]);
     else if (bond < 0.08) why.push([0.6, `he hardly knows ${villager(who).name}`]);
+    const rift = riftWith(s, who);
+    if (rift && isShy(s, rift)) { score *= 0.35; why.push([3.4, `it’s awkward with ${villager(who).name} just now`]); }
+    else if (rift) { score = (score + 0.04) * 2; why.push([3.4, `he wants to put things right with ${villager(who).name}`]); }
+    else if (act.id === 'chat' && isLow(s) && bond > 0.5) { score *= 1.4; why.push([2.6, `he’s been low, and ${villager(who).name} is easy to talk to`]); }
   }
 
   // Doing the same thing again soon is dull; a first time is exciting.
@@ -201,6 +206,10 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   if (act.lively) score *= mood === 'sleepy' ? 0.35 : mood === 'joyful' ? 1.35 : mood === 'lonely' ? 0.7 : 1;
   if (mood === 'joyful' && act.lively) why.push([1.2, 'he’s in high spirits']);
   if (who || act.id === 'cocoa' || act.id === 'watch') score *= mood === 'lonely' ? 1.5 : mood === 'grumpy' ? 0.55 : 1;
+  // A few hard days take the bounce out of him, and make somewhere soft look better. A few good ones put it back.
+  const tide = s.me ? 0 : s.growth.heart.tide;
+  if (act.lively) score *= 1 + 0.5 * tide;
+  if (tide < -0.2 && !act.lively && ((act.gain.comfort ?? 0) >= 0.18 || QUIET.includes(act.id))) { score *= 1 - 0.6 * tide; why.push([1.6 - tide, 'he’s been a bit low lately']); }
   // Running low, he looks after himself before he gets on with anything.
   if (s.needs.comfort < 0.3 && (act.gain.comfort ?? 0) >= 0.18) { score *= 1.9; why.push([3.2, 'he’s out of sorts and wants comforting']); }
   if (s.needs.social < 0.3 && (who || (act.gain.social ?? 0) >= 0.2)) { score *= 1.6; why.push([3.1, 'he could do with some company']); }
@@ -252,7 +261,11 @@ function suits(s: SimState, act: Activity): boolean {
   return !act.weather || act.weather.includes(s.weather.kind);
 }
 
-/** Weigh everything, then choose among the few best, favouring the better ones. */
+/** So hungry that nothing else will do. */
+export const STARVING = 0.045;
+const feeds = (a: Activity): boolean => (a.gain.hunger ?? 0) > 0.1;
+/** Whether there is anything to be had just now, and not only by luck. */
+export const foodAbout = (s: SimState): boolean => ACTIVITIES.some((a) => feeds(a) && !a.rare && available(s, a));
 /** Going to him, when that is on someone's mind. */
 export function lostOption(s: SimState, who: Who, me?: Temperament): Option | null {
   const p = pull(s, who);
@@ -273,8 +286,9 @@ export function wellOption(s: SimState): Option | null {
   return { ...o, score: (id === 'vigil' ? 3.2 : 2.4) - dread(s) * 0.8, why: [why] };
 }
 
+/** Weigh everything, then choose among the few best, favouring the better ones. */
 export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: ReadonlySet<string> = new Set(), extra: readonly Option[] = []): { pick: Option; tempted: Option[]; options: Option[] } {
-  const options: Option[] = [...extra];
+  let options: Option[] = [...extra];
   for (const act of ACTIVITIES) {
     const possible = !never.has(act.id) && available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
@@ -299,6 +313,8 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
     if (entranced(s, n.id)) continue;
     if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), n.id, null, me));
   }
+  // Company is no use to an empty tummy, however much he wants it.
+  if (s.needs.hunger < STARVING && options.some((o) => feeds(o.act))) options = options.filter((o) => feeds(o.act));
   options.sort((a, b) => b.score - a.score);
   const top = options[0]!;
   const few = options.slice(0, 4).filter((o) => o.score > top.score * 0.55);
@@ -327,13 +343,14 @@ export const optionLabel = (o: Pick<Option, 'act' | 'who'>): string => (o.who &&
 export function feel(s: SimState): Mood {
   const n = s.needs;
   const lack = (v: number, from: number): number => clamp((from - v) / from);
+  const tide = s.me ? 0 : s.growth.heart.tide;
   const score: Record<Mood, number> = {
     content: 0.3,
-    joyful: s.spirits * 1.1 + (Math.min(n.hunger, n.energy) > 0.5 ? 0.05 : -0.15),
+    joyful: s.spirits * 1.1 + tide * 0.3 + (Math.min(n.hunger, n.energy) > 0.5 ? 0.05 : -0.15),
     hungry: lack(n.hunger, 0.42) * 1.5,
     sleepy: lack(n.energy, 0.36) * 1.6,
     lonely: lack(n.social, 0.38) * 1.35,
-    grumpy: Math.max(lack(n.comfort, 0.36) * 1.35, -s.spirits * 1.3),
+    grumpy: Math.max(lack(n.comfort, 0.36) * 1.35, -s.spirits * 1.3 - tide * 0.35),
     afraid: dread(s) * 1.05,
     curious: s.doing && (activity(s.doing.id).gain.curiosity ?? 0) >= 0.22 ? 0.37 : lack(n.curiosity, 0.36),
   };

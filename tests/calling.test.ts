@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { firstDay, plan } from '../keeper/plan';
 import { attempt, BRINGS, entranced, flood, goneMissing, lampsOut, planText, possible, shut, TIMES, WAYS, wellFacts, type Calling, type Rite } from '../src/sim/calling';
+import { pulse } from '../src/sim/heart';
 import { Rng } from '../src/sim/rng';
 import { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
@@ -86,6 +87,11 @@ describe('the thing in the well', () => {
     Object.assign(c, { wake: 0.7, taken: [{ who: 'marnie', hours: s.hours - 30, known: true }] });
     const marnie = s.neighbours.find((n) => n.id === 'marnie')!;
     Object.assign(marnie, { home: true, down: 'taken' });
+    // Nobody falls out with someone who isn't there.
+    s.growth.heart.seen.marnie = s.hours - 24 * 12;
+    s.growth.heart.rifts.marnie = { at: s.hours - 24 * 20, side: 'his', about: 'buns', shy: 0, tries: 0 };
+    pulse(s, new Rng(1), (() => { throw new Error('said something'); }) as never);
+    expect([s.growth.heart.rifts.marnie, s.growth.heart.seen.marnie]).toEqual([undefined, s.hours]);
     c.plan = { ...others(c.rite), night: 0 };
     attempt(s, new Rng(1), ways);
     expect(c.tries.at(-1)!.went).toBe('worse');

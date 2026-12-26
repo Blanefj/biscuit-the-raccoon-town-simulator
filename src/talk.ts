@@ -1,4 +1,5 @@
 import { planText, suspects, TRIED, tryText } from './sim/calling';
+import { lately, riftWith } from './sim/heart';
 import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
@@ -291,7 +292,8 @@ function mood(s: SimState): string {
   const worst = (Object.entries(FEELS) as [Need, readonly [number, string]][]).filter(([k, [from]]) => s.needs[k] < from).sort((a, b) => s.needs[a[0]] - s.needs[b[0]])[0];
   const said = worst && !(s.body.mood === 'hungry' && worst[0] === 'hunger') && !(s.body.mood === 'sleepy' && worst[0] === 'energy') && !(s.body.mood === 'lonely' && worst[0] === 'social') ? ` ${cap(worst[1][1])}.` : '';
   const recent = s.memories.filter((m) => s.hours - m.hours < 8 && Math.abs(m.value) > 0.25).sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0];
-  return `${MOOD[s.body.mood]}${said}${recent ? ` It’s partly because of this: ${told(recent.text)}` : ''}`;
+  const days = lately(s);
+  return `${MOOD[s.body.mood]}${said}${days ? ` I’ve been ${days}.` : ''}${recent ? ` It’s partly because of this: ${told(recent.text)}` : ''}`;
 }
 /** A memory in his own words. What he read is left exactly as it was. */
 function told(note: string): string {
@@ -377,6 +379,8 @@ function aboutFriend(s: SimState, id: VillagerId, q: string, n: number): string 
   const visiting = npc.visit && !npc.walking ? s.growth.creations.find((c) => c.id === npc.visit!.thing) : null;
   const here = s.doing?.who === id && s.doing.stage !== 'walk' && s.doing.stage !== 'decide' ? 'Right here, look.' : npc.home ? 'Indoors just now, I think.' : visiting ? `Over at ${visiting.design.name} just now. That’s mine!` : `Out and about ${whereabouts(npc)}.`;
   if (/\bwhere\b/.test(q)) return `${v.name}? ${here}`;
+  const rift = riftWith(s, id);
+  if (rift) return `It’s a bit awkward with ${v.name} just now. It’s about ${rift.about}. ${rift.side === 'his' ? 'It was me. I’m going to say sorry. I’m working up to it.' : 'I minded, and I haven’t said so yet.'}`;
   if (/\b(like|likes|love|loves|give|gift|present)\b/.test(q) && tastes(s, id)) return `${bond}${tastes(s, id)}`;
   return n % 2 === 0 ? `${bond} ${cap(v.name)}’s our ${v.job}. ${here}` : `${bond} It’s always ${v.topics[n % v.topics.length]!} with ${v.name}. ${here}`;
 }

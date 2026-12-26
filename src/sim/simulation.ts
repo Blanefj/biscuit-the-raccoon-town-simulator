@@ -11,20 +11,21 @@ import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled, testDue } from './aims';
 import { buggy, checkProgram } from './code';
 import { sense, stageOf } from './loss';
+import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
 import { potUp, spotDish, tend } from './bonsai';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
 import { letGo, rewordWish } from './wishes';
 import { below, goesDown, newBelow } from './well';
-import { wantsBed, attempt, emptyRiver, entranced, letSlip, newCalling, onEdge, rouses, stir, watched, type Ways } from './calling';
+import { wantsBed, attempt, emptyRiver, entranced, letSlip, newCalling, onEdge, rouses, stir as stirWell, watched, type Ways } from './calling';
 import { tellNote } from './notes';
 import { nightly } from './nights';
 import { murky, rewordDream } from './murk';
 import { settle as settleQuestion, strike, turned, turnPages } from './notebook';
 import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
-import { lostOption, decide, DRAIN, explain, feel, openNow, optionLabel, TASTE, wellOption, bedOption } from './mind';
+import { lostOption, decide, DRAIN, explain, feel, openNow, optionLabel, TASTE, foodAbout, wellOption, bedOption } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
 import { findPath, taken, walkable, type Thing } from './path';
@@ -88,7 +89,7 @@ export class Simulation {
       this.notice();
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
-      stir(s, this.rng, this.ways);
+      stirWell(s, this.rng, this.ways);
       const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
@@ -97,7 +98,7 @@ export class Simulation {
       if (woke) this.think([woke]);
       sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
-    if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) hourly(s, this.rng, this.mark);
+    if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) { hourly(s, this.rng, this.mark); pulse(s, this.rng, this.mark); }
     if (s.aside) this.runAside();
     else this.act();
   }
@@ -201,7 +202,7 @@ export class Simulation {
     const resting = ['sleep', 'nap', 'doze'].includes(d.id);
     if (s.needs.energy < 0.045 && !resting && !act.gain.hunger) return this.begin(activity('doze'), null, 'He was so tired that he nodded off on the spot.');
     // Hunger only breaks in when it is truly bad, and never into a meal or on the way to one.
-    if (s.needs.hunger < 0.04 && !resting && !act.gain.hunger && d.stage !== 'decide') { s.lastDone[d.id] = s.hours; return this.choose(); }
+    if (s.needs.hunger < 0.04 && !resting && !act.gain.hunger && d.stage !== 'decide' && foodAbout(s)) { s.lastDone[d.id] = s.hours; return this.choose(); }
     if (d.stage === 'walk' && act.shop && d.step === 0 && !openNow(s, act.shop)) {
       s.spirits = clamp(s.spirits - 0.15, -1);
       s.lastDone[d.id] = s.hours;
@@ -231,7 +232,8 @@ export class Simulation {
       const name = villager(n.id).name;
       s.body.heading = atan2(n.y - s.body.y, n.x - s.body.x);
       s.aside = { pose: 'wave', left: 2.4 };
-      s.friends[n.id] = clamp(s.friends[n.id] + 0.01);
+      if (riftWith(s, n.id)) { this.think([`There’s ${name}. Do I wave? I waved. It was a small one.`]); return; }
+      warm(s, n.id, 0.01);
       this.give({ social: 0.04 });
       this.think([`Hi, ${name}!`, `${name}! Hello! It’s me!`]);
       return;
@@ -520,7 +522,7 @@ export class Simulation {
       s.friends[d.who] = clamp(before + 0.055 * (1 - before));
       if (before < 0.02) { extra = 'met'; text = `He met ${v.name}, the ${v.job}, properly for the first time.`; }
       else if (before < 0.35 && s.friends[d.who] >= 0.35) { text = `He and ${v.name} became friends.`; value = 0.5; extra = 'friends'; }
-      else if (before > 0.35 && this.rng.next() < 0.22) {
+      else if (before > 0.35 && this.rng.next() < 0.22 && !riftWith(s, d.who)) {
         extra = 'gift';
         text = `${v.name} saved him a treat.`;
         value = 0.5;
@@ -556,6 +558,7 @@ export class Simulation {
     else if (d.id === 'watchwell') watched(s);
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
+      if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) handRound(s, d.who, this.mark, (t) => this.think([t]));
@@ -572,6 +575,7 @@ export class Simulation {
     if (e.id !== 'sleep') s.today.push(event);
     this.onEvent?.(event);
     if (!e.note) return;
+    stir(s, e.joy, e.note);
     s.memories.push({ hours: s.hours, act: e.id, text: e.note, value: e.joy });
     if (s.memories.length > 120) s.memories.shift();
   }
