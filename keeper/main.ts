@@ -155,9 +155,10 @@ if (url) {
   /** Pages that wouldn’t come right, so that he doesn’t spend all night on one. */
   const spoilt = new Map<number, number>();
   let written = false;
-  /** One page a round, for tonight, a night to come or one just gone. His own mind always writes them, as long as he is keeping up with himself. */
+  let made = 0;
+  /** One page a round, for tonight, a night to come or one just gone. His own mind always writes them, as long as he is keeping up with himself. Without choices, the days ahead aren’t the ones he will have. */
   const write: Plan['write'] = async (s, days) => {
-    const p = !written && spare() >= PAGE_SPARE ? days.find((d) => d.day > day() - 3 && (spoilt.get(d.day) ?? 0) < 2) : undefined;
+    const p = made && !written && spare() >= PAGE_SPARE ? days.find((d) => d.day > day() - 3 && (spoilt.get(d.day) ?? 0) < 2) : undefined;
     if (!p) return new Map();
     written = true;
     const lines = await page(ask, s, p).catch(() => null);
@@ -166,11 +167,11 @@ if (url) {
     return new Map(lines ? [[p.day, lines]] : []);
   };
   for (const began = Date.now(); Date.now() - began < THINKING_MS;) {
-    let made = 0;
+    made = 0;
     written = false;
     let swayed = 0;
     const from = Date.now();
-    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, write, writingAhead: 0, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
+    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, write, writingAhead: 0, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c).catch((e: unknown) => { console.log(`his mind couldn’t be reached (${e instanceof Error ? `${e.message}${e.cause instanceof Error ? `, ${e.cause.message}` : ''}` : 'unknown'})`); throw e; }); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
     if (!made) break;

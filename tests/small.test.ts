@@ -1,11 +1,13 @@
 import { mkdtempSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Question } from '../keeper/brain';
 import { HttpError, inTurn } from '../keeper/gemini';
 import { Ledger, NO_LIMIT } from '../keeper/ledger';
-import { askLocal, astray, mindOf, mull, page, standIn, subjectFor, type LocalSend } from '../keeper/local';
+import { askLocal, astray, connectLocal, mindOf, mull, page, standIn, subjectFor, type LocalSend } from '../keeper/local';
 import { enough, learned, missing } from '../keeper/recall';
 import { firstDay, plan } from '../keeper/plan';
 import { Simulation } from '../src/sim/simulation';
@@ -140,4 +142,21 @@ describe('when nobody cleverer can be reached', () => {
     expect(days.length).toBeGreaterThan(0);
     expect(out.gifts.filter((g) => g.kind === 'page')).toHaveLength(1);
   }, 60_000);
+});
+
+describe('the line to his mind', () => {
+  it('is a new one each time, so it can’t have gone dead while he was busy', async () => {
+    const lines = new Set<unknown>();
+    const server = createServer((q, r) => { lines.add(q.socket); q.resume(); r.end('{"choices":[]}'); });
+    server.keepAliveTimeout = 200;
+    await new Promise<void>((done) => { server.listen(0, '127.0.0.1', done); });
+    const send = connectLocal(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    for (let i = 0; i < 4; i++) {
+      expect(await send({})).toEqual({ choices: [] });
+      // Too busy to notice anybody hanging up.
+      for (const end = Date.now() + 260; Date.now() < end;);
+    }
+    expect(lines.size).toBe(4);
+    server.close();
+  });
 });

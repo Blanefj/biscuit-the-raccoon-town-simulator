@@ -24,9 +24,12 @@ export function localUrl(raw: string | undefined): string | null {
   const port = /^http:\/\/127\.0\.0\.1:(\d{2,5})$/.exec(raw?.trim() ?? '')?.[1];
   return port ? `http://127.0.0.1:${port}/v1/chat/completions` : null;
 }
-/** Long enough for a slow machine to finish a long answer. Most take well under a minute. */
+/**
+ * Long enough for a slow machine to finish a long answer. Most take well under a minute. Each question has a line of its
+ * own: the model hangs up after five quiet seconds, and he can be busy for longer than that before he speaks again.
+ */
 export const connectLocal = (url: string, ms = 240_000): LocalSend => async (body) => {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(ms) });
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Connection: 'close' }, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`the small mind said ${r.status}`);
   return (await r.json()) as Awaited<ReturnType<LocalSend>>;
 };
