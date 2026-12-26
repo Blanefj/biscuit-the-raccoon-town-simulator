@@ -9,7 +9,7 @@ import { readIfThere, writeSafely } from './files';
 import { askGemini, connectGemini, inTurn, MODEL, modelFrom, reader, type Ask } from './gemini';
 import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
-import { askLocal, clockOf, connectLocal, localUrl, dreamOf, mull, guess, page, SPARE, standIn, wish } from './local';
+import { askLocal, clockOf, connectLocal, localUrl, dreamOf, mull, guess, page, PAGE_SPARE, standIn, wish } from './local';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
 import { unpack } from './move';
@@ -82,10 +82,6 @@ const url = localUrl(env.LOCAL_MIND);
 delete env.LOCAL_MIND;
 /** How many minutes of choices he has in hand. */
 const spare = (): number => (file.start + file.gifts.reduce((m, g) => (g.kind === 'choice' ? Math.max(m, g.n) : m), 0) * TICK_MS - Date.now()) / 60_000;
-/** Whether the last question put to anybody outside was turned away. */
-let away = false;
-const outside = (ask: Ask): Ask => async (q) => { try { const r = await ask(q); away = false; return r; } catch (e) { away = true; throw e; } };
-
 /** Without a key, or if the money can't be tracked, he manages on his own ideas. */
 function wake(): Brain | null {
   const book = join(dir, 'ledger.json');
@@ -101,8 +97,8 @@ function wake(): Brain | null {
     const helper: Helper = key
       ? claude(first(connect(key)), ledger, (env.SEARCH_DOMAINS ?? '').split(',').map((d) => d.trim()).filter(Boolean))
       : reader(inTurn([
-        ...(googleKey ? [['Gemini', outside(askGemini(first(connectGemini(googleKey, model, console.log)), ledger))] as [string, Ask]] : []),
-        ...(groqKey ? [['Groq', outside(groq(first(connectGroq(groqKey)), ledger))] as [string, Ask]] : []),
+        ...(googleKey ? [['Gemini', askGemini(first(connectGemini(googleKey, model, console.log)), ledger)] as [string, Ask]] : []),
+        ...(groqKey ? [['Groq', groq(first(connectGroq(groqKey)), ledger)] as [string, Ask]] : []),
         ...(url ? [['His own mind', standIn(askLocal(connectLocal(url)), ledger, spare)] as [string, Ask]] : []),
       ], console.log));
     return new Brain(helper, ledger);
@@ -137,7 +133,8 @@ async function openPost(): Promise<void> {
 }
 const save = (why: string): void => { writeSafely(path, JSON.stringify(file)); publish(why); };
 const day = (): number => Math.floor(file.state.hours / 24) + 1;
-const help: Plan['help'] = (sim, again) => brain?.consider(sim, again) ?? null;
+/** His diary is his own, so nobody outside is asked to go over tonight’s page. */
+const help: Plan['help'] = (sim, again) => (sim.state.growth.want?.kind === 'reflect' ? null : brain?.consider(sim, again) ?? null);
 await openPost();
 /** Whatever he is wishing for goes up where the owner can see it, once it has really happened. Comes back with the number of one that has been settled. */
 async function pinWish(): Promise<number | undefined> {
@@ -158,9 +155,9 @@ if (url) {
   /** Pages that wouldn’t come right, so that he doesn’t spend all night on one. */
   const spoilt = new Map<number, number>();
   let written = false;
-  /** One page a round, for tonight, a night to come or one just gone, while nobody better can be reached and he has time in hand. */
+  /** One page a round, for tonight, a night to come or one just gone. His own mind always writes them, as long as he is keeping up with himself. */
   const write: Plan['write'] = async (s, days) => {
-    const p = away && !written && spare() >= SPARE ? days.find((d) => d.day > day() - 3 && (spoilt.get(d.day) ?? 0) < 2) : undefined;
+    const p = !written && spare() >= PAGE_SPARE ? days.find((d) => d.day > day() - 3 && (spoilt.get(d.day) ?? 0) < 2) : undefined;
     if (!p) return new Map();
     written = true;
     const lines = await page(ask, s, p).catch(() => null);
@@ -186,10 +183,5 @@ if (url) {
 // Timed afresh, so that pages can tell this file is newer than the last one.
 file = await plan(file, { rules: __RULES__, now: Date.now(), redo, settled, help: url ? () => null : help, ...(brain ? { pen: (s, n) => brain.note(s, n) } : {}) });
 save(`Day ${day()}`);
-// His diary comes by itself afterwards, so that slow answers above can't use up its time.
-if (brain) {
-  file = await plan(file, { rules: __RULES__, now: Date.now(), help: () => null, write: (s, days) => brain.pages(s, days) });
-  save(`Day ${day()}, his diary`);
-}
 const coming = (kind: string): number => file.gifts.filter((g) => g.n > file.n && g.kind === kind).length;
 console.log(`day ${day()}, ${coming('choice')} choices, ${file.gifts.filter((g) => !['page', 'note', 'choice'].includes(g.kind)).length} ideas and ${coming('page')} diary pages on the way, good for ${STOP_AFTER / 72000} hours`);

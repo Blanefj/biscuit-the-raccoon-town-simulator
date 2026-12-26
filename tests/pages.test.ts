@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Brain, claude, copied, faithful, type Helper, type Question } from '../keeper/brain';
-import { Ledger } from '../keeper/ledger';
+import { copied, faithful } from '../keeper/brain';
 import { AHEAD, firstDay, LEAD, PAGES_AHEAD, plan, TELLING } from '../keeper/plan';
 import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type LifeFile } from '../src/timeline';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 const NOON = Date.UTC(2027, 0, 5, 12);
 const again = (f: LifeFile): LifeFile => JSON.parse(JSON.stringify(f)) as LifeFile;
@@ -66,15 +62,7 @@ describe('every page of his diary', () => {
     expect(left.length).toBeLessThan(40);
     expect(Math.max(...left)).toBeLessThan(-20);
   }, 60_000);
-  it('keeps only whole, decent pages for days that were asked about', async () => {
-    let q: Question | null = null;
-    const helper: Helper = { ask: async (x) => { q = x; return { pages: [{ day: 1, paragraphs: ['There was a bun today, and I had it.', 'I keep thinking about it.'] }, { day: 2, paragraphs: ['Look at https://example.com', 'Yes.'] }, { day: 9, paragraphs: ['Not a day.', 'At all.'] }] }; }, research: async () => [] };
-    const l = new Ledger(join(mkdtempSync(join(tmpdir(), 'pages-')), 'l'), 1, () => NOON);
-    const s = firstDay(NOON).state;
-    s.diary = [1, 2].map((day) => ({ day, mood: 'content' as const, text: ['Dear diary,', 'I had a bun.', 'Night.'], about: [], sketch: 'bun:0' }));
-    const got = await new Brain(helper, l, () => {}, () => NOON).pages(s, s.diary);
-    expect([...got.keys()]).toEqual([1]);
-    expect(q!.user).toContain('I had a bun.');
+  it('is only true if it keeps to the day, and is told in new words', () => {
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and Otto waved at me.')).toBe(true);
     expect(copied(['I saw Otto by the well.', 'I had a warm bun.'], ['I saw Otto by the well.', 'I had a warm bun.'])).toBe(true);
     expect(copied(['I saw Otto by the well.', 'I had a warm bun.'], ['I saw Otto by the well.', 'Then there was a bun. I have opinions about it.'])).toBe(false);
@@ -82,13 +70,5 @@ describe('every page of his diary', () => {
     expect(faithful('I saw Otto. Otto waved.', 'I saw Otto, and he waved.')).toBe(false);
     expect(faithful('I had a bun.', 'Wren tried my cheese, and his smile was real.', 'Wren tried his cheese.')).toBe(false);
     expect(faithful('I had a bun.', 'Wren tried my cheese.', 'Wren tried his cheese.')).toBe(true);
-    // Six full pages fit what is set aside for them, even with a key that costs money.
-    let sent = 0;
-    const f = JSON.parse(JSON.stringify(s)) as SimState;
-    f.diary = Array.from({ length: 6 }, (_, i) => ({ day: i + 1, mood: 'content' as const, text: Array.from({ length: 6 }, () => 'I had a think about something for a good long while, and then I had a bun about it.'), about: [], sketch: 'bun:0' }));
-    await new Brain(claude(async () => { sent++; throw new Error('stop here'); }, l), l, () => {}, () => NOON).pages(f, f.diary);
-    expect(sent).toBe(1);
-    const bad: Helper = { ask: async () => { throw new Error('gone'); }, research: async () => [] };
-    expect((await new Brain(bad, l, () => {}, () => NOON).pages(s, s.diary)).size).toBe(0);
   });
 });

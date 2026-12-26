@@ -179,7 +179,7 @@ dream: what happened in the dream, as he would tell it. One or two short sentenc
   return rewordDream(structuredClone(s), d.id, said) ? said : null;
 }
 
-/** Tonight's page, when nobody cleverer can write it. Only what is known about the day, and by the same rules as any other page. */
+/** One night's page. Nobody else writes his diary. Only what is known about the day, and by the same rules as any other page. */
 export async function page(ask: ReturnType<typeof askLocal>, s: SimState, p: DiaryEntry): Promise<string[] | null> {
   const known = ofThatDay(s, p.day);
   // Given his own notes, a small mind only copies them out. Given what happened, it has to find the words.
@@ -204,6 +204,8 @@ const MANAGES: ReadonlySet<Question['kind']> = new Set(['interest', 'remember'])
 const HOLDS = 4096;
 /** Never while he needs it to keep up with himself: `spare` is how many minutes of choices he has in hand. */
 export const SPARE = 30;
+/** A page is quicker, and nobody else will write it. */
+export const PAGE_SPARE = 10;
 /** Last in line, for when nobody else can be reached. It costs nothing but his own thinking time, so it goes in the book like the others and takes its turn. */
 export const standIn = (ask: ReturnType<typeof askLocal>, ledger: Ledger, spare: () => number): Ask => async (q) => {
   const maxTokens = Math.min(q.maxTokens, 900);

@@ -10,7 +10,7 @@ import { ABOUTS } from '../src/sim/self';
 import { THEMES, tidyName, type Fact, type Want } from '../src/sim/growth';
 import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
 import type { Simulation } from '../src/sim/simulation';
-import type { DiaryEntry, SimState } from '../src/sim/state';
+import type { SimState } from '../src/sim/state';
 import { PLACES } from '../src/sim/town';
 import { VILLAGERS } from '../src/sim/villagers';
 import { ask, lastJson, type Reply, type Send } from './claude';
@@ -24,7 +24,7 @@ export const PACE: Record<Kind, { every: number; share: number }> = {
   aim: { every: 0.75 * HOUR, share: 0.1 },
   remember: { every: 1.4 * HOUR, share: 0.1 },
   heard: { every: 0, share: 0.07 },
-  // Several pages to a call, and only ever for days that have none.
+  // Only the notes he leaves for people. His own mind writes the pages.
   diary: { every: 0, share: 0.12 },
 };
 
@@ -156,31 +156,6 @@ ${BELIEF_TASK}`, 1500, shape({
       this.log(`heard: ${r ? 'understood with help' : 'no help'}, ${this.ledger.sofar}`);
       return r && { thought: r.thought, feeling: typeof r.feeling === 'number' ? r.feeling / 2 : 0, topic: { name: r.topic, theme: r.theme, questions: r.questions }, friend: r.friend, place: r.place, food: r.food, belief: belief(r) };
     } catch { this.log('heard: no help came, so he makes of it what he can'); return null; }
-  }
-
-  /** Writes up several days at once, each from what he jotted down that night. A page with one bad line is left out. */
-  async pages(s: SimState, days: readonly DiaryEntry[]): Promise<Map<number, string[]>> {
-    const out = new Map<number, string[]>();
-    const before = s.diary.filter((p) => p.day < Math.min(...days.map((d) => d.day))).slice(-3).map((p) => (p.told ?? p.text).join(' '));
-    try {
-      const r = (await this.call('diary', `${data({ days: days.map((p) => ({ day: p.day, mood: p.mood, jotted: p.text, also_true: ofThatDay(s, p.day) })), recent_pages: before, believes: believes(s), life: s.growth.keeps.gist })}
-Write a diary page for each of "days", as Biscuit would write it in bed that night: first person, past tense.
-"jotted" is his own notes and "also_true" is what the town knows about the same day. Together they are all that happened.
-His notes are made from a small stock of sayings, and his reader has seen every one of them many times. NEVER reuse a sentence or a joke from "jotted" or from "recent_pages". Take only the facts.
-Don't list the day. Pick the one or two things that make this day different from the days around it, and give them most of the page. Everyday things (another treat, another game won or lost, another present that was liked, another small rule) go in only if something about this one was different, and otherwise are left out. Then say what he thinks about it: an opinion, a worry, a question, a small wrong conclusion. For example, from the note "I gave Wren a button. Wren said “how… nice”. There was a gap in the middle." he might write "I’ve been thinking about the gap in the middle of Wren’s “how… nice”. You could fit another button in it."
-Make each page a different sort of page: one worries about a single thing all the way through, one is an argument with himself, one is very short, one is a complaint, one is instructions, one is a question he can't leave alone.
-Thoughts may be new. Facts may not: add no event, thing, place, reply or result that isn't in the data. "I’ve got a plan" means he hasn't done it yet. If neither list says how something turned out, or what "it" was, leave it open. Never explain one note by another. Mention only neighbours named for that day, by name or as "they", never "he" or "she".
-His voice is plain, sincere and funny without knowing it. Short sentences. Small, exact, silly details. He takes tiny things terribly seriously. Nothing poetic: no similes, no whispering, no stars, nothing gentle or quiet, no lessons learned.
-paragraphs: 2 to 5 for each page, of one to three sentences, each under 200 characters. No two pages open or close the same way, and not with “Dear diary”, “Goodnight” or “Today” more than once. No headings and no dates.`, 3500, shape({ pages: { type: 'array', items: shape({ day: { type: 'integer' }, paragraphs: strings }) } }))) as { pages?: unknown } | null;
-      for (const p of Array.isArray(r?.pages) ? (r.pages as Record<string, unknown>[]) : []) {
-        const day = Number(p?.day);
-        const lines = Array.isArray(p?.paragraphs) ? p.paragraphs.map((x) => plain(x, 230)) : [];
-        const page = days.find((d) => d.day === day);
-        if (page && lines.length >= 2 && lines.length <= 7 && lines.every((l) => l !== null) && faithful(page.text.join(' '), lines.join(' '), ofThatDay(s, day).join(' ')) && !copied(page.text, lines)) out.set(day, lines);
-      }
-    } catch (e) { this.log(`no help with the diary (${typeof (e as { status?: unknown } | null)?.status === 'number' ? (e as { status: number }).status : 'no reply'})`); }
-    this.log(`diary: ${out.size} of ${days.length} pages written, ${this.ledger.sofar}`);
-    return out;
   }
 
   /** The words of one note. */
