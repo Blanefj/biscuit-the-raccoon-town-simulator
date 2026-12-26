@@ -10,8 +10,10 @@ export interface Levels { music: number; town: number }
 export class Mixer {
   private music: GainNode;
   private town: GainNode;
+  /** The tune falls back when something else is making a noise. */
+  private hush: GainNode;
   private outside: BiquadFilterNode;
-  private beds: Record<'rain' | 'wind' | 'river' | 'crickets', GainNode>;
+  private beds: Record<'rain' | 'wind' | 'river' | 'crickets' | 'hum', GainNode>;
   private listener = new Listener();
   private bar: number | null = null;
   private drops = 0;
@@ -28,8 +30,10 @@ export class Mixer {
     echo.buffer = room(ctx);
     const some = ctx.createGain();
     some.gain.value = 0.5;
-    this.music.connect(limit);
-    this.music.connect(some).connect(echo).connect(limit);
+    this.hush = ctx.createGain();
+    this.music.connect(this.hush);
+    this.hush.connect(limit);
+    this.hush.connect(some).connect(echo).connect(limit);
     this.town.connect(limit);
     const faint = ctx.createGain();
     faint.gain.value = 0.12;
@@ -70,9 +74,44 @@ export class Mixer {
       wind: layer([['bandpass', 300, 0.6, 0.12]], 0.07, 0.6),
       river: layer([['bandpass', 620, 0.8, 0.12], ['bandpass', 1900, 1.2, 0.045]], 0.35, 0.22),
       crickets: this.crickets(),
+      hum: this.hum(),
     };
   }
 
+  /** Low notes that don't agree, and a breath going in and out over them. */
+  private hum(): GainNode {
+    const { ctx } = this;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.connect(this.town);
+    for (const [type, pitch, loud, sway] of [['sine', 55, 0.13, 0.05], ['sine', 58.3, 0.11, 0.083], ['triangle', 110.6, 0.03, 0.061], ['sine', 164.2, 0.014, 0.037]] as const) {
+      const o = ctx.createOscillator();
+      o.type = type; o.frequency.value = pitch;
+      const a = ctx.createGain();
+      a.gain.value = loud;
+      const l = ctx.createOscillator();
+      const d = ctx.createGain();
+      l.frequency.value = sway; d.gain.value = loud * 0.6;
+      l.connect(d).connect(a.gain);
+      l.start();
+      o.connect(a).connect(g);
+      o.start();
+    }
+    const n = ctx.createBufferSource();
+    n.buffer = noise(ctx); n.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 380; f.Q.value = 1.1;
+    const b = ctx.createGain();
+    b.gain.value = 0.05;
+    const l = ctx.createOscillator();
+    const d = ctx.createGain();
+    l.frequency.value = 0.17; d.gain.value = 0.05;
+    l.connect(d).connect(b.gain);
+    l.start();
+    n.connect(f).connect(b).connect(g);
+    n.start();
+    return g;
+  }
   /** Two of them, not quite together. */
   private crickets(): GainNode {
     const { ctx } = this;
@@ -134,7 +173,8 @@ export class Mixer {
   /** Call as often as the picture is drawn. */
   update(s: SimState, dt: number, ear: Pt, width: number, zoom: number, at = this.ctx.currentTime): void {
     const b: Bed = bed(s, ear, zoom);
-    for (const k of ['rain', 'wind', 'river', 'crickets'] as const) this.beds[k].gain.setTargetAtTime(b[k], at, k === 'rain' ? 2 : 0.8);
+    for (const k of ['rain', 'wind', 'river', 'crickets', 'hum'] as const) this.beds[k].gain.setTargetAtTime(b[k], at, k === 'rain' ? 2 : 0.8);
+    this.hush.gain.setTargetAtTime(1 - Math.min(0.85, b.hum * 1.3), at, 3);
     this.outside.frequency.setTargetAtTime(b.open === 1 ? 9000 : 700, at, 0.25);
     for (const h of this.listener.hear(s, dt, ear)) {
       const { loud, pan } = placed(h.at, ear, width);

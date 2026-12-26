@@ -15,6 +15,7 @@ import { activity, type Activity, type Outcome } from './activities';
 import { balanced, cost, invent, MATERIALS, nothing, plain, powers, POWERS, type Design, type Material, type Power, type Stuff } from './crafts';
 import { walkable } from './path';
 import type { Rng } from './rng';
+import { fishLeft, vigilAct } from './calling';
 import { DOORS, SPOTS } from './spots';
 import { asActivity, dream, pastime, skillFor, type Notion, type Pastime } from './pastimes';
 import type { Told } from './heard';
@@ -155,6 +156,8 @@ const again = (s: SimState, key: string): void => { s.growth.rut[key] = { n: sta
 /** Practice shifts the odds: the good endings get likelier and the bad ones rarer. */
 export function odds(s: SimState, act: Activity, thing: number | null | undefined = null): number[] {
   const skill = skillOf(s, act.id, thing);
+  // There has to be a fish to catch one.
+  if (act.id === 'fish') act = { ...act, outcomes: act.outcomes.map((o) => (o.gain?.hunger ? { ...o, weight: o.weight * fishLeft(s) } : o)) };
   if (!skill) return act.outcomes.map((o) => o.weight);
   const k = s.growth.skills[skill];
   return act.outcomes.map((o) => o.weight * (o.joy >= 0.3 ? 0.55 + 2.2 * k : o.joy < 0 ? 1.35 - k : 1));
@@ -455,6 +458,7 @@ export function actOf(s: SimState, id: string, thing: number | null | undefined)
   const base = activity(id);
   if (id === 'aim') return aimAct(s, base);
   if (id === 'kite' || id === 'fly') return kiteAct(s, base);
+  if (id === 'vigil') return vigilAct(s, base);
   if (id === 'code') { const p = buggy(s.growth); return p ? { ...base, label: `looking for the mistake in ${p.name}` } : base; }
   if (id === 'build' && s.growth.project) return { ...base, label: `building ${s.growth.project.design.name}` };
   if (id === 'study') { const i = curiousAbout(s) ?? s.growth.interests[0]; return i ? { ...base, label: `reading up on ${i.name}` } : base; }

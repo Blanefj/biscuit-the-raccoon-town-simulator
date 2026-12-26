@@ -17,13 +17,14 @@ import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
 import { letGo, rewordWish } from './wishes';
 import { below, goesDown, newBelow } from './well';
+import { wantsBed, attempt, emptyRiver, entranced, letSlip, newCalling, onEdge, rouses, stir, watched, type Ways } from './calling';
 import { tellNote } from './notes';
 import { nightly } from './nights';
 import { murky, rewordDream } from './murk';
 import { settle as settleQuestion, strike, turned, turnPages } from './notebook';
 import { pose, settleOn } from './will';
 import { keep, readyToKeep, recall } from './keeps';
-import { lostOption, decide, DRAIN, explain, feel, isOpen, optionLabel, TASTE } from './mind';
+import { lostOption, decide, DRAIN, explain, feel, openNow, optionLabel, TASTE, wellOption, bedOption } from './mind';
 import { checkNotion, pastime } from './pastimes';
 import { makeFolk } from './folk';
 import { findPath, taken, walkable, type Thing } from './path';
@@ -50,6 +51,7 @@ export class Simulation {
   /** Seconds covered by the current step. */
   protected dt = STEP;
   private readonly mark: Mark = (id, what, note, joy) => this.record({ id, what, note, joy, outcome: 0, who: null, extra: null, first: false, n: 1, rarity: 0.9 });
+  private readonly ways: Ways = { mark: this.mark, think: (line) => this.think([line]) };
   /** Called whenever he finishes something. */
   onEvent: ((e: LifeEvent) => void) | null = null;
 
@@ -86,6 +88,7 @@ export class Simulation {
       this.notice();
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
+      stir(s, this.rng, this.ways);
       const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
@@ -105,7 +108,7 @@ export class Simulation {
     const s = this.state;
     const DT_HOURS = this.dt * HOURS_PER_SECOND;
     const asleep = s.body.pose === 'sleep';
-    for (const n of NEEDS) s.needs[n] -= this.appetite[n] * DT_HOURS * (asleep ? 0.2 : 1);
+    for (const n of NEEDS) s.needs[n] -= this.appetite[n] * DT_HOURS * (asleep || onEdge(s) ? 0.2 : 1);
     if (s.weather.kind === 'rain' && !this.dry) s.needs.comfort -= 0.45 * DT_HOURS;
     for (const n of NEEDS) s.needs[n] = clamp(s.needs[n]);
     s.spirits *= 1 - 0.75 * DT_HOURS;
@@ -129,7 +132,8 @@ export class Simulation {
   // ---- Choosing ------------------------------------------------------------------
   protected decide(): ReturnType<typeof decide> {
     const gone = lostOption(this.state, 'biscuit');
-    return decide(this.state, this.rng, undefined, undefined, gone ? [gone] : []);
+    const well = wellOption(this.state);
+    return decide(this.state, this.rng, undefined, undefined, [...(gone ? [gone] : []), ...(well ? [well] : []), ...(wantsBed(this.state) ? [bedOption(this.state)] : [])]);
   }
   protected choose(): void {
     const s = this.state;
@@ -198,7 +202,7 @@ export class Simulation {
     if (s.needs.energy < 0.045 && !resting && !act.gain.hunger) return this.begin(activity('doze'), null, 'He was so tired that he nodded off on the spot.');
     // Hunger only breaks in when it is truly bad, and never into a meal or on the way to one.
     if (s.needs.hunger < 0.04 && !resting && !act.gain.hunger && d.stage !== 'decide') { s.lastDone[d.id] = s.hours; return this.choose(); }
-    if (d.stage === 'walk' && act.shop && d.step === 0 && !isOpen(act.shop, s.hours % 24)) {
+    if (d.stage === 'walk' && act.shop && d.step === 0 && !openNow(s, act.shop)) {
       s.spirits = clamp(s.spirits - 0.15, -1);
       s.lastDone[d.id] = s.hours;
       this.choose();
@@ -221,7 +225,7 @@ export class Simulation {
     const s = this.state;
     if (d.stage !== 'walk' || s.aside || s.butterfly || s.body.inside || s.weather.kind === 'rain') return;
     for (const n of s.neighbours) {
-      if (n.home || (n.down && stageOf(s.lost, 'biscuit') >= 3) || n.id === d.who || away(n, s.body) > 95 || s.hours - (s.lastGreeted[n.id] ?? -99) < 4) continue;
+      if (n.home || entranced(s, n.id) || (n.down && stageOf(s.lost, 'biscuit') >= 3) || n.id === d.who || away(n, s.body) > 95 || s.hours - (s.lastGreeted[n.id] ?? -99) < 4) continue;
       s.lastGreeted[n.id] = s.hours;
       if (s.body.mood === 'grumpy') return;
       const name = villager(n.id).name;
@@ -299,7 +303,7 @@ export class Simulation {
         const plan = awake && this.ticks % (THINK_EVERY * 55) === 0 ? mutter(s) : null;
         this.think(told ? [told.thought] : deep ? [deep] : old ? [old] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
       }
-      if (s.body.pose === 'sleep' && d.id === 'sleep' && this.rested()) d.left = 0;
+      if (s.body.pose === 'sleep' && d.id === 'sleep' && (this.rested() || rouses(s))) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
     }
     if (d.left > 0) return;
@@ -363,7 +367,7 @@ export class Simulation {
   }
   protected nearestDry(): SpotId {
     const { body, hours } = this.state;
-    const usable = DRY.filter((id) => id !== 'cafeTable' && id !== 'armchair' || isOpen(SPOTS[id].place ?? 'house', hours % 24));
+    const usable = DRY.filter((id) => id !== 'cafeTable' && id !== 'armchair' || openNow(this.state, SPOTS[id].place ?? 'house', hours % 24));
     return usable.reduce((a, b) => (away(SPOTS[b], body) < away(SPOTS[a], body) ? b : a));
   }
 
@@ -548,11 +552,15 @@ export class Simulation {
     else if (d.id === 'pastry') bake(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'kite') makeKite(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'fly') flyKite(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'vigil') attempt(s, this.rng, this.ways);
+    else if (d.id === 'watchwell') watched(s);
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) handRound(s, d.who, this.mark, (t) => this.think([t]));
+      if (d.id === 'chat' && d.who) letSlip(s, d.who, this.rng, this.ways);
+      if (d.id === 'fish') emptyRiver(s, this.ways);
       if (d.id === 'lookin') leaveKite(s, this.rng, this.mark, (t) => this.think([t]));
       noted(s, this.rng, d, this.mark);
     }
@@ -661,6 +669,13 @@ export class Simulation {
   offerWell(): boolean {
     if (this.state.below) return false;
     this.state.below = newBelow(this.state.hours);
+    return true;
+  }
+  /** Nobody has done it since he died, whatever it was. */
+  offerCalling(): boolean {
+    const s = this.state;
+    if (s.calling || !s.below || !s.lost?.grave) return false;
+    s.calling = newCalling(s.hours, s.rng);
     return true;
   }
   /** Words from the town's owner. Each letter is heard once. */

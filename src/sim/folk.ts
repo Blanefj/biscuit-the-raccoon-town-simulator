@@ -6,7 +6,9 @@ import { Rng } from './rng';
 import type { Thing } from './path';
 import type { Simulation } from './simulation';
 import type { Doing, LifeEvent, Mind, Needs, Neighbour, SimState } from './state';
-import type { Pt } from './town';
+import { WELL, type Pt } from './town';
+import { entranced, RING } from './calling';
+import { atan2 } from './exact';
 import { slotAt, villager, VILLAGERS, type Villager, type VillagerId } from './villagers';
 
 const NATURE: Record<string, Temperament> = {
@@ -53,7 +55,7 @@ export function viewOf(town: SimState, id: VillagerId): SimState {
   const mind = town.folk![id]!;
   if (!Object.prototype.hasOwnProperty.call(mind, 'hours')) {
     const shared: Record<string, () => unknown> = {
-      version: () => town.version, lost: () => town.lost, me: () => id, hours: () => town.hours, weather: () => town.weather, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
+      version: () => town.version, lost: () => town.lost, calling: () => town.calling, me: () => id, hours: () => town.hours, weather: () => town.weather, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
       neighbours: () => [...town.neighbours.filter((n) => n.id !== id), biscuit(town)],
     };
     for (const [key, get] of Object.entries(shared)) Object.defineProperty(mind, key, { get });
@@ -98,10 +100,14 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
       this.drain();
       const second = ticks % 20 === 0;
       // Someone has stopped to talk to them.
-      if (this.look.talking > 0 && s.doing?.id !== 'chat') {
+      if (entranced(this.town, this.me.id)) {
+        if (s.doing?.id !== 'sleepwalk') { s.aside = null; this.look.talking = 0; s.body.mood = 'sleepy'; this.begin(activity('sleepwalk'), null, '…'); }
+        this.act();
+      } else if (this.look.talking > 0 && s.doing?.id !== 'chat') {
         this.look.talking -= this.dt;
         s.body.pose = 'chat';
       } else {
+        if (s.doing?.id === 'sleepwalk') this.choose();
         if (second) { s.body.mood = feel(s); this.notice(); }
         if (s.aside) this.runAside(); else this.act();
       }
@@ -152,6 +158,7 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
       if (d.id === 'visit' && !made) return this.choose();
       const to = made ? { x: made.x + 24, y: made.y + 6 }
         : d.id === 'work' ? slotAt(this.me, s.hours % 24)[1]
+        : d.id === 'sleepwalk' ? RING[this.me.id]
         : AT_HOME.has(at) || d.id === 'shelter' ? homeOf(this.me)
         : null;
       if (!to) return super.setOff(d, act);
@@ -163,6 +170,7 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
     protected override arrive(d: Doing, pause: number): void {
       super.arrive(d, pause);
       const s = this.state;
+      if (d.id === 'sleepwalk') s.body.heading = atan2(WELL.y - s.body.y, WELL.x - s.body.x);
       if (d.id === 'work') s.body.heading = slotAt(this.me, s.hours % 24)[1].face;
       const made = d.id === 'visit' ? creation(this.town, d.thing) : null;
       if (made) visited(this.town, this.me.id, this.me.name, made, () => {});

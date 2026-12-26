@@ -1,5 +1,7 @@
 import type { SimState } from '../sim/state';
 import { BelowView } from './below';
+import { CallingView } from './calling';
+import { gloom, lampsOut, shut } from '../sim/calling';
 import { Litter } from './litter';
 import { windAt } from '../sim/weather';
 import { ChalkView } from './chalk';
@@ -8,8 +10,8 @@ import { Container, Graphics, RenderTexture, Sprite, Texture, type Application }
 import { CONFIG } from '../config';
 import { Rng } from '../sim/rng';
 import {
-  BEDS, BENCHES, BRIDGE, BUCKET, DOCK, GARDEN, isWater, LAMPS, OAK, pathDistance, PATHS, PATH_WIDTH, place, PLANTS, PLAZA,
-  POND, riverX, RIVER_HALF, SCARECROW, STALLS, TABLES, TELESCOPE, WELL, WORLD, type Pt,
+  BEDS, BENCHES, BRIDGE, BUCKET, DOCK, GARDEN, isWater, LAMPS, OAK, pathDistance, PATHS, PATH_WIDTH, place, PLACES, PLANTS, PLAZA,
+  POND, riverX, RIVER_HALF, SCARECROW, STALLS, TABLES, TELESCOPE, WELL, WORLD, type PlaceId, type Pt,
 } from '../sim/town';
 import type { Building } from '../sim/spots';
 import * as B from './buildings';
@@ -48,10 +50,10 @@ export class TownView {
   private chalk = new ChalkView();
   private litter = new Litter(this.objects);
   private swaying: { node: Container; phase: number; amount: number }[] = [];
-  private litPanes: { node: Graphics; lamp: boolean }[] = [];
+  private litPanes: { node: Graphics; lamp: boolean; at: Pt; id: PlaceId | null }[] = [];
   private chimneys: Pt[] = [];
   private lights = new Container();
-  private glows: { node: Sprite; power: number; lamp: boolean }[] = [];
+  private glows: { node: Sprite; power: number; lamp: boolean; at: Pt; id: PlaceId | null }[] = [];
   /** A little moonlight that keeps Biscuit readable on the darkest hill. */
   private moon = new Sprite();
   /** Daylight for the grass past the edge of the map, which the light map doesn't cover. */
@@ -60,13 +62,14 @@ export class TownView {
   readonly glowTexture = radialTexture();
   private readonly made = new Creations(this.objects, this.lights, this.glowTexture);
   private readonly below = new BelowView(this.objects, this.lights, this.glowTexture);
+  private readonly calling = new CallingView(this.objects, this.lights, this.glowTexture);
   private rooms = {} as Record<Building, { node: Graphics; glow: Sprite; open: number }>;
 
   constructor() {
     const ground = new Graphics();
     drawGround(new Pen(ground));
     this.objects.interactiveChildren = false;
-    this.root.addChild(ground, this.water, this.below.ground, this.chalk.node, this.objects, this.smoke);
+    this.root.addChild(ground, this.water, this.calling.ground, this.below.ground, this.chalk.node, this.objects, this.smoke);
     const shade = new Sprite(this.lightMap);
     shade.scale.set(LIGHT_SCALE);
     shade.blendMode = 'multiply';
@@ -91,11 +94,12 @@ export class TownView {
     const day = new Graphics();
     d.day(new Pen(day));
     node.addChild(day);
+    const id = PLACES.find((q) => q.x === at.x && q.y === at.y)?.id ?? null;
     if (d.lit) {
       const lit = new Graphics();
       d.lit(new Pen(lit));
       node.addChild(lit);
-      this.litPanes.push({ node: lit, lamp: d.glows[0]?.lamp ?? false });
+      this.litPanes.push({ node: lit, lamp: d.glows[0]?.lamp ?? false, at, id });
     }
     for (const g of d.glows) {
       const s = new Sprite(this.glowTexture);
@@ -105,7 +109,7 @@ export class TownView {
       s.tint = 0xffc478;
       s.blendMode = 'add';
       this.lights.addChild(s);
-      this.glows.push({ node: s, power: g.power, lamp: g.lamp ?? false });
+      this.glows.push({ node: s, power: g.power, lamp: g.lamp ?? false, at, id });
     }
     if (d.chimney) this.chimneys.push({ x: at.x + d.chimney[0], y: at.y + d.chimney[1] });
     this.objects.addChild(node);
@@ -217,12 +221,14 @@ export class TownView {
   update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
     this.chalk.update(s);
     this.below.update(s);
+    this.calling.update(s, dt, time);
     this.litter.update(s, him, dt, time);
     // The trees show what sort of day it is for a kite.
     const gust = 0.5 + windAt(s) * 1.4;
     this.made.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);
-    this.moon.alpha = 0.55 * lampsOn(hour);
+    const deep = gloom(s);
+    this.moon.alpha = 0.55 * lampsOn(hour) * (1 - 0.3 * deep);
     for (const [id, r] of Object.entries(this.rooms)) {
       r.open += ((id === inside ? 1 : 0) - r.open) * (1 - Math.exp(-dt * 4));
       r.node.alpha = r.open;
@@ -235,13 +241,17 @@ export class TownView {
     this.drawSmoke(time);
     const lamps = lampsOn(hour);
     const windows = windowsOn(hour);
-    for (const l of this.litPanes) l.node.alpha = l.lamp ? lamps : Math.min(1, windows * 1.6);
+    // The lamps go out one at a time, starting with the ones nearest the well. The last to go gutter first.
+    const out = lampsOut(s);
+    const burning = (at: Pt, i: number): number => { const d = Math.hypot(at.x - WELL.x, at.y - WELL.y) - out; return d < 0 ? 0 : d < 130 && out > 0 ? (Math.sin(time * 11 + i * 3) + Math.sin(time * 17.3 + i) > 0.6 ? 0.25 : 0.85) : 1; };
+    const home = (id: PlaceId | null): number => (id && shut(s, id) ? 0 : 1);
+    this.litPanes.forEach((l, i) => { l.node.alpha = l.lamp ? lamps * burning(l.at, i) : Math.min(1, windows * 1.6) * home(l.id); });
     this.glows.forEach((g, i) => {
       const flicker = 1 + Math.sin(time * 3 + i * 1.7) * 0.025;
-      g.node.alpha = (g.lamp ? lamps : windows) * g.power * flicker;
+      g.node.alpha = (g.lamp ? lamps * burning(g.at, i) : windows * home(g.id)) * g.power * flicker;
     });
     // Ambient light is the clear colour; each lamp and window adds its glow on top, then the lot multiplies the scene.
-    const ambient = multiply(daylight(hour), tint);
+    const ambient = multiply(multiply(daylight(hour), tint), mix(0xffffff, 0x5f8088, deep * 0.85));
     this.beyond.tint = ambient;
     app.renderer.render({ container: this.lights, target: this.lightMap, clear: true, clearColor: ambient });
   }

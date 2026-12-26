@@ -1,3 +1,4 @@
+import { wellFacts } from '../src/sim/calling';
 import { ACTIVITIES } from '../src/sim/activities';
 import { COLOURS, MATERIALS, plain, POWERS, SHAPES } from '../src/sim/crafts';
 import { FOODS } from '../src/sim/heard';
@@ -226,7 +227,7 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const g = s.growth;
       const o = g.doings;
       const r = await this.call('aim', `${data({
-        believes: believes(s), remembers: remembers(s), ...(strange(s).length ? { noticed_at_the_well: strange(s) } : {}), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
+        believes: believes(s), remembers: remembers(s), ...(strange(s).length ? { noticed_at_the_well: strange(s) } : {}), ...(wellFacts(s).length ? { knows_about_the_well: wellFacts(s) } : {}), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
         lyingAbout: o.lying.filter((l) => l.by === 'biscuit').slice(-8).map((l) => ({ what: l.kind, where: l.spot, buried: l.buried })), made: g.creations.slice(-4).map((c) => c.design.name),
         friends: Object.fromEntries(VILLAGERS.map((v) => [v.id, { job: v.job, closeness: round(s.friends[v.id]), likes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) > 0.25), dislikes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) < 0) }])),
         before: o.past.slice(-12).map((p) => ({ plan: p.name, worked: p.done })), mood: s.body.mood, lately: lately(s),

@@ -31,7 +31,7 @@ const RHYTHMS = [[0, 1.5, 2.5], [0, 1, 2], [0, 2], [0.5, 1, 2.5], [0, 1.5, 2, 3.
 const FORM = [0, 1, 0, 2, 0, 1, 3, 4] as const;
 
 export function partOf({ hour, weather, mood }: Air): Part {
-  if (weather === 'rain' || mood === 'lonely' || mood === 'grumpy') return 'wet';
+  if (weather === 'rain' || mood === 'lonely' || mood === 'grumpy' || mood === 'afraid') return 'wet';
   return hour < 5 || hour >= 21 ? 'night' : hour < 8 ? 'dawn' : hour < 17.5 ? 'day' : 'dusk';
 }
 const seeded = (...of: number[]): Rng => new Rng(of.reduce((h, n) => Math.imul(h ^ (n | 0), 0x9e3779b1) ^ (h >>> 15), 0x4d6f7373));

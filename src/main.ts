@@ -1,4 +1,5 @@
 // Lets Pixi run on hosts whose security policy forbids building functions from strings.
+import { entranced, speaking } from './sim/calling';
 import 'pixi.js/unsafe-eval';
 import { Application, Container } from 'pixi.js';
 import '@fontsource-variable/grandstander';
@@ -18,7 +19,7 @@ import { recapFrom } from './sim/away';
 import { dayOf, formatHour, hourOf } from './sim/clock';
 import { MOODS } from './sim/poses';
 import { creation } from './sim/growth';
-import { place } from './sim/town';
+import { place, WELL } from './sim/town';
 import { lies } from './sim/aims';
 import { VILLAGERS } from './sim/villagers';
 import { AskPanel } from './ui/ask';
@@ -61,6 +62,7 @@ async function start(): Promise<void> {
   const sound = new SoundPanel(() => live.now, () => { card.toggle(false); book.toggle(false); talk.toggle(false); });
   const bubble = new Bubble();
   const theirs = VILLAGERS.map(() => neighbourBubble());
+  const under = neighbourBubble('under');
   const label = new Label();
   const follow = $<HTMLButtonElement>('follow');
   const camera = new Camera(world, app.canvas, () => { follow.disabled = camera.following; }, (p) => {
@@ -185,7 +187,7 @@ async function start(): Promise<void> {
     // Indoors he stands inside the building's outline, so lift him in front of it.
     biscuit.root.zIndex = b.inside ? place(b.inside).y + 0.5 : y;
     biscuit.update(alive, b.pose, b.mood, b.heading, b.travelled);
-    s.neighbours.forEach((n, i) => neighbours[i]!.update(alive, n, time));
+    s.neighbours.forEach((n, i) => neighbours[i]!.update(alive, n, time, entranced(s, n.id) ? 'entranced' : s.calling?.back.includes(n.id) ? 'back' : null));
     camera.nudge = card.open || talk.open ? (innerWidth > 700 ? { x: 165, y: 0 } : { x: 0, y: innerHeight * 0.2 }) : { x: 0, y: 0 };
     camera.update(dt, { x, y });
     air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b);
@@ -197,7 +199,9 @@ async function start(): Promise<void> {
       const thought = n.home || n.down || sy > innerHeight - 100 ? null : s.folk?.[n.id]?.thought ?? null;
       theirs[i]!.update(dt, thought, world.x + n.x * camera.zoom, sy);
     });
-    Bubble.arrange([bubble, ...theirs]);
+    const voice = speaking(s);
+    under.update(dt, voice ? { text: voice, n: Math.round(s.calling!.voice!.at * 1000) } : null, world.x + WELL.x * camera.zoom, world.y + (WELL.y - 76) * camera.zoom);
+    Bubble.arrange([bubble, under, ...theirs]);
     card.update(s);
     talk.update(s);
     label.update(dt, world, camera.zoom);

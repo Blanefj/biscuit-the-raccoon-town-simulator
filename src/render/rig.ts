@@ -200,6 +200,11 @@ export function applyMood(r: Rig, mood: Mood, t: number): Rig {
       o.brow -= 1; o.smile -= 0.95; o.ears += 0.5; o.headZ -= 2; o.headF += 2; o.tail += 0.1; o.eyes *= 0.72; o.wag += sin(t * 9) * 0.3 * beat(t, 3, 1);
       o.grin = 0;
       break;
+    case 'afraid':
+      o.ears += 0.95; o.brow += 1.1; o.headZ -= 5; o.headF -= 2; o.lean -= 2; o.tail -= 0.6; o.smile -= 0.8; o.eyes *= 1.18; o.grin = 0; o.wag *= 0.15;
+      o.sway += sin(t * 27) * 0.4; o.look += (beat(t, 2.6, 0.9) - beat(t + 1.3, 2.6, 0.9)) * 0.6;
+      if (r.stride === 0 && r.lf < 5 && r.lu < 30) { o.lf = o.rf = 12; o.lo = o.ro = 4; o.lu = o.ru = 27; }
+      break;
   }
   return o;
 }

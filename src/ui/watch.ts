@@ -1,3 +1,4 @@
+import { planText, TRIED, tryText } from '../sim/calling';
 import { musingNow } from '../sim/will';
 import { settle, type Box, type Side } from './bubbles';
 import { stageOf } from '../sim/loss';
@@ -161,7 +162,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -171,7 +172,7 @@ export class Card {
     $('musing').textContent = musing ? `“${musing}”` : '';
     const tempted = s.doing?.tempted ?? [];
     $('card-tempted').textContent = tempted.length ? `He also considered ${tempted.join(' and ')}.` : '';
-    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : bond(s.friends[v.id]))));
+    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : s.calling?.taken.some((t) => t.who === v.id && t.known) ? (s.calling.drowned === null ? 'Missing' : 'Gone for good') : bond(s.friends[v.id]))));
 
     const top = <K extends string>(love: Partial<Record<K, number>>): K | null => {
       const best = (Object.entries(love) as [K, number][]).sort((a, b) => b[1] - a[1])[0];
@@ -205,6 +206,16 @@ export class Card {
     $('found').replaceChildren(...[...book.found].reverse().slice(0, 4).map((f) => item(foundText(f), `${when(s, f.hours)}. ${f.yes === null ? `He looked ${times(f.times)}` : `He’d guessed ${f.yes === f.guess ? 'right' : 'wrong'}`}.`)));
     const score = rightSoFar(book);
     $('book-score').textContent = score.of > 1 ? `Guessed right so far: ${score.right} of ${score.of}.` : '';
+    const deep = s.calling;
+    const page = deep?.pages[0]?.found;
+    $('calling-part').hidden = !deep || !(page || deep.facts.length);
+    if (deep) $('calling').replaceChildren(
+      ...(deep.solved !== null ? [item(`To keep it asleep, he has to ${planText(deep.rite)}.`, `Every night, as Fergus did. Nights kept: ${deep.kept}. Missed: ${deep.missed}.`)] : deep.drowned !== null ? [item('It came up, and stayed up', when(s, deep.drowned))] : page ? [item('Fergus did something at the well every night. If he missed one, it knew.', 'Biscuit is trying to work out what.')] : []),
+      ...(deep.solved === null ? [...deep.clues].reverse().map((k) => item(k.from === 'Fergus’s logbook' ? `“${k.text}”` : k.text, k.from === 'Fergus’s logbook' ? cap(k.from) : `Asked ${k.from}`)) : []),
+      ...(deep.lure.caught ? [item('The voice isn’t Fergus', '')] : []),
+      ...(deep.solved === null ? [...deep.tries].reverse().map((t) => item(tryText(t).replace(/^./, (x) => `Tried ${x.toLowerCase()}`), `${when(s, t.hours)}. ${TRIED[t.went]}.`)) : []),
+      ...[...deep.facts].reverse().slice(0, 3).map((f) => item(f.text, when(s, f.hours))),
+    );
     const { hunch, past: dreamt } = g.nights;
     $('dream-part').hidden = !hunch && !dreamt.length && !g.murks.past.length;
     $('dreamt').replaceChildren(
@@ -272,9 +283,9 @@ export class Card {
 
 /** Thought bubble pinned above his head. Timed in real seconds so it stays readable at any speed. */
 /** A smaller bubble for one of the neighbours. */
-export function neighbourBubble(): Bubble {
+export function neighbourBubble(kind = 'theirs'): Bubble {
   const el = document.createElement('div');
-  el.className = 'bubble theirs';
+  el.className = `bubble ${kind}`;
   $('thought').after(el);
   return new Bubble(el, 60);
 }

@@ -4,6 +4,7 @@
  * think of it. How a thing strikes him is worked out from the state he is in at that moment, and what he tries next
  * from what has got him anywhere before.
  */
+import { dread, lately } from './calling';
 import { drop, flow, light, MOUTH, quicken, still, under, type Deep } from './deep';
 import { hypot } from './exact';
 import type { Mark } from './growth';
@@ -161,6 +162,6 @@ export function signsNow(s: SimState): Record<Exclude<SignKind, 'risen'>, boolea
   return { light: isDark(s.hours % 24) && light(d) >= 4, marks: b.damp.length > 0, sound: under(d, 5) >= Math.max(8, b.usual * 3) };
 }
 /** Leaning toward the well, or away from it, by how things stand. 1 is neither. */
-export const leaning = (s: SimState, p: { x: number; y: number }): number => (s.below && from(p) < 160 ? clamp(1 + s.below.drawn * 0.8 - s.below.wary * 0.9, 0.2, 1.8) : 1);
+export const leaning = (s: SimState, p: { x: number; y: number }): number => (s.below && from(p) < 160 ? clamp(1 + s.below.drawn * 0.8 - s.below.wary * 0.9, 0.2, 1.8) * (1 - 0.85 * dread(s)) : 1);
 /** Plain facts, for whoever is helping him think. They fade in a few days, so that nothing keeps bringing him back to it but himself. */
-export const strange = (s: SimState, most = 6): string[] => (s.below?.facts ?? []).filter((f) => s.hours - f.hours < 72).slice(-most).map((f) => `Day ${Math.floor(f.hours / 24) + 1}, ${Math.floor(f.hours % 24)}:00: ${f.text}`);
+export const strange = (s: SimState, most = 6): string[] => [...(s.below?.facts ?? []).filter((f) => s.hours - f.hours < 72), ...lately(s)].sort((a, b) => a.hours - b.hours).slice(-most).map((f) => `Day ${Math.floor(f.hours / 24) + 1}, ${Math.floor(f.hours % 24)}:00: ${f.text}`);

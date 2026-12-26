@@ -66,7 +66,7 @@ export interface Body {
   travelled: number;
   inside: Building | null;
 }
-export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[]; /** Died, and where that leaves the body. */ down?: 'lying' | 'buried'; /** Trying out something Biscuit made. */ visit?: { thing: number; until: number } | null }
+export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[]; /** Died, and where that leaves the body. */ down?: 'lying' | 'buried' | 'taken'; /** Trying out something Biscuit made. */ visit?: { thing: number; until: number } | null }
 
 /** What makes one creature itself. Biscuit keeps these at the top of the state, and each neighbour has a set in `folk`. */
 export type Mind = Pick<SimState, 'body' | 'needs' | 'spirits' | 'doing' | 'aside' | 'route' | 'thought' | 'butterfly' | 'nextWhim' | 'lastDone' | 'timesDone' | 'placeLove' | 'foodLove' | 'friends' | 'lastGreeted' | 'memories' | 'today' | 'tally' | 'growth'> & { rng: number };
@@ -99,6 +99,8 @@ export interface SimState {
   lost?: import('./loss').Loss | null;
   /** The water under the well, if there is anything to it. */
   below?: import('./well').Below | null;
+  /** What Fergus kept asleep, once there is nobody to keep it so. */
+  calling?: import('./calling').Calling | null;
   /** Whose mind this is, when it is not Biscuit’s. */
   me?: VillagerId;
   /** The neighbours' own minds. `neighbours` is how they look from outside. */

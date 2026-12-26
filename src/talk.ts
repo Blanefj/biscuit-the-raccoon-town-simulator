@@ -1,3 +1,4 @@
+import { planText, suspects, TRIED, tryText } from './sim/calling';
 import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
@@ -8,7 +9,7 @@ import { onTrial, ruleText } from './sim/rules';
 import { aimName, itemName, KINDS, mutter, placeName, stepText } from './sim/aims';
 import { listing, onSlate } from './sim/code';
 import { onHisMind } from './sim/heard';
-import { foodName, isOpen } from './sim/mind';
+import { foodName, openNow } from './sim/mind';
 import type { Pastime } from './sim/pastimes';
 import type { About } from './sim/self';
 import type { FoodId, Need, SimState } from './sim/state';
@@ -120,6 +121,12 @@ function reply(q: string, s: SimState, n: number): string {
     : has(/\b(free will|make (your own )?(decisions|choices)|choose|decide for yourself)\b/) ? 'mind' : has(/\b(who made (you|this|mossbell)|creator)\b/) ? 'others' : has(/\b(believe|beliefs)\b/) && !has(/\bghosts?\b/) ? 'any' : null;
   if (deep) return self(s, deep, n);
 
+  const called = s.calling;
+  if (called && has(/\b(well|creatures?|voices?|stairs|sleepwalk\w*|footprints?|ritual|logbook|scared|afraid|frightened)\b/) && !has(/\bas well\b/)) { const told = aboutWell(s, n); if (told) return told; }
+  if (called && has(/\b(where|find|missing|gone|seen|happened)\b/)) {
+    const t = called.taken.find((x) => x.known && words.has(x.who));
+    if (t) return called.drowned !== null ? `${villager(t.who).name} isn’t coming back. I keep looking at the door anyway.` : `${villager(t.who).name}’s down there. I know how that sounds. I’m going to get ${villager(t.who).name} back.`;
+  }
   if (s.lost && (has(/\b(fergus|die[ds]?|dead|death|grave|buried|gone)\b/))) {
     const stage = stageOf(s.lost, 'biscuit');
     return stage === 0 ? 'Fergus? Somewhere by the river, I expect. He’s always somewhere by the river.' : stage < 3 ? 'He’s having a very long sleep. I didn’t like to wake him.'
@@ -280,7 +287,7 @@ const FEELS: Record<Need, readonly [number, string]> = {
   hunger: [0.35, 'I could eat a table'], energy: [0.3, 'my eyes keep closing'], fun: [0.3, 'I’m a bit bored'], social: [0.3, 'I’d like somebody to talk to'], comfort: [0.3, 'I’d like to be somewhere softer'], curiosity: [0.3, 'I need something new to look at'],
 };
 function mood(s: SimState): string {
-  const MOOD = { content: 'I’m all right. Good, even.', joyful: 'I feel WONDERFUL.', hungry: 'I’m hungry. It’s mostly all I am.', sleepy: 'I’m sleepy.', lonely: 'A bit lonely, if I’m honest.', grumpy: 'Grumpy. Don’t ask. Well, you did ask.', curious: 'Curious! My nose keeps going ahead of me.' } as const;
+  const MOOD = { content: 'I’m all right. Good, even.', joyful: 'I feel WONDERFUL.', hungry: 'I’m hungry. It’s mostly all I am.', sleepy: 'I’m sleepy.', lonely: 'A bit lonely, if I’m honest.', grumpy: 'Grumpy. Don’t ask. Well, you did ask.', afraid: 'Frightened. I’m saying it quietly in case it’s listening.', curious: 'Curious! My nose keeps going ahead of me.' } as const;
   const worst = (Object.entries(FEELS) as [Need, readonly [number, string]][]).filter(([k, [from]]) => s.needs[k] < from).sort((a, b) => s.needs[a[0]] - s.needs[b[0]])[0];
   const said = worst && !(s.body.mood === 'hungry' && worst[0] === 'hunger') && !(s.body.mood === 'sleepy' && worst[0] === 'energy') && !(s.body.mood === 'lonely' && worst[0] === 'social') ? ` ${cap(worst[1][1])}.` : '';
   const recent = s.memories.filter((m) => s.hours - m.hours < 8 && Math.abs(m.value) > 0.25).sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0];
@@ -373,6 +380,20 @@ function aboutFriend(s: SimState, id: VillagerId, q: string, n: number): string 
   if (/\b(like|likes|love|loves|give|gift|present)\b/.test(q) && tastes(s, id)) return `${bond}${tastes(s, id)}`;
   return n % 2 === 0 ? `${bond} ${cap(v.name)}’s our ${v.job}. ${here}` : `${bond} It’s always ${v.topics[n % v.topics.length]!} with ${v.name}. ${here}`;
 }
+/** What he has made of the well so far. */
+function aboutWell(s: SimState, n: number): string | null {
+  const c = s.calling!;
+  if (c.solved !== null) return n % 2 ? `I have to ${planText(c.rite).replace('his back', 'my back')}. Every night. It was Fergus’s job, and now it’s mine.` : 'It’s asleep. I’d like it to stay that way, so could you keep your voice down?';
+  if (c.drowned !== null) return 'It came up, and it stayed up. I don’t think it’s angry. I think it’s just full.';
+  const said = [
+    ...c.clues.map((k) => `${k.from === 'Fergus’s logbook' ? 'Fergus wrote this down' : `${k.from} told me something`}: “${k.text}” It’s a clue. I’m collecting them.`),
+    ...c.tries.slice(-2).map((t) => `${tryText(t).replace('his back', 'my back')}. That’s what I tried. ${TRIED[t.went]}.`),
+    ...(c.lure.caught ? ['If it talks to you in Fergus’s voice, it isn’t Fergus. Don’t say your name.'] : []),
+    ...(suspects(c) ? ['Fergus did something at the well every night. If he missed a night, it knew. I don’t know what he did.'] : []),
+    ...c.facts.slice(-2).map((f) => told(f.text)),
+  ];
+  return said.length ? said[n % said.length]! : null;
+}
 function thinking(s: SimState, n: number): string {
   const keen = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0];
   const heard = onHisMind(s);
@@ -390,7 +411,7 @@ function food(s: SimState, q: string, n: number): string {
   if (one) { const l = s.foodLove[one]; return l === undefined ? `I haven’t made up my mind about ${foodName(one)}. I’d need to try some. A lot of some.` : l > 0.35 ? `I LOVE ${foodName(one)}. Is there any?` : l > 0.1 ? `I like ${foodName(one)}. I wouldn’t leave any.` : `I’ve had better things than ${foodName(one)}. I’d still eat it.`; }
   if (/\bhungry\b/.test(q)) return s.needs.hunger < 0.3 ? 'YES.' : s.needs.hunger < 0.65 ? 'I could manage something small, and then something else.' : 'Not very. I’d still say yes, though.';
   const top = best(s.foodLove);
-  const open = isOpen('bakery', s.hours % 24);
+  const open = openNow(s, 'bakery');
   return top ? `My favourite is ${foodName(top)}.${n % 2 === 1 && open ? ' The bakery’s open, by the way. I’m only mentioning it.' : ''}` : 'I’m still tasting everything. It’s important work.';
 }
 const ABLE: [RegExp, Skill][] = [[/\bfish\w*\b/, 'fishing'], [/\b(throw\w*|skip\w*|stones?)\b/, 'throwing'], [/\bdig\w*\b/, 'digging'], [/\bread\w*\b/, 'reading'], [/\bbuild\w*\b/, 'building'], [/\bdanc\w*\b/, 'dancing'], [/\bnotic\w*\b/, 'noticing'], [/\btalk\w*\b/, 'talking'], [/\bcook\w*\b/, 'cooking'], [/\b(cod(e|ing)|program\w*)\b/, 'coding']];

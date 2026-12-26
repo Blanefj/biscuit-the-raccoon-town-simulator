@@ -119,6 +119,8 @@ const VOICE: Record<Cue, Maker> = {
   sniff: (c, to, t) => { for (let i = 0; i < 2 + Math.round(Math.random()); i++) hiss(c, to, t + i * 0.17, 'bandpass', 1500, 2700, 1.6, 0.05, 0.06, 0.12); },
   chirrup: (c, to, t, p) => { for (let i = 0; i < 4; i++) tone(c, to, t + i * 0.075, (560 + i * 95) * p, (760 + i * 110) * p, 0.06, 0.07, 'triangle', 0.012); },
   hello: (c, to, t, p) => { tone(c, to, t, 520 * p, 690 * p, 0.12, 0.08, 'triangle', 0.02); tone(c, to, t + 0.17, 700 * p, 560 * p, 0.17, 0.08, 'triangle', 0.02); },
+  // Talking, from a long way down.
+  whisper: (c, to, t) => { for (let i = 0, at = t; i < 6; i++) { const l = between(0.16, 0.34); hiss(c, to, at, 'bandpass', between(700, 1500), between(500, 1100), 5, l * 0.4, l * 0.7, 0.16); at += l + between(0.03, 0.14); } tone(c, to, t, 92, 61, 2.4, 0.07, 'sine', 0.5); },
   // Talking, with no words in it.
   mumble: (c, to, t, p) => {
     const mouth = c.createBiquadFilter();

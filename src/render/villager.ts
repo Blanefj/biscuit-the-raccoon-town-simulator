@@ -31,7 +31,10 @@ export class VillagerView {
     this.root.addChild(this.g);
   }
 
-  update(dt: number, n: Neighbour, time: number): void {
+  /** Asleep on their feet, or not quite as they were. */
+  private odd: 'entranced' | 'back' | null = null;
+  update(dt: number, n: Neighbour, time: number, odd: 'entranced' | 'back' | null = null): void {
+    this.odd = odd;
     this.root.visible = !n.home;
     if (n.home) return;
     this.root.position.set(n.x, n.y);
@@ -120,7 +123,7 @@ export class VillagerView {
     if (k === 'badger') for (const s of [-1, 1]) p.poly(smooth([[x + s * 4, -14], [x + s * 11 - fx * s * 2, -11], [x + s * 11, 3], [x + s * 6, 8], [x + s * 4, 0]], true).map(([a, b]): P => [max(-17, Math.min(17, a)), b]), l.dark);
     if (k !== 'frog') p.oval(fx * 12, 6.5, 8.5, 6, l.pale);
     else p.oval(fx * 4, 6, 14, 6.5, l.pale);
-    const blink = t === 0 || (t % 4.7) < 0.14;
+    const blink = t === 0 || this.odd === 'entranced' || (t % 4.7) < 0.14;
     for (const s of [-1, 1]) {
       const ex = k === 'frog' ? s * 10 + fx * 6 : x + s * 7.5 * (1 - abs(fx) * 0.25);
       const ey = k === 'frog' ? -16 : -1.5;
@@ -128,7 +131,7 @@ export class VillagerView {
       if (blink) p.line([[ex - 3, ey], [ex + 3, ey]], 1.8, k === 'badger' ? l.pale : INK);
       else {
         if (k === 'badger' || k === 'frog') p.oval(ex, ey, 4.4, 4.7, 0xffffff);
-        p.oval(ex + fx, ey, 2.7, 3.3, 0x2b2130).oval(ex + fx - 0.9, ey - 1.2, 1, 1, 0xffffff);
+        p.oval(ex + fx, ey, 2.7, 3.3, this.odd === 'back' ? 0x4f9a94 : 0x2b2130).oval(ex + fx - 0.9, ey - 1.2, 1, 1, 0xffffff);
       }
     }
     if (k === 'frog') p.curve([[fx * 5 - 9, 4], [fx * 5, talking ? 7 + sin(t * 9) * 1.5 : 7], [fx * 5 + 9, 4]], 1.8, INK);

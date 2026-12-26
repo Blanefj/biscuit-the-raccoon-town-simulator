@@ -1,11 +1,12 @@
 import type { Pose } from '../sim/poses';
+import { gloom, speaking } from '../sim/calling';
 import type { SimState } from '../sim/state';
-import { BRIDGE, DOCK, POND, riverX, RIVER_HALF, type Pt, type Rect } from '../sim/town';
+import { BRIDGE, DOCK, POND, WELL, riverX, RIVER_HALF, type Pt, type Rect } from '../sim/town';
 
 /** Small sounds that happen at a place, as opposed to the ones that are always there. */
 export const CUES = [
   'step', 'woodstep', 'wetstep', 'munch', 'sip', 'dig', 'tap', 'reel', 'plop', 'page', 'snore', 'sniff', 'chirrup', 'hello', 'mumble',
-  'door', 'shopbell', 'splash', 'made', 'chimes', 'bird', 'owl', 'frog', 'swish',
+  'door', 'shopbell', 'splash', 'made', 'chimes', 'bird', 'owl', 'frog', 'swish', 'whisper',
 ] as const;
 export type Cue = (typeof CUES)[number];
 export interface Heard { cue: Cue; at: Pt; /** Moves the pitch, so that neighbours don't share a voice. */ pitch?: number }
@@ -24,7 +25,7 @@ const on = (p: Pt, r: Rect): boolean => p.x > r.x && p.x < r.x + r.w && p.y > r.
 
 /** Listens to the town. It only ever looks at how things are, and never changes them. */
 export class Listener {
-  private was: { inside: string | null; pose: Pose; feet: number; made: number; walking: number[]; hours: number } | null = null;
+  private was: { inside: string | null; pose: Pose; feet: number; made: number; walking: number[]; hours: number; said: string | null } | null = null;
   private wait = 0;
   private bird = 2;
   private night = 6;
@@ -41,7 +42,7 @@ export class Listener {
     const was = this.was;
     const wet = s.weather.kind === 'rain';
     const now = {
-      inside: b.inside, pose: b.pose, feet: Math.floor(b.travelled / STRIDE), hours: s.hours,
+      inside: b.inside, pose: b.pose, feet: Math.floor(b.travelled / STRIDE), hours: s.hours, said: speaking(s),
       made: g.creations.reduce((n, c) => Math.max(n, c.made), -1), walking: s.neighbours.map((n) => Math.floor(n.travelled / STRIDE)),
     };
     this.was = now;
@@ -52,6 +53,7 @@ export class Listener {
     if (now.feet !== was.feet) out.push({ cue: under(b, !!b.inside), at: b });
     s.neighbours.forEach((n, i) => { if (n.walking && !n.home && now.walking[i] !== was.walking[i]) out.push({ cue: under(n, false), at: n, pitch: VOICES[n.id] }); });
     if (now.inside !== was.inside) out.push({ cue: (now.inside ?? was.inside) === 'house' ? 'door' : 'shopbell', at: b });
+    if (now.said && now.said !== was.said) out.push({ cue: 'whisper', at: WELL });
     if (now.made > was.made) out.push({ cue: 'made', at: b });
 
     if (now.pose !== was.pose) this.wait = b.pose === 'cheer' || b.pose === 'wave' ? 0 : between(0.2, 0.7);
@@ -93,7 +95,7 @@ export class Listener {
 }
 
 /** The sounds that never stop, each from 0 to 1. */
-export interface Bed { rain: number; wind: number; river: number; crickets: number; /** 1 out in the open, less under a roof. */ open: number }
+export interface Bed { rain: number; wind: number; river: number; crickets: number; /** The thing in the well, breathing. */ hum: number; /** 1 out in the open, less under a roof. */ open: number }
 export function bed(s: SimState, ear: Pt, zoom: number): Bed {
   const hour = s.hours % 24;
   const kind = s.weather.kind;
@@ -106,7 +108,9 @@ export function bed(s: SimState, ear: Pt, zoom: number): Bed {
     rain: kind === 'rain' ? 1 : 0,
     wind: { sun: 0.35, cloud: 0.7, rain: 0.6, fog: 0.5 }[kind],
     river: water * near,
-    crickets: kind === 'rain' ? 0 : late * (kind === 'fog' ? 0.5 : 1),
+    // They know before anyone.
+    crickets: kind === 'rain' ? 0 : late * (kind === 'fog' ? 0.5 : 1) * Math.max(0, 1 - gloom(s) * 2.2),
+    hum: gloom(s) * near * (0.25 + 0.75 / (1 + (Math.hypot(ear.x - WELL.x, ear.y - WELL.y) / 420) ** 2)),
     open: s.body.inside && Math.hypot(ear.x - s.body.x, ear.y - s.body.y) < 260 ? 0.45 : 1,
   };
 }

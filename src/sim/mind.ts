@@ -1,3 +1,4 @@
+import { dread, entranced, ready, shut } from './calling';
 import { canStart, ripe } from './dairy';
 import { canFly, canMake, wantsSticks, windFor } from './kite';
 import { canPot, canTend, droops } from './bonsai';
@@ -46,6 +47,8 @@ const ache = (n: number): number => pow(1 - n, 2.2);
 export function within(hour: number, [from, to]: readonly [number, number]): boolean {
   return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
 }
+/** By the clock, and with somebody there to open it. */
+export const openNow = (s: SimState, id: PlaceId, hour = s.hours % 24): boolean => isOpen(id, hour) && !shut(s, id);
 export const isOpen = (id: PlaceId, hour: number): boolean => {
   const h = place(id).hours;
   return h === null || within(hour, h);
@@ -245,7 +248,7 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'study' && (!curiousAbout(s) || s.growth.want)) return false;
   if (act.hours && !within(hour, act.hours)) return false;
   // Leave time to get there and finish before the shutters come down.
-  if (act.shop && !(isOpen(act.shop, hour) && isOpen(act.shop, (hour + 0.8) % 24))) return false;
+  if (act.shop && !(openNow(s, act.shop, hour) && openNow(s, act.shop, (hour + 0.8) % 24))) return false;
   return !act.weather || act.weather.includes(s.weather.kind);
 }
 
@@ -256,6 +259,18 @@ export function lostOption(s: SimState, who: Who, me?: Temperament): Option | nu
   if (!p) return null;
   const o = weigh(s, activity('lookin'), null, null, me);
   return { ...o, score: o.score * 0.2 + p.score, why: [p.why] };
+}
+
+/** Home, and the covers over his head. */
+export const bedOption = (s: SimState): Option => ({ ...weigh(s, activity('sleep'), null), score: s.needs.hunger < 0.08 ? 0.5 : 2.6, why: ['he wants to be under the covers, all of him, including his ears'] });
+/** The well, on the nights when he dares. */
+export function wellOption(s: SimState): Option | null {
+  const id = ready(s);
+  if (!id || Math.min(s.needs.energy, s.needs.hunger) < 0.1) return null;
+  const o = weigh(s, actOf(s, id, null), null);
+  const c = s.calling!;
+  const why = id === 'watchwell' ? 'something woke him, and it’s coming from the well' : c.solved !== null ? 'it’s his job now, and it has to be done every night' : c.taken.length ? 'he wants them back, and nobody else is going to do it' : 'he thinks he knows what Fergus used to do there';
+  return { ...o, score: (id === 'vigil' ? 3.2 : 2.4) - dread(s) * 0.8, why: [why] };
 }
 
 export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: ReadonlySet<string> = new Set(), extra: readonly Option[] = []): { pick: Option; tempted: Option[]; options: Option[] } {
@@ -281,6 +296,7 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
   if (s.weather.kind !== 'rain') for (const n of s.neighbours) {
     // Someone who understands doesn't go up for a chat.
     if (n.down && stageOf(s.lost, s.me ?? 'biscuit') >= 3) continue;
+    if (entranced(s, n.id)) continue;
     if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), n.id, null, me));
   }
   options.sort((a, b) => b.score - a.score);
@@ -318,6 +334,7 @@ export function feel(s: SimState): Mood {
     sleepy: lack(n.energy, 0.36) * 1.6,
     lonely: lack(n.social, 0.38) * 1.35,
     grumpy: Math.max(lack(n.comfort, 0.36) * 1.35, -s.spirits * 1.3),
+    afraid: dread(s) * 1.05,
     curious: s.doing && (activity(s.doing.id).gain.curiosity ?? 0) >= 0.22 ? 0.37 : lack(n.curiosity, 0.36),
   };
   score[s.body.mood] += 0.09;

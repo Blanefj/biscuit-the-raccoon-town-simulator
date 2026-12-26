@@ -159,6 +159,8 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     }
     // From here on, whatever he drops down the well goes somewhere. What comes of it is up to him, and to it.
     if (life.n > settled && !sim.state.below && life.n % 200 === 0) wrap('well', sim.offerWell)();
+    // Some while after Fergus has been laid to rest, what he used to do begins to be missed.
+    if (life.n > settled && !sim.state.calling && sim.state.lost?.grave && sim.state.hours - sim.state.lost.grave.hours > 24 * 20 && life.n % 200 === 0) wrap('calling', sim.offerCalling)();
     if (mull) {
       // Every choice after this one depends on it, so when time runs out there is no use looking further.
       if (clock() > deadline && !post.length) break;
