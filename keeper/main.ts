@@ -37,7 +37,9 @@ const now = Date.now();
  * The longest he may spend on his choices in one run. GitHub’s timer often forgets him for five to seven hours, so each
  * time he is woken he thinks far enough ahead to last. He stops sooner if he has caught up with himself.
  */
-const THINKING_MS = Math.min(120, Number(env.THINK_MINUTES) || 120) * 60_000;
+const THINKING_MS = Math.min(300, Number(env.THINK_MINUTES) || 120) * 60_000;
+/** On a machine that has just spent minutes fetching his mind, he stays when he has caught up with himself, and looks again a little later. */
+const STAY_MS = env.STAY ? 5 * 60_000 : 0;
 
 const git = (...args: string[]): void => { execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'ignore', 'inherit'] }); };
 /** Put everything on the branch. Never forced: if somebody else got there first this throws, and whatever needed it doesn't happen. */
@@ -174,11 +176,12 @@ if (url) {
     file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, write, writingAhead: 0, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, visiting: async (s) => { const a = await newsFor(ask, s); if (a) console.log(`  ${clockOf(s.hours)} told Fergus “${a.join(' / ')}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c).catch((e: unknown) => { console.log(`his mind couldn’t be reached (${e instanceof Error ? `${e.message}${e.cause instanceof Error ? `, ${e.cause.message}` : ''}` : 'unknown'})`); throw e; }); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
-    if (!made) break;
+    if (!made && !STAY_MS) break;
     if (outdated()) { console.log('the town has changed, so the next run takes over'); process.exit(0); }
     await openPost();
     // A wish can be settled at any time, and he can come up with another.
     if (Date.now() - looked > 10 * 60_000) { looked = Date.now(); settled = await pinWish(); }
+    if (!made) await new Promise((r) => setTimeout(r, STAY_MS));
   }
 }
 // Timed afresh, so that pages can tell this file is newer than the last one.

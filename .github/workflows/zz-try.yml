@@ -1,0 +1,21 @@
+name: Try the bigger mind
+on: { push: { branches: [claude/bigger-backup] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npx vite build --mode keeper
+      - run: df -h; free -m; nproc
+      - run: git fetch --depth 1 origin life && mkdir ../life && git show FETCH_HEAD:life.json > ../life/life.json
+      - env: { MIND_DIR: "${{ github.workspace }}/../mind" }
+        run: time url=$(server/wake.sh); echo "LOCAL_MIND=$url" >> "$GITHUB_ENV"
+      # Nothing is published: no branch, no keys.
+      - env: { LIFE_DIR: ../life, THINK_MINUTES: 9 }
+        run: node dist-keeper/main.js
+      - if: always()
+        run: free -m; df -h /; grep "tokens per second" ../mind/server.log | tail -12
