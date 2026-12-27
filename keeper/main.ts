@@ -47,7 +47,21 @@ const publish = (message: string): void => {
   if (!env.LIFE_BRANCH) return;
   git('add', '-A');
   git('commit', '--quiet', '--allow-empty', '-m', message);
-  git('push', '--quiet', 'origin', `HEAD:refs/heads/${env.LIFE_BRANCH}`);
+  try { git('push', '--quiet', 'origin', `HEAD:refs/heads/${env.LIFE_BRANCH}`); } catch (e) {
+    // The stand-in simply leaves it to them.
+    if (!env.STAY) throw e;
+    console.log('somebody else has him now, so this run stops here');
+    process.exit(0);
+  }
+};
+/**
+ * GitHub saves him every few minutes while it stands in for the computer at home, which could go on losing that race. So
+ * the one at home says it is back before it starts to think, and the stand-in stops at its next save.
+ */
+const comeHome = (): void => {
+  const me = env.GIT_AUTHOR_NAME;
+  if (!env.LIFE_BRANCH || env.STAY || !me) return;
+  if (execFileSync('git', ['-C', dir, 'log', '-1', '--format=%an'], { encoding: 'utf8' }).trim() !== me) publish('Home again');
 };
 
 /** Whether the town has been changed since this run began. Then whoever is waiting to run knows better than this one. */
@@ -59,6 +73,7 @@ const outdated = (): boolean => {
   } catch { return false; }
 };
 
+comeHome();
 const path = join(dir, 'life.json');
 const text = readIfThere(path);
 let file: LifeFile;
