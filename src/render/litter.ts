@@ -3,6 +3,7 @@ import { lies, type Kind, type Lying } from '../sim/aims';
 import type { SimState } from '../sim/state';
 import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
 import { DISH, HOME, type Tree } from '../sim/bonsai';
+import { SLATE } from '../sim/riddles';
 import { TABLE } from '../sim/pastry';
 import { C } from './palette';
 import { Pen } from './pen';
@@ -66,6 +67,14 @@ function bonsai(p: Pen, t: Pick<Tree, 'leaves' | 'height' | 'shape' | 'style' | 
   else if (t.style === 'clouds') { tuft(-8, -8 - h * 0.62, 10, 4.6); tuft(top[0] + 2, top[1] - 1, 12, 5.4); }
   else { tuft(-6, -9 - h * 0.7, 7, 4); tuft(top[0] - 1, top[1], 11, 5); tuft(top[0] + 10, top[1] + 6, 8, 4); }
 }
+/** The old slate on its legs, with chalk on a string. */
+function slate(p: Pen, chalk: number, lines: number, answered: boolean): void {
+  p.oval(0, 0, 22, 5, C.ink, 0.18).line([[-13, 0], [-9, -44]], 3, C.timberDark).line([[13, 0], [9, -44]], 3, C.timberDark);
+  p.poly([[-19, -10], [19, -10], [17, -48], [-17, -48]], C.timber).poly([[-16, -13], [16, -13], [14.5, -45], [-14.5, -45]], C.plumDark);
+  for (let i = 0; i < lines; i++) { const y = -40 + i * 6; const w = [10, 7, 11, 6][i % 4]!; p.line([[-11, y], [-11 + w * 0.8, y], [-11 + w * 1.9, y - 0.5]], 1.3, C.cream, 0.15 + chalk * 0.75); }
+  if (answered) p.line([[-4, -16.5], [10, -17]], 1.5, C.mustard, 0.3 + chalk * 0.6);
+  p.curve([[17, -44], [23, -30], [20, -19]], 0.9, C.cream).line([[20, -19], [20.5, -14]], 2.4, C.cream);
+}
 const SEEDLING = { leaves: 0.55, height: 0, shape: 0, style: 'round', water: 0.6 } as const;
 const HEIGHT = [0, 26, 90, 90, 150, 205] as const;
 
@@ -81,12 +90,14 @@ export class Litter {
   private resting = new Graphics();
   private rested = '';
   private potted = new Graphics();
+  private board = new Graphics();
+  private wrote = '';
   private pruned = '';
   private floury = new Graphics();
   private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.potted);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.potted, this.board);
     this.floury.position.set(TABLE.x, TABLE.y);
     this.floury.zIndex = TABLE.y;
     this.papers.position.set(PAPERS.x, PAPERS.y);
@@ -173,9 +184,21 @@ export class Litter {
     this.pruned = key;
     bonsai(new Pen(this.potted.clear()), tree ?? SEEDLING);
   }
+  private riddle(s: SimState): void {
+    const { found, up } = s.growth.riddles;
+    const answered = !!up?.guesses.some((x) => x.until <= s.hours);
+    const key = up ? `${Math.round(up.chalk * 6)}|${answered}` : `${found}`;
+    if (key === this.wrote) return;
+    this.wrote = key;
+    this.board.position.set(SLATE.x, SLATE.y);
+    this.board.zIndex = SLATE.y;
+    // Until he leans on it, somebody else's is still there.
+    slate(new Pen(this.board.clear()), up ? up.chalk : 0.5, up ? 4 : found ? 0 : 3, answered);
+  }
   update(s: SimState, him: { x: number; y: number }, dt: number, time: number): void {
     this.table(s);
     this.tree(s, him);
+    this.riddle(s);
     this.crock(s);
     this.kites(s, him, dt, time);
     const { lying, bag } = s.growth.doings;

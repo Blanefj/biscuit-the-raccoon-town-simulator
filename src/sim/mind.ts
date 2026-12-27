@@ -2,6 +2,7 @@ import { dread, entranced, ready, shut } from './calling';
 import { canStart, ripe } from './dairy';
 import { canFly, canMake, wantsSticks, windFor } from './kite';
 import { canPot, canTend, droops } from './bonsai';
+import { canAsk, canLook } from './riddles';
 import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
 import { fondness } from './keeps';
@@ -140,6 +141,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }
   else if (act.id === 'taste') { score = (score + 0.05) * 3; why.push([3, 'his cheese should be ready']); }
   else if (act.id === 'pot') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a tiny tree by the garden gate that nobody is looking after']); }
+  else if (act.id === 'riddle') { score = (score + 0.05) * 4.6 * atEase(s); why.push([3, 'the slate by the bench is empty and he has thought of a riddle']); }
+  else if (act.id === 'guesses') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'somebody might have had a go at his riddle']); }
   else if (act.id === 'tend') { score = (score + 0.05) * (droops(s) ? 5.5 : 3.6) * atEase(s); why.push([3, droops(s) ? 'his little tree is drooping' : 'he wants to see how his little tree is getting on']); }
   else if (act.id === 'wheel') { score = (score + 0.05) * (g.pastry.made ? 4 : 4.5) * atEase(s); why.push([3, g.pastry.wheel ? 'he has thought of something to change about his pastry wheel' : 'he wishes he had a pastry wheel, and he has the bits']); }
   else if (act.id === 'pastry') { score = (score + 0.05) * (g.pastry.baked ? 4.5 : 5.5) * atEase(s); why.push([3, 'he has a pastry wheel and it wants using']); }
@@ -251,6 +254,8 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'pastry' && !canBake(s)) return false;
   if (act.id === 'pot' && !canPot(s)) return false;
   if (act.id === 'tend' && !canTend(s)) return false;
+  if (act.id === 'riddle' && !canAsk(s)) return false;
+  if (act.id === 'guesses' && !canLook(s)) return false;
   if (act.id === 'fly' && !canFly(s)) return false;
   if (act.id === 'code' && (!readyToCode(s) || s.growth.want)) return false;
   if (act.id === 'ponder' && (!readyToPonder(s) || s.growth.want)) return false;

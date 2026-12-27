@@ -14,6 +14,7 @@ import { nextLine, sense, sitBy, stageOf, tellHim } from './loss';
 import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
 import { potUp, spotDish, tend } from './bonsai';
+import { chalkUp, lookAt, passBy, spotSlate } from './riddles';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
 import { letGo, rewordWish } from './wishes';
@@ -90,7 +91,7 @@ export class Simulation {
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       stirWell(s, this.rng, this.ways);
-      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark);
+      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
@@ -552,6 +553,8 @@ export class Simulation {
     else if (d.id === 'dairy') start(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'wheel') makeWheel(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'pot') potUp(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'riddle') chalkUp(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'guesses') lookAt(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'tend') tend(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'pastry') bake(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'kite') makeKite(s, this.rng, this.mark, (t) => this.think([t]));

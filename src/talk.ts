@@ -3,6 +3,7 @@ import { lately, riftWith } from './sim/heart';
 import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
+import { answerTo, riddleText } from './sim/riddles';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -86,6 +87,13 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\b(experiments?|worked out|tested|proved?)\b/) && g.doings.known.length) return g.doings.known[g.doings.known.length - 1 - (n % g.doings.known.length)]!.text;
   const wish = g.wishes.open;
   if (has(/\bwish(es|ed|ing)?\b/)) return wish ? `${wish.said} I haven’t told anybody. Well, now I have.` : pick('Nothing just now. I had a bun.', 'I’m between wishes. They come when I’m stuck on something.');
+  if (g.riddles.made && has(/\b(riddles?|slate)\b/)) {
+    const { up, past, known } = g.riddles;
+    const x = up ?? past[n % past.length];
+    if (known.length && has(/\b(learn\w*|found out|good|secret)\b/)) return `I’ve found this out about riddles: ${known[n % known.length]!.text}`;
+    if (x && has(/\b(answer|give up|solve)\b/)) return `It’s ${answerTo(x)}. ${x === up ? 'Don’t tell anyone. It’s still up.' : 'Everybody knows that one now.'}`;
+    if (x) return `${riddleText(x)} …You can ask me for the answer. I’d rather you had a think first.`;
+  }
   if (g.bonsai.tree && has(/\b(bonsai|little tree|tiny tree|small tree|your tree)\b/)) {
     const b = g.bonsai;
     if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;

@@ -9,6 +9,7 @@ import { foodName } from '../sim/mind';
 import { recipeText } from '../sim/dairy';
 import { kiteText, wentText } from '../sim/kite';
 import { styleText, treeText } from '../sim/bonsai';
+import { answerTo, riddleText } from '../sim/riddles';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
@@ -235,6 +236,16 @@ export class Card {
     const { open: wish } = g.wishes;
     $('wish-part').hidden = !wish;
     if (wish) $('wish').replaceChildren(item(`“${wish.said}”`, when(s, wish.at)));
+    const { up: asked, past: were, known: wise, stopped } = g.riddles;
+    const stumped = asked?.guesses.filter((x) => x.until > s.hours).map((x) => villager(x.who).name) ?? [];
+    const pride = [...were].reverse().find((x) => x.best === 'thought');
+    $('riddles-part').hidden = !g.riddles.made;
+    $('riddles').replaceChildren(
+      ...(asked ? [item(asked.chalk < 0.3 ? 'The rain has washed it off.' : riddleText(asked), `On the slate by the bench since day ${Math.floor(asked.hours / 24) + 1}.${stumped.length && asked.chalk >= 0.3 ? ` ${stumped.join(' and ')} ${stumped.length > 1 ? 'are' : 'is'} still thinking.` : ''}`)] : []),
+      ...(pride ? [item(riddleText(pride), `It was ${answerTo(pride)}. Somebody had to think about it.`)] : []),
+      ...(stopped ? [item(`Somebody has had to stop and think ${times(stopped)}.`, '')] : []),
+      ...wise.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
     const { tree, snips, known: grown } = g.bonsai;
     $('bonsai-part').hidden = !tree;
     $('bonsai').replaceChildren(
