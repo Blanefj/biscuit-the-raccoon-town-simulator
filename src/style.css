@@ -85,7 +85,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #programs summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 6px 0; }
 #programs pre { margin: 4px 0 8px; padding: 10px 12px; background: var(--ink); color: var(--paper); border-radius: 10px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; }
 #programs pre .odd { color: #f3a99c; }
-#facts a { color: var(--ink); overflow-wrap: anywhere; }
+#card a, #facts a { color: var(--ink); overflow-wrap: anywhere; }
 #facts:empty, #wondering:empty, #found:empty, #book-score:empty { display: none; }
 #move-open { margin: 14px 0 4px; width: 100%; background: var(--edge); }
 #needs { margin-top: 12px; display: grid; gap: 5px; }

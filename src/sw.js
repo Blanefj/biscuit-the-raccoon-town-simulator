@@ -16,6 +16,6 @@ self.addEventListener('fetch', (e) => {
   // Where he is now must never come out of a cupboard.
   if (new URL(request.url).pathname.endsWith('/life.json')) return;
   // The page itself: newest when online, saved copy when not. Everything else is named by its contents.
-  if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => caches.match('./', { cacheName: CACHE })));
+  if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => caches.match(new URL(request.url).pathname.endsWith('/wild.html') ? './wild.html' : './', { cacheName: CACHE })));
   else e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
 });

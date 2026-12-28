@@ -10,6 +10,7 @@ import { Air } from './render/air';
 import { BiscuitView } from './render/biscuit';
 import { Camera } from './render/camera';
 import { CHALK } from './render/chalk';
+import { SIGNPOST } from './render/finds';
 import { TownView } from './render/town';
 import { VillagerView } from './render/villager';
 import { Live } from './live';
@@ -69,6 +70,8 @@ async function start(): Promise<void> {
     const s = live.sim?.state;
     if (!s || sheet.visible) return;
     const b = s.body;
+    // The way out of town leads to the game.
+    if (Math.abs(p.x - SIGNPOST.x - 12) < 40 && p.y > SIGNPOST.y - 66 && p.y < SIGNPOST.y + 14) { noteSeen(); location.href = './wild.html'; return; }
     // Small, so it goes first: he may be standing right over it.
     for (const l of s.growth.doings.lying) {
       const at = lies(l);

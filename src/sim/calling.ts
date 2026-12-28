@@ -4,6 +4,7 @@
  * three parts, picked once for the whole life. Biscuit can work them out, from what is left of the logbook, from what
  * the neighbours half remember, and from what happens when he tries. Nobody tells him, and nothing says that he will.
  */
+import { hushed, lanternLit } from './beyond';
 import type { Activity } from './activities';
 import { hypot } from './exact';
 import type { Mark } from './growth';
@@ -206,7 +207,7 @@ const AFTER = ['It was only a minute, wasn’t it?', 'It’s so loud up here.', 
 
 /** Each evening, what sort of night it is going to be. */
 function evening(s: SimState, c: Calling, r: Rng, w: Ways): void {
-  const phase = phaseOf(c);
+  const phase = hushed(s) ? 'quiet' : phaseOf(c);
   const here = left(s);
   // Rolled whatever happens, so that one thing doesn't upset another.
   const [a, b, d, e] = [r.next(), r.next(), r.next(), r.next()];
@@ -220,7 +221,7 @@ function evening(s: SimState, c: Calling, r: Rng, w: Ways): void {
     c.tracks = [...c.tracks, { to, hours: Math.floor(s.hours / 24) * 24 + 25.5, seen: false }].slice(-3);
   }
   // A night he should have gone and didn't. It knows.
-  if (c.plan && c.solved !== null) {
+  if (c.plan && c.solved !== null && !hushed(s)) {
     c.missed++;
     c.wake = Math.min(1, c.wake + 0.02);
     if (c.wake > 0.1 && due(c, 'missed', 24 * 8, s.hours)) happened(s, w, 'I didn’t go to the well last night. This morning there was water on the step. Only a little. Only enough to say that it had noticed.', 'He missed a night at the well, and it noticed.', -0.2, 'I’ll go tonight. I’ll definitely go tonight.');
@@ -261,15 +262,17 @@ export function stir(s: SimState, r: Rng, w: Ways): void {
 
   // The more there is alive down there, the sooner it wakes.
   const alive = Math.min(1, (s.below?.deep?.all.length ?? 60) / 150);
-  if (c.solved === null) c.wake = Math.min(1, c.wake + (0.8 + alive * 0.4) / (DAYS * 24 * 60));
+  if (c.solved === null && !hushed(s)) c.wake = Math.min(1, c.wake + (0.8 + alive * 0.4) / (DAYS * 24 * 60));
   const next = PAGES[c.pages.length];
   if (next && c.wake >= next[0] && c.solved === null) c.pages.push({ at: next[1], clue: c.pages.length, found: false });
 
   // Fear comes with the dark and the place, and goes with company and morning.
   const company = s.neighbours.some((n) => !n.home && !n.down && !entranced(s, n.id) && near(s, n, 200));
-  const close = near(s, WELL, 260) ? 0.25 : 0;
+  const close = near(s, WELL, 260) && !lanternLit(s) ? 0.25 : 0;
   const base = c.solved !== null ? 0.05 : clamp(dark * (c.wake * 0.75 + close) + (1 - dark) * c.wake * 0.18 - (company ? 0.25 : 0) - (s.body.inside === 'house' ? 0.12 : 0));
   c.fear = clamp(c.fear + (base - c.fear) * (base > c.fear ? 0.012 : 0.006));
+  // Whatever it was going to do tonight, it sleeps through instead.
+  if (hushed(s)) { c.walkers = []; return; }
   if (phase === 'quiet') return;
 
   // It listens by day.

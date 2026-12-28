@@ -334,9 +334,10 @@ export class Bubble {
     const show = thought !== null && this.left > 0 && y > 40 && y < innerHeight + 40 && x > -40 && x < innerWidth + 40;
     this.el.classList.toggle('show', show);
     const half = this.el.offsetWidth / 2 + 8;
-    const card = $('card').hidden ? $('ask') : $('card');
+    // The game has neither of these.
+    const card = ['card', 'ask'].map((id) => document.getElementById(id)).find((c) => c && !c.hidden);
     // Stay clear of the card when it sits to the side.
-    const right = !card.hidden && innerWidth > 700 ? card.offsetLeft : innerWidth;
+    const right = card && innerWidth > 700 ? card.offsetLeft : innerWidth;
     const cx = Math.max(half, Math.min(right - half, x));
     this.at = { x, box: show ? { x: cx, y: Math.max(y, this.top), w: this.el.offsetWidth, h: this.el.offsetHeight, side: this.side } : null };
     if (!show) this.draw(cx, Math.max(y, this.top));

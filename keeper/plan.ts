@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Away } from '../src/sim/away';
 import { Simulation } from '../src/sim/simulation';
+import { asFind } from '../src/sim/beyond';
 import { makeOfIt } from '../src/sim/heard';
 import type { Choice } from '../src/sim/will';
 import type { Notebook } from '../src/sim/notebook';
@@ -79,8 +80,11 @@ const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' 
 /** Better words for something he has done already. They change nothing that comes after. */
 const onlyWords = (g: Gift): boolean => g.kind === 'page' || g.kind === 'note';
 
+type Outside = Extract<Gift, { kind: 'heard' | 'find' }>;
+/** Anything the owner sent, whether words or something they carried home. */
+const fromOutside = (g: Gift): g is Outside => g.kind === 'heard' || g.kind === 'find';
 /** The last letter he has heard or is about to hear. */
-export const lastLetter = (file: LifeFile): number => file.gifts.reduce((m, g) => (g.kind === 'heard' ? Math.max(m, g.args[0]) : m), file.state.growth?.letter ?? 0);
+export const lastLetter = (file: LifeFile): number => file.gifts.reduce((m, g) => (fromOutside(g) ? Math.max(m, g.args[0]) : m), file.state.growth?.letter ?? 0);
 
 const starting = (state: SimState, now: number, movedIn: boolean): LifeFile => ({ v: 3, rules: '', start: now, n: 0, state, gifts: [], movedIn });
 export const firstDay = (now: number): LifeFile => starting(new Simulation(undefined, randomInt(2 ** 31)).save(), now, false);
@@ -117,7 +121,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const before = life.taken.length;
 
   // Usually new ideas wait their turn behind the ones on their way. When some were lost, there is a gap to fill now.
-  const last = file.gifts.reduce((m, g) => (!onlyWords(g) && !(ownMind(g) && gone.has(g)) && (redo.size === 0 || g.kind === 'heard') ? Math.max(m, g.n) : m), 0);
+  const last = file.gifts.reduce((m, g) => (!onlyWords(g) && !(ownMind(g) && gone.has(g)) && (redo.size === 0 || fromOutside(g)) ? Math.max(m, g.n) : m), 0);
   // A life nobody has seen yet can take ideas from the start.
   const settled = Math.max(last, file.n === 0 && n === 0 ? 0 : n + LEAD);
   const fresh: Gift[] = [];
@@ -130,7 +134,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     return ok;
   };
   // Heard as soon as every page can be sure to know, in order, and with a moment between them.
-  const first = Math.max(n + WORD_LEAD, ...file.gifts.filter((g) => g.kind === 'heard').map((g) => g.n + HOUR / 30));
+  const first = Math.max(n + WORD_LEAD, ...file.gifts.filter(fromOutside).map((g) => g.n + HOUR / 30));
   const heard = lastLetter(file);
   const post = words.filter((w) => w.id > heard).map((w, i) => ({ ...w, at: Math.ceil(first + (i * HOUR) / 30) }));
   const end = n + (mull ? MIND_AHEAD : AHEAD);
@@ -158,6 +162,8 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     if (newest && !left.has(newest.hours)) left.set(newest.hours, life.n);
     if (post[0] && life.n >= post[0].at) {
       const { id, said } = post.shift()!;
+      const find = asFind(said);
+      if (find) { wrap('find', sim.offerFind)(id, find); continue; }
       const own = makeOfIt(said);
       const made = clock() > deadline ? null : ((await hear?.(sim, said)) ?? null);
       const offer = wrap('heard', sim.offerWord);

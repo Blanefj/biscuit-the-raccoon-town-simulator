@@ -35,4 +35,4 @@ const local = (): Plugin => ({
 export default defineConfig(({ mode }) => mode === 'keeper'
   // The keeper is bundled whole, so running it needs Node and nothing else.
   ? { define: { __RULES__: JSON.stringify(rules()) }, publicDir: false, build: { ssr: 'keeper/main.ts', outDir: 'dist-keeper', target: 'node22' }, ssr: { noExternal: true } }
-  : { define: { __RULES__: JSON.stringify(rules()) }, base: './', plugins: [offline(), local()], build: { chunkSizeWarningLimit: 1200 } });
+  : { define: { __RULES__: JSON.stringify(rules()) }, base: './', plugins: [offline(), local()], build: { chunkSizeWarningLimit: 1200, rollupOptions: { input: ['index.html', 'wild.html'] } } });

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Lands Beyond Mossbell</title>
+<meta name="description" content="Walk out of the live town of Mossbell and into the woods beyond it.">
+<meta name="theme-color" content="#a3b86c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+</head>
+<body class="wild">
+<div id="stage"></div>
+<header>
+  <h1 id="place">The Lands Beyond</h1>
+  <p id="status" role="status"></p>
+  <p id="hearts" aria-label="Hearts"></p>
+</header>
+<nav id="views"><button type="button" id="open-journal" aria-expanded="false" aria-controls="journal">Journal</button></nav>
+<div id="thought" class="bubble"></div>
+<p id="toast" role="status" aria-live="polite"></p>
+<div id="hands">
+  <button type="button" id="shout" hidden>Hush</button>
+  <button type="button" id="sneak" aria-pressed="false">Sneak</button>
+  <button type="button" id="act">Swing</button>
+</div>
+<section id="sheet" role="dialog" aria-labelledby="sheet-title" hidden>
+  <button type="button" id="sheet-close" class="shut" aria-label="Close">×</button>
+  <h2 id="sheet-title"></h2>
+  <div id="sheet-body"></div>
+</section>
+<aside id="journal" aria-label="Journal" hidden>
+  <button type="button" id="journal-close" class="shut" aria-label="Close">×</button>
+  <h2>Journal</h2>
+  <div id="journal-body"></div>
+</aside>
+<section id="begin" role="dialog" aria-labelledby="begin-title" hidden>
+  <h2 id="begin-title">The Lands Beyond Mossbell</h2>
+  <p>You wake up beside somebody’s fire, at the edge of the woods, with nothing but a wooden spoon. The town down the road is the real one, and it’s happening right now.</p>
+  <div id="kinds" role="group" aria-label="Who are you?"></div>
+  <p id="kind-says" role="status"></p>
+  <button type="button" id="start">Wake up</button>
+</section>
+<script type="module" src="/src/wild/main.ts"></script>
+</body>
+</html>

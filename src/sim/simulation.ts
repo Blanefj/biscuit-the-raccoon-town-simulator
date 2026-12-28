@@ -1,3 +1,4 @@
+import { comeAcross, sendFind } from './beyond';
 import { atan2, cos, exp, hypot, sin } from './exact';
 import { plain } from './crafts';
 import { CONFIG } from '../config';
@@ -54,6 +55,8 @@ export class Simulation {
   protected ticks = 0;
   /** Seconds covered by the current step. */
   protected dt = STEP;
+  /** Its own dice, so that a life with nothing from outside in it goes on just as it was. */
+  private get finding(): Rng { return new Rng(Math.round(this.state.hours * 60)); }
   private readonly mark: Mark = (id, what, note, joy) => this.record({ id, what, note, joy, outcome: 0, who: null, extra: null, first: false, n: 1, rarity: 0.9 });
   private readonly ways: Ways = { mark: this.mark, think: (line) => this.think([line]) };
   /** Called whenever he finishes something. */
@@ -95,6 +98,8 @@ export class Simulation {
       stirWell(s, this.rng, this.ways);
       const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
+      const strange = comeAcross(s, this.finding, this.mark);
+      if (strange) { this.think([strange]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
       const woke = nightly(s, this.mark) ?? murky(s, this.mark);
@@ -707,6 +712,8 @@ export class Simulation {
     s.calling = newCalling(s.hours, s.rng);
     return true;
   }
+  /** Something the owner carried in from the wild country outside the town. */
+  offerFind(letter: number, kind: string): boolean { return sendFind(this.state, letter, kind); }
   /** Words from the town's owner. Each letter is heard once. */
   offerWord(letter: number, raw: unknown): boolean {
     const w = checkWord(raw);
