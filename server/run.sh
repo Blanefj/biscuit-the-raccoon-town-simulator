@@ -8,6 +8,7 @@ CODE=$HOME_DIR/code
 LIFE=$HOME_DIR/life
 MIND=http://127.0.0.1:8080
 POWER=${MOSSBELL_POWER:-/sys/class/power_supply}
+API=${MOSSBELL_API:-https://api.github.com}
 say() { echo "$(date '+%H:%M:%S') $*"; }
 
 on_battery() { grep -qsx Discharging "$POWER"/BAT*/status; }
@@ -27,6 +28,14 @@ export MOSSBELL_GIT_TOKEN=${LETTERS_TOKEN:-}
 export GIT_CONFIG_VALUE_0='!f() { echo username=x-access-token; echo "password=$MOSSBELL_GIT_TOKEN"; }; f'
 export GIT_AUTHOR_NAME=mossbell-home GIT_AUTHOR_EMAIL=mossbell-home@users.noreply.github.com
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+
+# GitHub's timer can be hours late, so once unplugged this one asks it to come and watch, in case it goes to sleep.
+# The token goes in through the pipe, so it isn't in a list of programs either.
+called=''
+call_github() {
+  printf 'Authorization: Bearer %s\n' "${LETTERS_TOKEN:-}" | curl -fsS --max-time 20 -o /dev/null -X POST -H @- \
+    -H 'Accept: application/vnd.github+json' -d '{"event_type":"on-battery"}' "$API/repos/$REPO/dispatches"
+}
 
 refresh() {
   [ -d "$CODE/.git" ] || git clone --quiet --branch main "https://github.com/$REPO.git" "$CODE" || return 1
@@ -50,9 +59,16 @@ while true; do
   # Without a mind, GitHub does it better.
   if [ -z "$up" ]; then sleep 20; continue; fi
   # Short stretches, so that he soon notices when the plug is pulled. On battery, one round at a time.
-  minutes=20; on_battery && minutes=1
+  # Each save says whether it was made on battery, which is how GitHub knows to keep an eye on him.
+  minutes=20; export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME
+  if on_battery; then minutes=1; GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME on battery"; else called=''; fi
+  went=yes
   (cd "$CODE" && THINK_MINUTES=$minutes LIFE_DIR=$LIFE LIFE_BRANCH=life LOCAL_MIND=$up GITHUB_REPOSITORY=$REPO GITHUB_REF_NAME=main \
-    GITHUB_SHA=$(git rev-parse HEAD) node dist-keeper/main.js) || say "that round stopped early"
+    GITHUB_SHA=$(git rev-parse HEAD) node dist-keeper/main.js) || { went=''; say "that round stopped early"; }
+  # Only after a save that says so, or GitHub would look, see him at home and plugged in, and leave again.
+  if [ -n "$went" ] && [ -z "$called" ] && [ "$minutes" = 1 ]; then
+    if call_github; then called=yes; say "on battery, so GitHub is keeping an eye on him"; else say "couldn’t ask GitHub to keep an eye on him"; fi
+  fi
   # Caught up with himself. A word from his owner is still heard within a couple of minutes.
   sleep "${MOSSBELL_REST:-90}"
   # Thinking takes about five times the power of resting. So on battery he rests while he has plenty in hand, but never
