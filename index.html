@@ -6,6 +6,8 @@
 <meta name="claude:search" content="A small storybook village seen from above, where a raccoon named Biscuit lives his own life: he gets hungry, curious or lonely, weighs what to do, and visits the bakery, pond, library and neighbours. A digital pet crossed with an ant farm. Watch him, click him to see why he is doing what he is doing, read the diary he writes each night, come back later to a recap of what he did while you were away, or open a character sheet of his poses and moods.">
 <meta name="theme-color" content="#a3b86c">
 <!-- app -->
+<!-- Only this page's own files may run, and it may only talk to where his life is kept. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' data: blob: https://raw.githubusercontent.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A tiny town with one raccoon living his own life in it.">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -18,7 +20,7 @@
 <!-- /app -->
 </head>
 <body>
-<div id="stage"></div>
+<main id="stage" aria-label="The town"></main>
 <div id="cells" hidden></div>
 <header>
   <h1>Mossbell</h1>

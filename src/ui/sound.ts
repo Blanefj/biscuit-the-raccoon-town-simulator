@@ -21,7 +21,7 @@ export class SoundPanel {
       this.kept = { on: k.on === true, music: level(k.music, 0.6), town: level(k.town, 0.7) };
     } catch { /* start from the beginning */ }
     $('open-sound').addEventListener('click', () => {
-      const open = $('sound').hidden;
+      const open = !!$('sound').hidden;
       // The first tap means "let me hear it", so don't make them ask twice.
       if (open && !this.kept.on) this.set({ on: true });
       this.toggle(open);

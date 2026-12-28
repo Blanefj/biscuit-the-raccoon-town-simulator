@@ -43,6 +43,9 @@ Node is only here: `export PATH=$HOME/mossbell/node/bin:$PATH`
 - Everything, about 3 minutes on this laptop: `npx vitest run --testTimeout=120000 --exclude tests/away.test.ts --exclude tests/pastimes.test.ts`, then those two by themselves. The laptop is also running his mind, so `away`, `pastimes`, `heard` and `pages` can run out of time without anything being wrong. Run them again alone before believing it, and say so if they still fail.
 - If the page changed, look at it: build it, open it in headless Chrome, and take a screenshot at phone width. New lists on his card need adding to the list rules in `src/style.css`.
 - Add a test for anything new he can do.
+- `check.yml` runs all of this on GitHub for any branch but `main`, on both versions of Node in use. Look at it before asking to go live.
+- Actions in the workflows are pinned to an exact commit, and packages can't run scripts while they install (`.npmrc`). Keep it that way.
+- The page may only talk to the places listed in the security line at the top of `index.html`. Anything new it has to reach needs adding there.
 
 ## The laptop
 

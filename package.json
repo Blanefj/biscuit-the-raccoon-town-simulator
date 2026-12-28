@@ -7,7 +7,7 @@
     "dev": "vite",
     "keep": "vite build --mode keeper && node dist-keeper/main.js",
     "build": "tsc --noEmit && vite build && vite build --mode keeper",
-    "test": "vitest run --testTimeout=20000"
+    "test": "vitest run --testTimeout=60000"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -16,8 +16,8 @@
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "typescript": "^5.9.3",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },

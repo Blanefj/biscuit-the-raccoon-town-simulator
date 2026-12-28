@@ -10,16 +10,17 @@ on:
   # Something to tell him. Only the owner's letters count.
   issues:
     types: [opened]
+  # The computer at home asks for this when it is unplugged (server/run.sh).
+  repository_dispatch:
+    types: [on-battery]
   workflow_dispatch:
     inputs:
       biscuit:
         description: Moving a saved Biscuit in? Paste him here. Otherwise leave this empty.
         required: false
 
-permissions:
-  contents: write
-  # To close a letter once he has it.
-  issues: write
+# Each job is given only what it needs.
+permissions: {}
 
 # One at a time, so that there is only ever one of him and one record of the money.
 concurrency:
@@ -29,23 +30,25 @@ concurrency:
 
 jobs:
   # A computer at home can look after him instead. If it has saved him in the last 45 minutes there is nothing to do here.
-  # When it is switched off, or gets stuck, GitHub carries on as before.
+  # When it is switched off, or gets stuck, GitHub carries on as before. While it is on battery this one stays and watches.
   home:
     if: github.ref_name == github.event.repository.default_branch && (github.event_name != 'issues' || (github.event.issue.user.id == github.event.repository.owner.id && startsWith(github.event.issue.title, 'To Biscuit')))
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    # It watches for up to five and a half hours. GitHub allows six.
+    timeout-minutes: 355
+    permissions:
+      contents: read
     outputs:
       awake: ${{ steps.look.outputs.awake }}
+      again: ${{ steps.look.outputs.again }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          last=$(gh api "repos/$GITHUB_REPOSITORY/commits/life" --jq '.commit.author.name + " " + .commit.committer.date' || true)
-          awake=false
-          case "$last" in "mossbell-home "*) [ $(( $(date +%s) - $(date -d "${last#* }" +%s) )) -lt 2700 ] && awake=true ;; esac
-          echo "last saved by: ${last:-nobody}. At home and awake: $awake"
-          echo "awake=$awake" >> "$GITHUB_OUTPUT"
+        run: server/watch.sh
 
   keep:
     needs: home
@@ -54,13 +57,17 @@ jobs:
     runs-on: ubuntu-latest
     # Up to five hours, since his mind takes a while to fetch, and his diary afterwards. GitHub allows six.
     timeout-minutes: 355
+    permissions:
+      contents: write
+      # To close a letter once he has it.
+      issues: write
     outputs:
       again: ${{ steps.again.outputs.again }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npx vite build --mode keeper
@@ -110,10 +117,10 @@ jobs:
         run: |
           [ -n "$SINCE" ] && [ $(( $(date +%s) - SINCE )) -gt 3600 ] && echo "again=true" >> "$GITHUB_OUTPUT" || true
 
-  # The timer is often hours late. While nobody is home, each long run wakes the next one, which first looks whether anybody is.
+  # The timer is often hours late. While nobody is home, or home is on battery, each long run wakes the next one, which first looks whether anybody is.
   again:
-    needs: keep
-    if: needs.keep.outputs.again == 'true'
+    needs: [home, keep]
+    if: ${{ !cancelled() && (needs.home.outputs.again == 'true' || needs.keep.outputs.again == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

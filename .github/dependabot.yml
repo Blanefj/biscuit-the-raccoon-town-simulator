@@ -1,0 +1,26 @@
+# Once a month, one pull request for everything that has a newer version. Nothing changes until Blane merges it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # New releases wait a while first. Bad ones are usually found and taken down within days.
+    cooldown:
+      default-days: 7
+    groups:
+      everything:
+        patterns: ['*']
+    ignore:
+      # Kept at the oldest Node in use, which is the one on the computer at home.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      everything:
+        patterns: ['*']

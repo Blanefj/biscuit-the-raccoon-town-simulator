@@ -4,7 +4,7 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/mind.env"
-SMALL_URL=https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf
+SMALL_URL=https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/4168f45a16a1290d65a4ec0fa312ae917a4c15d6/Qwen_Qwen3.5-4B-Q4_K_M.gguf
 SMALL_SHA=13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983
 PORT=${MIND_PORT:-8080}
 # Room for the model, and some over. And how long he may take over a question of an ordinary length.
@@ -20,7 +20,7 @@ question() {
   node -e 'const m = "He walked past the well and the bakery, and then he went home for his tea. ".repeat(60);
     console.log(JSON.stringify({ messages: [{ role: "user", content: process.argv[1] + " " + m + "Where did he go? One short sentence." }], max_tokens: 40, chat_template_kwargs: { enable_thinking: false } }))' "$1"
 }
-ask() { question "$1" | curl -fs --max-time "$2" -H 'Content-Type: application/json' -d @- "http://127.0.0.1:$PORT/v1/chat/completions" | grep -q '"content"'; }
+ask() { question "$1" | curl -fs --max-time "$2" -H 'Content-Type: application/json' -d @- "http://127.0.0.1:$PORT/v1/chat/completions" | grep '"content"' > /dev/null; }
 
 pid=''
 start() {
