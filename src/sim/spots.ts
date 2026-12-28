@@ -24,6 +24,8 @@ export const SPOTS = {
   dish: { x: 662, y: 994, face: 0, place: null },
   bonsai: { x: 430, y: 546, face: Math.PI, place: 'house' },
   slate: { x: 752, y: 600, face: Math.PI, place: null },
+  crate: { x: 1160, y: 528, face: 0, place: 'bakery' },
+  jar: { x: 382, y: 546, face: Math.PI, place: 'house' },
   porch: { x: 500, y: 525, face: DOWN, place: 'house' },
   bakeryCounter: { x: 1262, y: 500, face: UP, place: 'bakery' },
   bakeryAwning: { x: 1235, y: 500, face: DOWN, place: 'bakery' },

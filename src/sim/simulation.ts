@@ -17,6 +17,7 @@ import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
 import { potUp, spotDish, tend } from './bonsai';
 import { chalkUp, lookAt, passBy, spotSlate } from './riddles';
+import { bakeLoaf, breakBread, feed, fetchJar, knead, spotJar } from './sourdough';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
 import { letGo, rewordWish } from './wishes';
@@ -93,7 +94,7 @@ export class Simulation {
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       stirWell(s, this.rng, this.ways);
-      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? passBy(s, this.rng, this.mark);
+      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
@@ -560,6 +561,10 @@ export class Simulation {
     else if (d.id === 'pot') potUp(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'riddle') chalkUp(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'guesses') lookAt(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'jar') fetchJar(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'feed') feed(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'knead') knead(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'loaf') bakeLoaf(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'tend') tend(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'pastry') bake(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'kite') makeKite(s, this.rng, this.mark, (t) => this.think([t]));
@@ -569,6 +574,8 @@ export class Simulation {
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
       if (d.id === 'chat' && d.who && partWays(s, d.who, this.mark, (t) => this.think([t]))) return;
+      // Before anything is said, since holding something out is easier than starting.
+      if (d.id === 'chat' && d.who) breakBread(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && !s.me && confide(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));

@@ -5,6 +5,7 @@ import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
 import { DISH, HOME, type Tree } from '../sim/bonsai';
 import { SLATE } from '../sim/riddles';
 import { TABLE } from '../sim/pastry';
+import { CRATE, SILL } from '../sim/sourdough';
 import { C } from './palette';
 import { Pen } from './pen';
 
@@ -67,6 +68,23 @@ function bonsai(p: Pen, t: Pick<Tree, 'leaves' | 'height' | 'shape' | 'style' | 
   else if (t.style === 'clouds') { tuft(-8, -8 - h * 0.62, 10, 4.6); tuft(top[0] + 2, top[1] - 1, 12, 5.4); }
   else { tuft(-6, -9 - h * 0.7, 7, 4); tuft(top[0] - 1, top[1], 11, 5); tuft(top[0] + 10, top[1] + 6, 8, 4); }
 }
+/** An old crate, on its side. */
+function box(p: Pen): void {
+  p.oval(0, 0, 19, 5, C.ink, 0.18).poly([[-17, 0], [17, 0], [17, -15], [-17, -15]], C.timber).poly([[-17, -15], [17, -15], [14, -20], [-14, -20]], C.pathEdge);
+  p.line([[-17, -7.5], [17, -7.5]], 1.4, C.timberDark).line([[-11, -1], [-11, -14]], 1.2, C.timberDark, 0.6).line([[11, -1], [11, -14]], 1.2, C.timberDark, 0.6);
+}
+/** A glass jar with a cloth on top. The livelier it is, the higher it comes. */
+function jar(p: Pen, life: number): void {
+  const h = 5 + life * 13;
+  p.oval(0, 0, 11, 3.4, C.ink, 0.18).poly([[-9, -1], [9, -1], [9, -21], [-9, -21]], C.waterLight, 0.75).poly([[-8, -2], [8, -2], [8, -2 - h], [-8, -2 - h]], life < 0.1 ? C.stone : C.cream);
+  if (life > 0.2) p.oval(0, -2 - h, 8, 2.2, C.cream).oval(-4, -5, 1.4, 1.4, C.wallShade).oval(3, -7, 1.7, 1.7, C.wallShade);
+  if (life > 0.5) p.oval(-2, -10, 1.8, 1.8, C.wallShade).oval(5, -12, 1.3, 1.3, C.wallShade).oval(-5, -13, 1.2, 1.2, C.wallShade);
+  p.poly([[-11, -19], [11, -19], [9, -25], [-9, -25]], C.red).line([[-9.5, -21], [9.5, -21]], 1.4, C.cream).line([[-6, -18], [-6, -5]], 1.2, C.cream, 0.7);
+}
+/** A round loaf with a cut across the top. */
+function loaf(p: Pen): void {
+  p.oval(0, -6, 14, 8, C.mustardDark).oval(-1, -8, 12, 6, C.mustard).line([[-7, -9], [0, -12], [7, -9]], 1.8, C.cream).oval(-5, -6, 1.2, 0.8, C.cream, 0.8).oval(6, -6, 1, 0.8, C.cream, 0.8);
+}
 /** The old slate on its legs, with chalk on a string. */
 function slate(p: Pen, chalk: number, lines: number, answered: boolean): void {
   p.oval(0, 0, 22, 5, C.ink, 0.18).line([[-13, 0], [-9, -44]], 3, C.timberDark).line([[13, 0], [9, -44]], 3, C.timberDark);
@@ -94,10 +112,19 @@ export class Litter {
   private wrote = '';
   private pruned = '';
   private floury = new Graphics();
+  private starter = new Graphics();
+  private crate = new Graphics();
+  private loaf = new Graphics();
+  private rose = '';
   private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.potted, this.board);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.potted, this.board, this.starter, this.crate, this.loaf);
+    this.crate.position.set(CRATE.x, CRATE.y);
+    this.crate.zIndex = CRATE.y;
+    box(new Pen(this.crate));
+    this.loaf.visible = false;
+    loaf(new Pen(this.loaf));
     this.floury.position.set(TABLE.x, TABLE.y);
     this.floury.zIndex = TABLE.y;
     this.papers.position.set(PAPERS.x, PAPERS.y);
@@ -184,6 +211,23 @@ export class Litter {
     this.pruned = key;
     bonsai(new Pen(this.potted.clear()), tree ?? SEEDLING);
   }
+  /** The jar: on its crate by the bakery until he fetches it, in his paws on the way, and then by his front door. And any bread he is taking to somebody. */
+  private bread(s: SimState, him: { x: number; y: number }): void {
+    const { jar: mine, share } = s.growth.sourdough;
+    const d = s.doing;
+    const second = !mine && d?.id === 'jar' && d.step === 1;
+    const carried = second && d.stage === 'walk';
+    const at = carried ? { x: him.x + Math.cos(s.body.heading) * 14, y: him.y } : mine || second ? SILL : CRATE;
+    // The top of the crate is a little way up.
+    this.starter.position.set(at.x, at.y - (carried ? 12 : at === CRATE ? 17 : 0));
+    this.starter.zIndex = carried ? him.y + 0.6 : at.y + 0.1;
+    const key = mine ? `${Math.round(mine.life * 10)}` : 'new';
+    if (key !== this.rose) { this.rose = key; jar(new Pen(this.starter.clear()), mine?.life ?? 0.4); }
+    this.loaf.visible = !!share && d?.id === 'chat' && d.stage !== 'decide' && !s.body.inside && !s.aside;
+    if (!this.loaf.visible) return;
+    this.loaf.position.set(him.x + Math.cos(s.body.heading) * 15, him.y - 17);
+    this.loaf.zIndex = him.y + (Math.sin(s.body.heading) < -0.5 ? -0.5 : 0.7);
+  }
   private riddle(s: SimState): void {
     const { found, up } = s.growth.riddles;
     const answered = !!up?.guesses.some((x) => x.until <= s.hours);
@@ -199,6 +243,7 @@ export class Litter {
     this.table(s);
     this.tree(s, him);
     this.riddle(s);
+    this.bread(s, him);
     this.crock(s);
     this.kites(s, him, dt, time);
     const { lying, bag } = s.growth.doings;

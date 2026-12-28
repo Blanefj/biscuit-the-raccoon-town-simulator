@@ -5,6 +5,7 @@ import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
 import { answerTo, riddleText } from './sim/riddles';
+import { jarText, loafText } from './sim/sourdough';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -99,6 +100,14 @@ function reply(q: string, s: SimState, n: number): string {
     const b = g.bonsai;
     if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
     return `It lives by my front door. It’s ${treeText(b.tree!)}. One day it’ll be ${styleText(b.tree!)}. I haven’t told it when.`;
+  }
+  if (g.sourdough.jar && has(/\b(sourdough|bread|loaf|loaves|dough|starter|jar)\b/)) {
+    const b = g.sourdough;
+    const last = b.loaves.at(-1);
+    if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know|secret)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
+    if (b.share) return 'I’ve got a loaf! A good one. I’m going to take it to somebody. I’ve only had the end.';
+    if (b.dough) return `There’s dough getting bigger on my table. I’m not looking at it. I’ve ${last ? `made ${b.baked === 1 ? 'one loaf' : `${b.baked} loaves`} before, and the last was ${loafText(last)}` : 'never done this before'}.`;
+    return `My jar is called ${b.jar!.name}. It’s ${jarText(b.jar!)}. ${last ? `Last time I got ${loafText(last)}.` : 'We haven’t made any bread yet. We’re working up to it.'}`;
   }
   if (g.pastry.made && has(/\b(pastry|pastries|wheel)\b/)) {
     const p = g.pastry;

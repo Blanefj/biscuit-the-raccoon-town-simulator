@@ -4,6 +4,7 @@ import { canStart, ripe } from './dairy';
 import { canFly, canMake, wantsSticks, windFor } from './kite';
 import { canPot, canTend, droops } from './bonsai';
 import { canAsk, canLook } from './riddles';
+import { canFeed, canFetch, canKnead, canLoaf, hasLoafFor, peckish, stuck } from './sourdough';
 import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
 import { fondness } from './keeps';
@@ -143,6 +144,10 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }
   else if (act.id === 'taste') { score = (score + 0.05) * 3; why.push([3, 'his cheese should be ready']); }
   else if (act.id === 'pot') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a tiny tree by the garden gate that nobody is looking after']); }
+  else if (act.id === 'jar') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a jar outside the bakery with something alive in it, and nobody seems to want it']); }
+  else if (act.id === 'feed') { score = (score + 0.05) * (peckish(s) ? 5.2 : 3) * atEase(s); why.push([3, `${g.sourdough.jar!.name}, his sourdough starter, ${peckish(s) ? 'is hungry' : 'might like some company'}`]); }
+  else if (act.id === 'knead') { score = (score + 0.05) * 4.8 * atEase(s); why.push([3, g.sourdough.baked ? 'his jar is bubbling, and he wants to have another go at bread' : 'his jar is bubbling, and he thinks he could make bread']); }
+  else if (act.id === 'loaf') { score = (score + 0.05) * 6.5 * atEase(s); why.push([3.2, 'he thinks his dough has waited long enough']); }
   else if (act.id === 'riddle') { score = (score + 0.05) * 4.6 * atEase(s); why.push([3, 'the slate by the bench is empty and he has thought of a riddle']); }
   else if (act.id === 'guesses') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'somebody might have had a go at his riddle']); }
   else if (act.id === 'tend') { score = (score + 0.05) * (droops(s) ? 5.5 : 3.6) * atEase(s); why.push([3, droops(s) ? 'his little tree is drooping' : 'he wants to see how his little tree is getting on']); }
@@ -178,7 +183,9 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     if (bond > 0.35) why.push([bond * 2, `${villager(who).name} is a good friend`]);
     else if (bond < 0.08) why.push([0.6, `he hardly knows ${villager(who).name}`]);
     const rift = riftWith(s, who);
-    if (rift && isShy(s, rift)) { score *= 0.35; why.push([3.4, `it’s awkward with ${villager(who).name} just now`]); }
+    // Bread gets him as far as the door.
+    if (rift && act.id === 'chat' && hasLoafFor(s, who)) { score = (score + 0.05) * 2.6; why.push([3.6, `he has a loaf for ${villager(who).name}, and he wants to put things right`]); }
+    else if (rift && isShy(s, rift)) { score *= 0.35; why.push([3.4, `it’s awkward with ${villager(who).name} just now`]); }
     else if (rift) { score = (score + 0.04) * 2; why.push([3.4, `he wants to put things right with ${villager(who).name}`]); }
     else if (act.id === 'chat' && isLow(s) && bond > 0.5) { score *= 1.4; why.push([2.6, `he’s been low, and ${villager(who).name} is easy to talk to`]); }
   }
@@ -222,6 +229,11 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   if (s.needs.comfort < 0.3 && (act.gain.comfort ?? 0) >= 0.18) { score *= 1.9; why.push([3.2, 'he’s out of sorts and wants comforting']); }
   if (s.needs.social < 0.3 && (who || (act.gain.social ?? 0) >= 0.2)) { score *= 1.6; why.push([3.1, 'he could do with some company']); }
   if (act.id === 'chat' && who && hasToSay(s, who)) { score *= 1.35; why.push([2.4, `there is something he has been meaning to say to ${villager(who).name}`]); }
+  if (act.id === 'chat' && who && hasLoafFor(s, who)) {
+    const asked = who === 'marnie' && !s.growth.sourdough.fed.includes(who);
+    score *= asked ? 2.6 : 1.7;
+    why.push([3.3, asked ? 'he has a loaf of his own bread, and nobody knows bread like Marnie' : `he has a loaf of his own bread to share with ${villager(who).name}`]);
+  } else if (act.id === 'chat' && who === 'marnie' && stuck(s)) { score *= 1.8; why.push([3.3, 'his bread keeps going wrong, and Marnie would know why']); }
   if (act.id === 'chat' && who && s.growth.pastry.share) { score *= 1.6; why.push([3.3, 'he has pastry to hand round']); }
   if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
 
@@ -261,6 +273,10 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'pot' && !canPot(s)) return false;
   if (act.id === 'tend' && !canTend(s)) return false;
   if (act.id === 'riddle' && !canAsk(s)) return false;
+  if (act.id === 'jar' && !canFetch(s)) return false;
+  if (act.id === 'feed' && !canFeed(s)) return false;
+  if (act.id === 'knead' && !canKnead(s)) return false;
+  if (act.id === 'loaf' && !canLoaf(s)) return false;
   if (act.id === 'guesses' && !canLook(s)) return false;
   if (act.id === 'fly' && !canFly(s)) return false;
   if (act.id === 'code' && (!readyToCode(s) || s.growth.want)) return false;

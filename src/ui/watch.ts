@@ -11,6 +11,7 @@ import { recipeText } from '../sim/dairy';
 import { kiteText, wentText } from '../sim/kite';
 import { styleText, treeText } from '../sim/bonsai';
 import { answerTo, riddleText } from '../sim/riddles';
+import { jarText, loafText } from '../sim/sourdough';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
@@ -262,6 +263,16 @@ export class Card {
     $('bonsai').replaceChildren(
       ...(tree ? [item(`It’s ${treeText(tree)}.`, `By his front door since day ${Math.floor(tree.since / 24) + 1}. He wants it ${styleText(tree)}.${tree.water < 0.2 ? ' The soil is dry.' : tree.water > 1 ? ' It’s standing in water.' : ''}${snips ? ` Snipped ${times(snips)}.` : ''}`)] : []),
       ...grown.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
+    const bread = g.sourdough;
+    const crumb = bread.loaves.at(-1);
+    $('sourdough-part').hidden = !bread.jar;
+    $('sourdough').replaceChildren(
+      ...(bread.jar ? [item(`${bread.jar.name}, his starter, is ${jarText(bread.jar)}.`, `In a jar by his front door since day ${Math.floor(bread.jar.since / 24) + 1}.`)] : []),
+      ...(bread.dough ? [item('Dough is rising', `He made it ${when(s, bread.dough.since).toLowerCase()}.`)] : []),
+      ...(crumb ? [item(`Last time he got ${loafText(crumb)}.`, `${bread.baked === 1 ? 'His first loaf' : `${bread.baked} loaves so far`}${bread.share ? '. He’s saving it for somebody' : ''}.`)] : []),
+      ...(bread.fed.length ? [item(`Shared a loaf with ${bread.fed.map((w) => villager(w).name).join(', ')}`, '')] : []),
+      ...bread.known.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
     );
     const cuts = g.pastry;
     const tray = cuts.bakes.at(-1);
