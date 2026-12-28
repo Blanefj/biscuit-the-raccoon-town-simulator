@@ -30,7 +30,6 @@ export type Gift =
   | { n: number; kind: 'death'; args: Parameters<Simulation['offerDeath']> }
   | { n: number; kind: 'well'; args: Parameters<Simulation['offerWell']> }
   | { n: number; kind: 'calling'; args: Parameters<Simulation['offerCalling']> }
-  | { n: number; kind: 'find'; args: Parameters<Simulation['offerFind']> }
   | { n: number; kind: 'heard'; args: Parameters<Simulation['offerWord']> };
 
 /** What the keeper publishes. From this alone, any page can work out exactly where he is at any moment. */
@@ -71,7 +70,6 @@ export function give(sim: Simulation, g: Gift): boolean {
     case 'death': return sim.offerDeath(...g.args);
     case 'well': return sim.offerWell(...g.args);
     case 'calling': return sim.offerCalling(...g.args);
-    case 'find': return sim.offerFind(...g.args);
     case 'heard': return sim.offerWord(...g.args);
   }
 }

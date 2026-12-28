@@ -1,5 +1,3 @@
-import type { FindKind } from '../sim/beyond';
-import { FindsView } from './finds';
 import type { SimState } from '../sim/state';
 import { BelowView } from './below';
 import { CallingView } from './calling';
@@ -64,7 +62,6 @@ export class TownView {
   readonly glowTexture = radialTexture();
   private readonly made = new Creations(this.objects, this.lights, this.glowTexture);
   private readonly below = new BelowView(this.objects, this.lights, this.glowTexture);
-  private readonly finds = new FindsView(this.objects, this.lights, this.glowTexture);
   private readonly calling = new CallingView(this.objects, this.lights, this.glowTexture);
   private rooms = {} as Record<Building, { node: Graphics; glow: Sprite; open: number }>;
 
@@ -221,9 +218,8 @@ export class TownView {
     }
   }
 
-  update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState, mine: readonly FindKind[] = []): void {
+  update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
     this.chalk.update(s);
-    this.finds.update(s, lampsOn(hour), mine);
     this.below.update(s);
     this.calling.update(s, dt, time);
     this.litter.update(s, him, dt, time);
