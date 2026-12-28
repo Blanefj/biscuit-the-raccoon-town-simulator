@@ -49,6 +49,7 @@ describe('while you were away', () => {
     for (const n of NEEDS) expect(Math.abs(fine.mean[n]! - coarse.mean[n]!), n).toBeLessThan(0.15);
     expect(coarse.events / fine.events).toBeGreaterThan(0.92);
     expect(coarse.events / fine.events).toBeLessThan(1.08);
+    // Twenty-four lives take a while. GitHub needs about a minute and a half, and the page waits for this.
   }, 300_000);
   it('never gets stuck dithering, in any life', () => {
     // Regression: exhausted and starving at once, he used to alternate between the two forever.
