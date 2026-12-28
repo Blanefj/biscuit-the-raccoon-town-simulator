@@ -1,5 +1,6 @@
 import { planText, suspects, TRIED, tryText } from './sim/calling';
 import { lately, riftWith } from './sim/heart';
+import { front, mattering } from './sim/story';
 import { recipeText } from './sim/dairy';
 import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
@@ -190,6 +191,11 @@ function reply(q: string, s: SimState, n: number): string {
     if (x) return `I left ${x.to ? `${villager(x.to).name} a note` : 'a note'} ${placeName(x.spot).replace('his', 'my')}. It says: “${wordsOf(x)}”${x.reply ? ` And I got one BACK. “${x.reply}”` : ''}`;
   }
   // ---- What he has kept for good
+  const matters = front(s).filter((m) => m.said.length);
+  if (matters.length && has(/\b(matters?|important|weigh\w*|worr\w*|bother\w*|troubl\w*|on your mind|deep down|big(gest)? thing|really feel\w*)\b/) && !has(/\b(ever|always|memor\w*|remember)\b/)) {
+    const m = matters[n % matters.length]!;
+    return `${m.said.at(-1)!.text} That’s about ${m.about}.${m.said.length > 1 ? ` It used to be more like this: ${m.said[0]!.text}` : ''}`;
+  }
   if (g.keeps.stories.length && has(/\b(long ago|long time ago|never forget|always remember|(remember|matters?) (the )?most|(favourite|oldest|first|best|important) memor(y|ies)|your (whole )?life|life story|life been|tell me a story|your (story|stories|memories)|do you remember)\b/)) {
     if (g.keeps.gist && has(/\blife\b|\byour story\b/)) return g.keeps.gist;
     const x = g.keeps.stories[g.keeps.stories.length - 1 - (n % g.keeps.stories.length)]!;
@@ -410,6 +416,7 @@ function thinking(s: SimState, n: number): string {
   const keen = [...s.growth.interests].sort((a, b) => b.heat - a.heat)[0];
   const heard = onHisMind(s);
   const options = [
+    ...mattering(s),
     ...(heard ? [`Somebody told me something: “${heard.said}” ${heard.thought}`] : []),
     ...(keen ? [`Mostly I’m thinking about ${keen.name}.${keen.questions.length ? ` ${last(keen.questions[n % keen.questions.length]!)}` : ''}`] : []),
     `Right now I’m thinking this: ${s.thought.text}`,
@@ -441,7 +448,7 @@ export function suggestions(s: SimState, asked: ReadonlySet<string>): string[] {
   const keen = [...g.interests].sort((a, b) => b.heat - a.heat)[0];
   const act = s.doing ? actOf(s, s.doing.id, s.doing.thing) : null;
   return [
-    'What are you doing?', ...(g.doings.aim ? ['What’s your plan?'] : []), ...(act && !act.reflex ? ['Why that?'] : []), g.project ? `How is ${g.project.design.name} going?` : 'What have you made?', 'What are you thinking about?',
+    'What are you doing?', ...(g.doings.aim ? ['What’s your plan?'] : []), ...(mattering(s).length ? ['What matters to you just now?'] : []), ...(act && !act.reflex ? ['Why that?'] : []), g.project ? `How is ${g.project.design.name} going?` : 'What have you made?', 'What are you thinking about?',
     ...(keen ? [`What do you know about ${keen.name}?`] : []), ...[...g.pastimes].reverse().slice(0, 1).map((p) => `What is ${p.name}?`),
     ...(g.self.length ? ['What do you think you are?'] : []), ...(g.programs.length ? ['What have you programmed?', 'Show me your code'] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
   ].filter((t) => !asked.has(t)).slice(0, 3);

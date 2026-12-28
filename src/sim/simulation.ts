@@ -11,6 +11,7 @@ import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled, testDue } from './aims';
 import { buggy, checkProgram } from './code';
 import { nextLine, sense, sitBy, stageOf, tellHim } from './loss';
+import { confide, dwell, front, tellStory } from './story';
 import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
 import { potUp, spotDish, tend } from './bonsai';
@@ -99,7 +100,7 @@ export class Simulation {
       if (woke) this.think([woke]);
       sense(s, () => this.rng.next(), { say: (line) => this.think([line]), mark: (text, note, joy) => this.mark('aimed', text, note, joy) });
     }
-    if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) { hourly(s, this.rng, this.mark); pulse(s, this.rng, this.mark); }
+    if (this.ticks % THINK_EVERY === 0 && this.ticks % (THINK_EVERY * 60) === 0) { hourly(s, this.rng, this.mark); pulse(s, this.rng, this.mark); dwell(s, this.mark); }
     if (s.aside) this.runAside();
     else this.act();
   }
@@ -305,7 +306,8 @@ export class Simulation {
         const old = awake && !deep && this.ticks % (THINK_EVERY * 143) === 0 ? recall(s) : null;
         const plan = awake && this.ticks % (THINK_EVERY * 55) === 0 ? mutter(s) : null;
         const news = nextLine(s);
-        this.think(news ? [news] : told ? [told.thought] : deep ? [deep] : old ? [old] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
+        const said = awake && this.ticks % (THINK_EVERY * 99) === 0 ? front(s)[this.ticks % (THINK_EVERY * 198) === 0 ? 1 : 0]?.said.at(-1)?.text : undefined;
+        this.think(news ? [news] : said ? [said] : told ? [told.thought] : deep ? [deep] : old ? [old] : plan ? [plan] : awake ? act.steps[d.step]!.think : [...act.steps[d.step]!.think, ...dreams(s)]);
       }
       if (s.body.pose === 'sleep' && d.id === 'sleep' && (this.rested() || rouses(s))) d.left = 0;
       if (d.id === 'shelter' && s.weather.kind !== 'rain') d.left = 0;
@@ -564,6 +566,7 @@ export class Simulation {
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
+      if (d.id === 'chat' && d.who && !s.me && confide(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) handRound(s, d.who, this.mark, (t) => this.think([t]));
@@ -657,6 +660,8 @@ export class Simulation {
   offerWish(id: number, words: unknown): boolean { return rewordWish(this.state, id, words); }
   /** And for something he dreamed. */
   offerDream(id: number, words: unknown): boolean { return rewordDream(this.state, id, words); }
+  /** What he makes of the thing that matters most to him just now, and what he feels like doing about it. */
+  offerStory(id: number, words: unknown, lean: unknown, peace: unknown): boolean { return tellStory(this.state, id, words, lean, peace); }
   /** What he says to Fergus, sitting by him. */
   offerNews(id: number, lines: unknown): boolean { return tellHim(this.state, id, lines); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }

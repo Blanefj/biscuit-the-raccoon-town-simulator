@@ -56,6 +56,10 @@ function put(s: SimState, story: Story): boolean {
   }
   return true;
 }
+/** How he left something that was on his mind for a long time. */
+export function settleIn(s: SimState, text: string, since: number, who: VillagerId | null, feeling: number): void {
+  if (text.length >= 12 && text.length <= 140) put(s, { text, day: dayOf(since), who, weight: 2, feeling, mused: s.hours });
+}
 /** Whatever else goes, he keeps this. */
 function mourn(s: SimState): void {
   const l = s.lost;

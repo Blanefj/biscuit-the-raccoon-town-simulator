@@ -7,6 +7,7 @@ import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
 import { fondness } from './keeps';
 import { isLow, isShy, riftWith } from './heart';
+import { drawn } from './story';
 import { pull, stageOf, type Who } from './loss';
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
@@ -203,6 +204,9 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   score *= own_.by;
   if (own_.rule && own_.rule.more) why.push([2 + own_.rule.much, `he has a rule about it: ${ruleText(own_.rule).replace(/\.$/, '').replace(/^When/, 'when')}`]);
 
+  const heart = drawn(s, act.id, who);
+  if (heart) { score *= heart.by; why.push([2.7, heart.why]); }
+
   if (act.why) why.push([1, act.why]);
 
   const mood = s.body.mood;
@@ -276,7 +280,7 @@ export function lostOption(s: SimState, who: Who, me?: Temperament): Option | nu
   const p = pull(s, who);
   if (!p) return null;
   const o = weigh(s, activity('lookin'), null, null, me);
-  return { ...o, score: o.score * 0.2 + p.score, why: [p.why] };
+  return { ...o, score: (o.score * 0.2 + p.score) * (who === 'biscuit' ? drawn(s, 'lookin', null)?.by ?? 1 : 1), why: [p.why] };
 }
 
 /** Home, and the covers over his head. */

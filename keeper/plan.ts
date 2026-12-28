@@ -6,6 +6,7 @@ import type { Choice } from '../src/sim/will';
 import type { Notebook } from '../src/sim/notebook';
 import type { Wish } from '../src/sim/wishes';
 import type { Murk } from '../src/sim/murk';
+import type { Lean, Matter } from '../src/sim/story';
 import type { Note } from '../src/sim/notes';
 import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
@@ -53,6 +54,8 @@ export interface Plan {
   wishing?: (state: SimState, wish: Wish) => Promise<string | null>;
   /** Finds his words for a dream. */
   dreaming?: (state: SimState, dream: Murk) => Promise<string | null>;
+  /** Finds what he makes of the thing that matters most to him. */
+  dwelling?: (state: SimState, matter: Matter) => Promise<{ words: string; lean: Lean; peace: boolean } | null>;
   /** Finds what he has to say to Fergus. */
   visiting?: (state: SimState) => Promise<string[] | null>;
   /** The wish that has been read and settled outside, if he still has it. */
@@ -69,7 +72,7 @@ export interface Plan {
 const FAREWELL = 'fergus';
 
 /** What his own mind settles. If the days turn out differently he is simply asked again when it comes up. */
-const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' || g.kind === 'wish' || g.kind === 'dream' || g.kind === 'news' || g.kind === 'settled';
+const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' || g.kind === 'wish' || g.kind === 'dream' || g.kind === 'news' || g.kind === 'story' || g.kind === 'settled';
 /** Better words for something he has done already. They change nothing that comes after. */
 const onlyWords = (g: Gift): boolean => g.kind === 'page' || g.kind === 'note';
 
@@ -91,7 +94,7 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, visiting, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, visiting, dwelling, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
   const due = file.gifts.filter((g) => g.n > file.n && !onlyWords(g)).sort((a, b) => a.n - b.n);
@@ -134,6 +137,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   let wished = sim.state.growth.wishes.open?.id;
   let dreamt = sim.state.growth.murks.past.at(-1)?.id;
   let visited = sim.state.lost?.visit?.id;
+  let dwelt: number | undefined;
   /** It was put into words on an earlier go, and he has just been given them. */
   const worded = (kind: 'wish' | 'dream' | 'news', id: number): boolean => life.taken.some((g) => g.kind === kind && g.args[0] === id);
   /** The words he found for it before, if his day has moved about a little since. */
@@ -210,6 +214,14 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
             const words = await visiting?.(sim.state);
             if (words) offer(visit.id, words);
           }
+        } catch { mull = undefined; continue; }
+      }
+      const { open: matter, on } = sim.state.growth.story;
+      if (matter && matter.id !== dwelt && life.n > n + LEAD) {
+        dwelt = matter.id;
+        try {
+          const a = await dwelling?.(sim.state, on.find((m) => m.key === matter.key)!);
+          if (a) wrap('story', sim.offerStory)(matter.id, a.words, a.lean, a.peace);
         } catch { mull = undefined; continue; }
       }
       const { choice } = sim.state.growth.will;

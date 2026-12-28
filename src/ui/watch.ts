@@ -1,5 +1,6 @@
 import { planText, TRIED, tryText } from '../sim/calling';
 import { lately, riftWith } from '../sim/heart';
+import { front } from '../sim/story';
 import { musingNow } from '../sim/will';
 import { settle, type Box, type Side } from './bubbles';
 import { stageOf } from '../sim/loss';
@@ -164,7 +165,7 @@ export class Card {
     }
     // Text only changes when something happens, so rebuild it only then.
     const now = doingNow(s);
-    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${VILLAGERS.map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${VILLAGERS.map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -228,6 +229,9 @@ export class Card {
     );
     $('notes-part').hidden = g.notes.length === 0;
     $('notes').replaceChildren(...[...g.notes].reverse().slice(0, 8).map((n) => item(`“${wordsOf(n)}”`, `${noteWhere(s, n)}${n.reply ? ` ${villager(n.to!).name} wrote back: “${n.reply}”` : ''}`)));
+    const matters = front(s).filter((m) => m.said.length);
+    $('story-part').hidden = matters.length === 0;
+    $('story').replaceChildren(...matters.map((m) => item(m.said.at(-1)!.text, `About ${m.about}.${m.told.length ? ` He’s told ${m.told.map((id) => villager(id).name).join(' and ')}.` : ''}`)));
     $('keeps-part').hidden = g.keeps.stories.length === 0;
     $('gist').textContent = g.keeps.gist;
     $('keeps').replaceChildren(...[...g.keeps.stories].sort((a, b) => b.weight - a.weight || b.day - a.day).map((k) => item(k.text, `Day ${k.day}`)));
