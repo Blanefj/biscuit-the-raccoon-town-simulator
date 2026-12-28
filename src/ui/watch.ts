@@ -5,7 +5,7 @@ import { musingNow } from '../sim/will';
 import { settle, type Box, type Side } from './bubbles';
 import { stageOf } from '../sim/loss';
 import { activity } from '../sim/activities';
-import { actOf, SKILLS, type Creation, type Fact } from '../sim/growth';
+import { actOf, begun, SKILLS, type Creation, type Fact } from '../sim/growth';
 import { foodName } from '../sim/mind';
 import { recipeText } from '../sim/dairy';
 import { kiteText, wentText } from '../sim/kite';
@@ -175,8 +175,9 @@ export class Card {
     $('musing').textContent = musing ? `“${musing}”` : '';
     const tempted = s.doing?.tempted ?? [];
     $('card-tempted').textContent = tempted.length ? `He also considered ${tempted.join(' and ')}.` : '';
-    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : s.calling?.taken.some((t) => t.who === v.id && t.known) ? (s.calling.drowned === null ? 'Missing' : 'Gone for good') : bond(s.friends[v.id]))));
-    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, s.lost?.who === v.id && stageOf(s.lost, 'biscuit') === 4 ? 'Died. He still thinks of him.' : `${bond(s.friends[v.id])}${riftWith(s, v.id) ? ', but it’s awkward just now' : ''}`)));
+    const died = (id: string): boolean => s.lost?.who === id && stageOf(s.lost, 'biscuit') === 4;
+    const missing = (id: string): boolean => !!s.calling?.taken.some((t) => t.who === id && t.known);
+    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, died(v.id) ? 'Died. He still thinks of him.' : missing(v.id) ? (s.calling!.drowned === null ? 'Missing' : 'Gone for good') : `${bond(s.friends[v.id])}${riftWith(s, v.id) ? ', but it’s awkward just now' : ''}`)));
 
     const top = <K extends string>(love: Partial<Record<K, number>>): K | null => {
       const best = (Object.entries(love) as [K, number][]).sort((a, b) => b[1] - a[1])[0];
@@ -212,7 +213,7 @@ export class Card {
     $('book-score').textContent = score.of > 1 ? `Guessed right so far: ${score.right} of ${score.of}.` : '';
     const deep = s.calling;
     const page = deep?.pages[0]?.found;
-    $('calling-part').hidden = !deep || !(page || deep.facts.length);
+    $('calling-fold').hidden = !deep || !(page || deep.facts.length);
     if (deep) $('calling').replaceChildren(
       ...(deep.solved !== null ? [item(`To keep it asleep, he has to ${planText(deep.rite)}.`, `Every night, as Fergus did. Nights kept: ${deep.kept}. Missed: ${deep.missed}.`)] : deep.drowned !== null ? [item('It came up, and stayed up', when(s, deep.drowned))] : page ? [item('Fergus did something at the well every night. If he missed one, it knew.', 'Biscuit is trying to work out what.')] : []),
       ...(deep.solved === null ? [...deep.clues].reverse().map((k) => item(k.from === 'Fergus’s logbook' ? `“${k.text}”` : k.text, k.from === 'Fergus’s logbook' ? cap(k.from) : `Asked ${k.from}`)) : []),
@@ -292,7 +293,7 @@ export class Card {
       ...(changes.length ? [item(changes.at(-1)!.text, `Latest change, ${when(s, changes.at(-1)!.hours)}`)] : []));
     const made = [...g.creations].reverse();
     $('creations').replaceChildren(
-      ...(g.project ? [item(g.project.design.name, 'Still building it')] : []),
+      ...(g.project ? [item(g.project.design.name, begun(g.project) ? 'Still building it' : 'Not started yet')] : []),
       ...(made.length ? made.slice(0, 6).map((c) => item(c.design.name, `${used(c)} ${state(c)}`)) : g.project ? [] : [item('Nothing yet. He’s thinking.', '')]));
     $('pastimes').replaceChildren(...(g.pastimes.length ? [...g.pastimes].reverse().map((p) => item(p.name, `${cap(p.doing)}. ${p.times === 0 ? 'Not tried yet.' : `Done ${p.times === 1 ? 'once' : p.times === 2 ? 'twice' : `${p.times} times`}.`}`)) : [item('Nothing yet', '')]));
     $('programs-part').hidden = g.programs.length === 0;
@@ -301,6 +302,22 @@ export class Card {
     $('skills').replaceChildren(...best.map(({ k, v }) => item(cap(k), v < 0.2 ? 'Beginner' : v < 0.45 ? 'Getting there' : v < 0.7 ? 'Good' : 'Very good')));
     const recent = s.memories.slice(-4).reverse();
     $('memories').replaceChildren(...(recent.length ? recent.map((m) => item(m.text, when(s, m.hours))) : [item('Nothing remarkable yet.', '')]));
+
+    // Each fold says the one thing most worth knowing, so that it needn't be opened.
+    const line = (id: string, text: string): void => { $(`${id}-line`).textContent = text; };
+    const here = VILLAGERS.filter((v) => !died(v.id) && !missing(v.id));
+    const gone = VILLAGERS.filter((v) => missing(v.id)).map((v) => v.name);
+    const awkward = here.filter((v) => riftWith(s, v.id)).map((v) => v.name);
+    const closest = here.filter((v) => !riftWith(s, v.id)).sort((a, b) => s.friends[b.id] - s.friends[a.id])[0];
+    line('friends', gone.length ? `${gone.join(' and ')} ${gone.length > 1 ? 'are' : 'is'} ${s.calling?.drowned === null ? 'missing' : 'gone'}` : `${closest ? `Closest to ${closest.name}` : ''}${closest && awkward.length ? ', ' : ''}${awkward.length ? `${closest ? 'awkward' : 'Awkward'} with ${awkward.join(' and ')}` : ''}`);
+    if (deep) line('calling', deep.drowned !== null ? 'It came up, and stayed up' : deep.solved === null ? 'Something is wrong with it' : `${deep.wake < 0.05 ? 'Asleep' : 'Stirring'}, ${deep.kept} night${deep.kept === 1 ? '' : 's'} kept`);
+    line('makes', g.project ? `${begun(g.project) ? 'Building' : 'Wants to build'} ${g.project.design.name}` : made[0]?.design.name ?? 'Nothing yet');
+    const counts = [[g.pastimes.length, 'game'], [g.riddles.made, 'riddle'], [g.programs.length, 'program']] as const;
+    line('plays', counts.filter(([n]) => n).map(([n, word]) => `${n} ${word}${n === 1 ? '' : 's'}`).join(', ') || 'Nothing yet');
+    line('thinks', q ? `Wondering: ${questionText(q.matter)}?` : [...g.self].sort((a, b) => b.since - a.since)[0]?.text ?? 'He hasn’t wondered yet');
+    line('past', recent[0]?.text ?? 'Nothing remarkable yet');
+    line('good', `Best at ${best[0]!.k}${food ? `, loves ${foodName(food)}` : ''}`);
+    $('facts-part').hidden = !keen.some((i) => i.facts.length);
   }
 }
 
