@@ -7,7 +7,7 @@
 import { phaseOf } from './calling';
 import { plain } from './crafts';
 import { pow } from './exact';
-import type { Mark } from './growth';
+import { begun, type Mark } from './growth';
 import { rifts, warm } from './heart';
 import { settleIn } from './keeps';
 import { stageOf } from './loss';
@@ -85,7 +85,7 @@ function reasons(s: SimState): Reason[] {
     const seen = g.heart.seen[v.id];
     if (v.id !== l?.who && seen !== undefined && s.friends[v.id] > 0.6 && s.hours - seen > DAY * 3 && !c?.taken.some((t) => t.who === v.id)) add('apart', v.id, seen, 0.36, `not having seen ${v.name}`, `Biscuit hasn’t had a proper talk with ${v.name} for days, and they are good friends.`);
   }
-  if (g.project) add('building', null, g.project.began, 0.34, g.project.design.name, `Biscuit is building something he thought of himself, called ${g.project.design.name}.`, g.project.design.name);
+  if (g.project) add('building', null, g.project.began, 0.34, g.project.design.name, begun(g.project) ? `Biscuit is building something he thought of himself, called ${g.project.design.name}. It isn’t finished, so nobody has used it yet.` : `Biscuit wants to build something he thought of himself, called ${g.project.design.name}. He hasn’t started it yet, so there is nothing to see or to use.`, g.project.design.name);
   if (g.heart.tide < -0.38) add('low', null, g.story.on.find((m) => m.kind === 'low')?.since ?? s.hours, 0.4, 'feeling low', 'Biscuit has been feeling low for days.');
   const w = g.wishes.open;
   if (w && s.hours - w.at < DAY * 8) add('wish', null, w.at, 0.32, w.about, `Biscuit made a wish: ${w.said}`, String(w.id));

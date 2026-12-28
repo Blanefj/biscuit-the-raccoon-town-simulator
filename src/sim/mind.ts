@@ -13,7 +13,7 @@ import { pull, stageOf, type Who } from './loss';
 import { exp, hypot, pow } from './exact';
 import { CONFIG } from '../config';
 import { ACTIVITIES, activity, type Activity } from './activities';
-import { actOf, canBuild, creation, curiousAbout, interestIn, needsMending, readyToPlan, readyToPonder, shortOfStuff, staleness, themeOf, useOptions } from './growth';
+import { actOf, canBuild, creation, curiousAbout, interestIn, nagging, needsMending, readyToPlan, readyToPonder, shortOfStuff, staleness, themeOf, useOptions } from './growth';
 import { pastime, possible } from './pastimes';
 import { onHisMind, touches } from './heard';
 import { deepest, QUIET } from './self';
@@ -159,11 +159,11 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     score *= 0.85 * (1 - 0.9 * exp(-since * since));
     if (invented.times === 0) { score *= 2; why.push([3, 'he only just invented it']); }
     else why.push([2, invented.times > 6 ? 'it’s become a habit of his' : 'he made it up himself']);
-  } else if (act.id === 'build' && g.project) { score *= 2.1; why.push([3, `${g.project.design.name} isn’t finished yet`]); }
+  } else if (act.id === 'build' && g.project) { const left = nagging(s); score *= 2.1 + 5 * left * atEase(s); why.push([3, `${g.project.design.name} ${left > 0.5 ? 'has been waiting for him for days' : 'isn’t finished yet'}`]); }
   else if (act.id === 'gather' && wantsHandle(s)) { score = (score + 0.05) * 2.2; why.push([2.5, 'he needs bits for a pastry wheel']); }
   else if (act.id === 'gather' && wantsSticks(s)) { score = (score + 0.05) * 2.2; why.push([2.5, 'he needs sticks for a kite']); }
   else if (act.id === 'gather' && g.project) { score *= canBuild(s) ? 0.8 : 1.7; why.push([2.5, `he needs bits and pieces for ${g.project.design.name}`]); }
-  else if (own && act.id === 'mend') { score *= 1 + own.wear + own.love; why.push([3, `${own.design.name} is falling apart`]); }
+  else if (own && act.id === 'mend') { score *= 1 + own.wear + own.love + 5 * clamp((own.wear - 0.4) / 0.4) * atEase(s); why.push([3, `${own.design.name} is falling apart`]); }
   else if (own) {
     score *= 0.9 + own.love * 0.8;
     const friend = s.neighbours.find((n) => n.visit?.thing === own.id && !n.walking);

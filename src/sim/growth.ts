@@ -352,6 +352,10 @@ export const creation = (s: SimState, id: number | null | undefined): Creation |
 export const readyToPlan = (s: SimState): boolean => !s.growth.project && s.growth.itch >= 1 && s.hours - s.growth.lastPlan > G.hoursBetweenPlans;
 /** Enough in his pockets to get on with it? */
 export const canBuild = (s: SimState): boolean => { const g = s.growth; return !!g.project && MATERIALS.some((m) => g.project!.needs[m] > 0 && g.stuff[m] > 0); };
+/** How much an unfinished thing nags at him: not at all for a day, and as much as it ever will after a week. */
+export const nagging = (s: SimState): number => (s.growth.project ? clamp((s.hours - Math.max(s.growth.project.began, s.lastDone.build ?? 0) - 24) / 144) : 0);
+/** Whether he has put anything into it yet. */
+export const begun = (p: Project): boolean => MATERIALS.reduce((n, m) => n + p.needs[m], 0) < p.total;
 export const shortOfStuff = (s: SimState): boolean => { const g = s.growth; return wantsSticks(s) || wantsHandle(s) || (g.project ? MATERIALS.some((m) => g.project!.needs[m] > g.stuff[m]) : MATERIALS.reduce((n, m) => n + g.stuff[m], 0) < 8); };
 
 function planned(s: SimState, r: Rng, mark: Mark): void {
