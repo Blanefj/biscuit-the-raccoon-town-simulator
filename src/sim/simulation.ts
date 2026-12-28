@@ -11,6 +11,7 @@ import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled, testDue } from './aims';
 import { buggy, checkProgram } from './code';
 import { nextLine, sense, sitBy, stageOf, tellHim } from './loss';
+import { begin as sitDown, partWays, sayIt, speak } from './talks';
 import { confide, dwell, front, tellStory } from './story';
 import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
@@ -298,7 +299,8 @@ export class Simulation {
     const act = actOf(s, d.id, d.thing);
     if (d.stage === 'perform') {
       this.give(act.gain, this.dt / act.steps.reduce((sum, st) => sum + (st.secs[0] + st.secs[1]) / 2, 0));
-      if (this.ticks % (THINK_EVERY * 11) === 0) {
+      const deepIn = speak(s, d.total - d.left, (line) => this.think([line]));
+      if (!deepIn && this.ticks % (THINK_EVERY * 11) === 0) {
         const told = this.ticks % (THINK_EVERY * 33) === 0 ? onHisMind(s) : null;
         const awake = s.body.pose !== 'sleep' && d.id !== 'sleep';
         // In quiet moments the big things come back to him, and so does whatever he means to do next.
@@ -466,6 +468,7 @@ export class Simulation {
       this.think([...step.think, `${v.name} knows a lot about ${v.topics[Math.floor(this.rng.next() * v.topics.length)]!}.`]);
     } else this.think(step.think);
     if (d.id === 'lookin') sitBy(this.state);
+    if (d.id === 'chat' && d.who) sitDown(this.state, d.who);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
@@ -565,6 +568,7 @@ export class Simulation {
     else if (d.id === 'watchwell') watched(s);
     else if (d.id === 'taste') taste(s, this.mark, (t) => this.think([t]));
     else {
+      if (d.id === 'chat' && d.who && partWays(s, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && !s.me && confide(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
@@ -662,6 +666,15 @@ export class Simulation {
   offerDream(id: number, words: unknown): boolean { return rewordDream(this.state, id, words); }
   /** What he makes of the thing that matters most to him just now, and what he feels like doing about it. */
   offerStory(id: number, words: unknown, lean: unknown, peace: unknown): boolean { return tellStory(this.state, id, words, lean, peace); }
+  /** What he and a neighbour say to each other, once they have sat down to it. */
+  offerTalk(id: number, key: string, lines: unknown, left: unknown, kept: unknown): boolean {
+    const s = this.state;
+    const secs = sayIt(s, id, key, lines, left, kept);
+    if (secs === null) return false;
+    s.doing!.left = s.doing!.total = secs;
+    speak(s, 0, (line) => this.think([line]));
+    return true;
+  }
   /** What he says to Fergus, sitting by him. */
   offerNews(id: number, lines: unknown): boolean { return tellHim(this.state, id, lines); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }

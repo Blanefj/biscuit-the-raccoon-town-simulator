@@ -232,6 +232,12 @@ export class Card {
     const matters = front(s).filter((m) => m.said.length);
     $('story-part').hidden = matters.length === 0;
     $('story').replaceChildren(...matters.map((m) => item(m.said.at(-1)!.text, `About ${m.about}.${m.told.length ? ` He’s told ${m.told.map((id) => villager(id).name).join(' and ')}.` : ''}`)));
+    const talk = g.talks.past.at(-1);
+    $('talk-part').hidden = !talk;
+    if (talk) {
+      $('talk-title').textContent = `His last proper talk with ${villager(talk.who).name}`;
+      $('talked').replaceChildren(...talk.lines.map((l) => item(`“${l.text}”`, l.by === 'biscuit' ? 'Biscuit' : villager(l.by).name)), item(talk.kept, `What he went away with, ${when(s, talk.hours).toLowerCase()}`));
+    }
     $('keeps-part').hidden = g.keeps.stories.length === 0;
     $('gist').textContent = g.keeps.gist;
     $('keeps').replaceChildren(...[...g.keeps.stories].sort((a, b) => b.weight - a.weight || b.day - a.day).map((k) => item(k.text, `Day ${k.day}`)));

@@ -24,7 +24,7 @@ Biscuit is a simulated raccoon in a small town, and he is alive right now. `READ
 - New fields need a default for lives saved before they existed.
 - His mind picks from what the code says he could do, and finds the words. It never invents what happened.
 - His diary is written only by the local models: the laptop's first, then GitHub's. Not Gemini or Groq.
-- Only Biscuit has a mind. The neighbours run on ordinary code, and that is how Blane wants it.
+- Only Biscuit has a mind. The neighbours run on ordinary code, and that is how Blane wants it. The one exception is a proper talk with Biscuit, once or twice a day: his mind finds the words for both of them (`talks.ts`).
 
 ## How it is told
 

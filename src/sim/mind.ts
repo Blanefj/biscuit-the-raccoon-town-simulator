@@ -1,3 +1,4 @@
+import { hasToSay } from './talks';
 import { dread, entranced, ready, shut } from './calling';
 import { canStart, ripe } from './dairy';
 import { canFly, canMake, wantsSticks, windFor } from './kite';
@@ -220,6 +221,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   // Running low, he looks after himself before he gets on with anything.
   if (s.needs.comfort < 0.3 && (act.gain.comfort ?? 0) >= 0.18) { score *= 1.9; why.push([3.2, 'he’s out of sorts and wants comforting']); }
   if (s.needs.social < 0.3 && (who || (act.gain.social ?? 0) >= 0.2)) { score *= 1.6; why.push([3.1, 'he could do with some company']); }
+  if (act.id === 'chat' && who && hasToSay(s, who)) { score *= 1.35; why.push([2.4, `there is something he has been meaning to say to ${villager(who).name}`]); }
   if (act.id === 'chat' && who && s.growth.pastry.share) { score *= 1.6; why.push([3.3, 'he has pastry to hand round']); }
   if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
 

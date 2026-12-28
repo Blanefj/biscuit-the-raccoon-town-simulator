@@ -142,6 +142,15 @@ function reply(q: string, s: SimState, n: number): string {
     return stage === 0 ? 'Fergus? Somewhere by the river, I expect. He’s always somewhere by the river.' : stage < 3 ? 'He’s having a very long sleep. I didn’t like to wake him.'
       : stage === 3 ? 'I don’t know. He won’t wake up. I keep going to look.' : s.lost.grave ? 'He’s by the river, under the good stone. He died. I still think of things to tell him.' + (g.keeps.stories.length ? ` ${g.keeps.stories.find((x) => x.who === s.lost!.who && !x.text.includes('good stone'))?.text ?? ''}`.trimEnd() : '') : 'Fergus died. He’s still lying there. I can’t move him by myself.';
   }
+  // ---- Talks he has had
+  if (g.talks.past.length && has(/\b(talk\w*|convers\w*|say|said|chat\w*)\b/)) {
+    const who = VILLAGERS.find((v) => new RegExp(`\\b${v.id}\\b`).test(q))?.id;
+    const x = g.talks.past.filter((p) => p.who === who).at(-1);
+    if (x) {
+      const theirs = x.lines.filter((l) => l.by !== 'biscuit');
+      return `We talked about ${x.about.replace(/\bhe had\b/g, 'I’d')}. ${villager(x.who).name} said: “${theirs[n % theirs.length]!.text}” ${x.kept}`;
+    }
+  }
   // ---- Things with names come first: his creations, inventions, interests and neighbours.
   const named = subject(q, words, s);
   if (named?.kind === 'project') return building(s, n);
@@ -450,6 +459,6 @@ export function suggestions(s: SimState, asked: ReadonlySet<string>): string[] {
   return [
     'What are you doing?', ...(g.doings.aim ? ['What’s your plan?'] : []), ...(mattering(s).length ? ['What matters to you just now?'] : []), ...(act && !act.reflex ? ['Why that?'] : []), g.project ? `How is ${g.project.design.name} going?` : 'What have you made?', 'What are you thinking about?',
     ...(keen ? [`What do you know about ${keen.name}?`] : []), ...[...g.pastimes].reverse().slice(0, 1).map((p) => `What is ${p.name}?`),
-    ...(g.self.length ? ['What do you think you are?'] : []), ...(g.programs.length ? ['What have you programmed?', 'Show me your code'] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
+    ...(g.self.length ? ['What do you think you are?'] : []), ...(g.programs.length ? ['What have you programmed?', 'Show me your code'] : []), ...(g.talks.past.length ? [`What did you and ${villager(g.talks.past.at(-1)!.who).name} talk about?`] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
   ].filter((t) => !asked.has(t)).slice(0, 3);
 }

@@ -24,6 +24,7 @@ export type Gift =
   | { n: number; kind: 'wish'; args: Parameters<Simulation['offerWish']> }
   | { n: number; kind: 'dream'; args: Parameters<Simulation['offerDream']> }
   | { n: number; kind: 'news'; args: Parameters<Simulation['offerNews']> }
+  | { n: number; kind: 'talk'; args: Parameters<Simulation['offerTalk']> }
   | { n: number; kind: 'story'; args: Parameters<Simulation['offerStory']> }
   | { n: number; kind: 'settled'; args: Parameters<Simulation['offerWishOver']> }
   | { n: number; kind: 'death'; args: Parameters<Simulation['offerDeath']> }
@@ -63,6 +64,7 @@ export function give(sim: Simulation, g: Gift): boolean {
     case 'wish': return sim.offerWish(...g.args);
     case 'dream': return sim.offerDream(...g.args);
     case 'news': return sim.offerNews(...g.args);
+    case 'talk': return sim.offerTalk(...g.args);
     case 'story': return sim.offerStory(...g.args);
     case 'settled': return sim.offerWishOver(...g.args);
     case 'death': return sim.offerDeath(...g.args);

@@ -82,7 +82,8 @@ export function upset(s: SimState, who: VillagerId, side: Side, about: string, w
   mark('aimed', what, note, -0.45);
   return true;
 }
-function mend(s: SimState, who: VillagerId): void {
+/** They have made it up. */
+export function mend(s: SimState, who: VillagerId): void {
   const h = s.growth.heart;
   delete h.rifts[who];
   h.on = h.on.filter((x) => !(x.value < 0 && x.text.includes(name(who))));
@@ -90,6 +91,13 @@ function mend(s: SimState, who: VillagerId): void {
   warm(s, who, 0.16);
   const them = s.folk?.[who];
   if (them) { them.friends['biscuit' as VillagerId] = clamp((them.friends['biscuit' as VillagerId] ?? 0.4) + 0.25); them.spirits = clamp(them.spirits + 0.3, -1); }
+}
+/** Whether this could be the time they manage it. Every try helps. */
+export const readyToMend = (s: SimState, r: Rng, who: VillagerId, rift: Rift): boolean => r.next() < 0.35 + s.friends[who] * 0.3 + rift.tries * 0.25 - (isShy(s, rift) ? 0.2 : 0);
+/** Not this time. */
+export function putOff(s: SimState, who: VillagerId): void {
+  const r = s.growth.heart.rifts[who];
+  if (r) { r.tries++; r.shy = s.hours + 14; }
 }
 /** A present that went down well doesn't settle it, but it is easier to go round after that. */
 export function soften(s: SimState, who: VillagerId): void {
@@ -107,8 +115,7 @@ export function talked(s: SimState, r: Rng, who: VillagerId, mark: Mark, think: 
   h.seen[who] = s.hours;
   const rift = h.rifts[who];
   if (rift) {
-    const ready = 0.35 + s.friends[who] * 0.3 + rift.tries * 0.25 - (isShy(s, rift) ? 0.2 : 0);
-    if (r.next() < ready) {
+    if (readyToMend(s, r, who, rift)) {
       mend(s, who);
       if (rift.side === 'his') mark('aimed', one(r, [
         `I said sorry to ${n} about ${rift.about}. I’d practised it all the way there and then said it in the wrong order. ${n} said it was all right. I think it is.`,
@@ -122,8 +129,7 @@ export function talked(s: SimState, r: Rng, who: VillagerId, mark: Mark, think: 
       think(`${n} and me. Back to normal. I feel about a stone lighter.`);
       return true;
     }
-    rift.tries++;
-    rift.shy = s.hours + 14;
+    putOff(s, who);
     mark('aimed', rift.side === 'his'
       ? one(r, [`I tried to say sorry to ${n} and it came out as something about the weather. ${n} said “hm”. I’ll try again.`, `${n} isn’t ready to laugh about ${rift.about} yet. I was. I shouldn’t have started with the laughing.`])
       : one(r, [`I went to see ${n} and we were both very polite. I didn’t say that I’d minded about ${rift.about}. I said “lovely day”.`, `I saw ${n} today. Neither of us mentioned ${rift.about}. We didn’t mention it very loudly.`]),
