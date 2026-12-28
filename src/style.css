@@ -71,6 +71,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 #card ul { list-style: none; margin: 0; padding: 0; font-size: 15px; }
 #card li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 #card small { flex: none; font-size: 13px; white-space: nowrap; }
+/* The rest of him, folded away. The line under each name gives the gist. */
+.fold { border-top: 2px solid var(--edge); }
+#friends-fold { margin-top: 14px; }
+.fold > summary { position: relative; display: block; list-style: none; cursor: pointer; padding: 10px 26px 8px 0; border-radius: 8px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary b { display: block; font-size: 16px; font-weight: 750; line-height: 1.2; }
+.fold > summary span { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold > summary::after { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; translate: 0 -70%; rotate: 45deg; }
+.fold[open] > summary::after { translate: 0 -30%; rotate: 225deg; }
+.fold[open] > summary span { display: none; }
+.fold[open] { padding-bottom: 10px; }
+.fold > summary:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
+.fold > summary + h3, .fold > summary + div > h3 { margin-top: 2px; }
 /* A long name and its note don't fit on one line, so the note drops below. */
 #interests li, #skills li, #friends li, #favourites li, #dairy li { flex-wrap: wrap; row-gap: 0; }
 #interests small, #skills small, #friends small, #favourites small { margin-left: auto; }
