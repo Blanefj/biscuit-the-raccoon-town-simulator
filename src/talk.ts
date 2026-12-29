@@ -137,7 +137,7 @@ function reply(q: string, s: SimState, n: number): string {
   if (g.hat.found && has(/\b(hats?|peg|sew\w*|stitch\w*)\b/)) {
     const h = g.hat;
     if (h.known.length && has(/\b(learn\w*|found out|know)\b/)) return `I’ve found this out: ${h.known[n % h.known.length]!.text}`;
-    if (h.up) return h.fallen ? 'The wind’s had Fergus’s hat off its peg. I’m going to see to it.' : h.told.length && n % 2 ? `${list(h.told.map((w) => villager(w).name))} talked to me about it. You put up one tiny hat and people start telling you things.` : `It’s by the well, for Fergus. It’s ${hatText(h.up.c)}. His was blue. This is the one he’s got now.`;
+    if (h.up) return h.fallen ? 'The wind’s had Fergus’s hat off its peg. I’m going to see to it.' : h.told.length && n % 2 ? `${list(h.told.map((w) => villager(w).name))} talked to me about it. You put up one tiny hat and people start telling you things.` : `It’s by the well, for Fergus. It’s ${hatText(h.up.c)}. I remember his being soft and green, so this one is too.`;
     return h.ready ? 'It’s finished. I’m waiting until I’m ready to hang it up.' : h.goes.length ? `I’m making a tiny one for Fergus. Last time I got ${TURNED[h.goes.at(-1)!.q]}.` : 'There’s an empty peg by the well. I keep thinking about Fergus’s hat.';
   }
   if (g.pastry.made && has(/\b(pastry|pastries|wheel)\b/)) {

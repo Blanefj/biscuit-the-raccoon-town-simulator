@@ -106,7 +106,7 @@ export function sew(s: SimState, r: Rng, mark: Mark, think: Think): void {
   if (t.q >= 3) {
     h.ready = c;
     think('That’s a hat. That’s HIS hat, only tiny. And green.');
-    mark('aimed', `I’ve made it. It’s ${hatText(c)}. Fergus’s was blue. But Fergus was green, so it still matches.${h.made > 1 ? ` It took ${h.made} goes.` : ''} I tried it on my thumb and then I had to sit down for a bit.`, 'He finished a tiny green hat for Fergus.', 0.5);
+    mark('aimed', `I’ve made it. It’s ${hatText(c)}. It’s soft and it’s green, the way I remember his.${h.made > 1 ? ` It took ${h.made} goes.` : ''} I tried it on my thumb and then I had to sit down for a bit.`, 'He finished a tiny green hat for Fergus.', 0.5);
     return;
   }
   think(t.q === 0 ? 'That isn’t green. That’s puddle.' : t.q === 1 ? 'It was a hat for nearly a minute.' : 'It’s asleep. The hat’s asleep.');

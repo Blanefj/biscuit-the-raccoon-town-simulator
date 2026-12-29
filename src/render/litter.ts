@@ -204,7 +204,7 @@ export class Litter {
     const wide = h.up.c.brim === 'wide' ? 13.5 : 10.5;
     p.save();
     if (h.fallen) p.move(34, 6).turn(0.45); else p.move(9, -31).turn(h.worn === 1 ? -0.3 : 0.12);
-    // The same shape as his was, only smaller and green.
+    // The same shape as his, only smaller, and the green he remembers.
     p.poly([[-9.5, 1], [-8, -12], [8, -12], [9.5, 1]], C.ink).poly([[-7.6, 0], [-6.4, -10.3], [6.4, -10.3], [7.6, 0]], green).line([[-wide, 1], [wide, 1.6]], 5.4, C.ink).line([[-wide + 0.6, 1], [wide - 0.6, 1.6]], 2.8, 0x3f6f46).line([[-7, -3], [7, -2.6]], 2, C.cream);
     p.restore();
   }
