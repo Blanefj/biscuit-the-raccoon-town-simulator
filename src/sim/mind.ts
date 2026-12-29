@@ -19,6 +19,7 @@ import { pastime, possible } from './pastimes';
 import { onHisMind, touches } from './heard';
 import { deepest, QUIET } from './self';
 import { lean, readyToTinker, ruleText } from './rules';
+import { pageDue, pageWaits } from './books';
 import { aimReady, readyToScheme, stepOf } from './aims';
 import { buggy, readyToCode } from './code';
 import type { Mood } from './poses';
@@ -71,6 +72,9 @@ function firstSpot(act: Activity): Pt & { place: PlaceId | null } | null {
 
 /** Plans are for a raccoon whose own needs are seen to. A hungry one has lunch, but a bored one is just the raccoon for it. */
 const atEase = (s: SimState): number => clamp((Math.min(s.needs.hunger, s.needs.energy, s.needs.comfort) - 0.1) * 2.8, 0.05);
+
+/** How hard the next page of his book pulls at him, to begin with. A bored raccoon plays first. */
+const PAGE = 2.6;
 
 /** Easy to put off at first, and harder the longer he leaves it. */
 const itch = (hours: number): number => clamp(hours / 3, 0, 4);
@@ -138,7 +142,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   if (act.id === 'study') {
     const i = curiousAbout(s);
     if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }
-  } else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
+  } else if (act.id === 'read' && g.shelf.book && pageDue(s)) { score = (score + 0.05) * (PAGE + itch(pageWaits(s))) * atEase(s) * clamp(s.needs.fun * 2.5, 0.3); why.push([3, 'he wants to know what his book says next']); }
+  else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
   else if (act.id === 'scheme') { score = (score + 0.05) * (g.doings.urges.length ? 6 : 4 + itch(s.hours - g.doings.last - 3)) * atEase(s); why.push([3, g.doings.urges.length ? 'something has happened, and he means to do something about it' : 'he’s got a feeling there’s something he wants to do']); }
   else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
   else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }

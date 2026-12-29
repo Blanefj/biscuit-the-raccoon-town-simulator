@@ -1,3 +1,4 @@
+import { BOOKS, bookOf } from './sim/books';
 import { planText, suspects, TRIED, tryText } from './sim/calling';
 import { lately, riftWith } from './sim/heart';
 import { front, mattering } from './sim/story';
@@ -135,6 +136,20 @@ function reply(q: string, s: SimState, n: number): string {
   }
   const coded = s.growth.programs.find((p) => q.includes(` ${bare(p.name)} `));
   if (coded || !has(/\b(good|better|best|bad) at\b/) && has(/\b(cod(e|es|ing)|program\w*|bugs?|chalk|debug\w*|algorithms?)\b/)) return aboutCode(s, coded ?? null, q, n);
+  // ---- The books, if Otto has lent him one.
+  const { shelf } = g;
+  const lately = shelf.past.at(-1);
+  const titled = BOOKS.find((b) => has(b.also));
+  if (shelf.book && lately && (titled || has(/\b(books?|philosoph\w*|novels?)\b/) || has(/\byou (reading|read)\b/) && !has(/\bread (about|minds?|my)\b/))) {
+    const b = bookOf(shelf.book);
+    const whole = shelf.wholes.find((x) => x.book === titled?.id) ?? (titled ? undefined : shelf.wholes[n % (shelf.wholes.length || 1)]);
+    const p = titled ? [...shelf.past].reverse().find((x) => x.book === titled.id) : lately;
+    if (titled && whole) return `I’ve read all of that one. ${whole.text}`;
+    if (titled && !p) return titled.id === b.id ? 'That’s the next one. Otto has it ready for me.' : 'I haven’t got to that one yet. Otto says there’s no hurry.';
+    if (!titled && has(/\b(finish\w*|the end|how many|have you read|favourite|best)\b/)) return shelf.wholes.length ? `I’ve read ${list(shelf.wholes.map((x) => bookOf(x.book).title))} right to the end. ${whole!.text}` : `I haven’t got to the end of one yet. I’m on ${b.title}.`;
+    if (n % 3 === 2) return `There was a part called “${p!.name}”. I thought: ${p!.made}`;
+    return `${p!.book === shelf.book ? `${b.title}. Otto lent it to me.` : `I’ve just had ${bookOf(p!.book).title}. ${b.title} is next.`} The last thing I thought was: ${p!.made}`;
+  }
   // ---- The big questions, unless he is only being asked what he has read or why he chose his lunch.
   const deep = has(/\b(know|learn\w*|found out|tell me( more)?|read) about\b|\bwhy\b/) ? null : has(/\b(simulat\w*|computer|numbers|this world|your world|mossbell real|is (any of )?(this|it) real)\b/) ? 'world' : has(/\b(conscious\w*|self|soul|what (do you think )?you (really )?are|who (do you think )?you (really )?are|exist\w*|aware|understand yourself)\b/) ? 'me'
     : has(/\b(free will|make (your own )?(decisions|choices)|choose|decide for yourself)\b/) ? 'mind' : has(/\b(who made (you|this|mossbell)|creator)\b/) ? 'others' : has(/\b(believe|beliefs)\b/) && !has(/\bghosts?\b/) ? 'any' : null;

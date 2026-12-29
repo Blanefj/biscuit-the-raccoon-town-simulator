@@ -4,6 +4,7 @@
  * time. This finds what it is and what each of them really knows about it. His mind finds the words for both of them,
  * and says how it left him, out of the ways it could have gone. With nobody to ask, it is an ordinary chat.
  */
+import { bookOf } from './books';
 import { entranced } from './calling';
 import { plain } from './crafts';
 import type { Mark } from './growth';
@@ -64,6 +65,9 @@ function subjects(s: SimState, who: VillagerId, r: Rng): Subject[] {
   if (mused) out.push({ key: `mused:${mused}`, about: `something he had been wondering about ${n}`, what: `Biscuit has been thinking this, and hasn’t said it to ${n}: “${mused}”`, can: ANY, pull: 0.8 });
   const before = g.talks.past.filter((p) => p.who === who).at(-1);
   if (before && s.hours - before.hours > DAY * 2 && !before.key.startsWith('again:') && !before.key.startsWith('rift:') && !before.key.startsWith('day:')) out.push({ key: `again:${before.id}`, about: before.about, what: `They talked about ${before.about} a few days ago, and Biscuit came away thinking: “${before.kept}” It comes up again.`, can: ANY, pull: 0.65, first: r.next() < 0.5 ? who : 'biscuit' });
+  // Otto has read them all, and has been waiting for somebody to talk to about them.
+  const page = g.shelf.past.at(-1);
+  if (page && s.hours - page.hours < DAY * 3) out.push({ key: `book:${page.id}:${who}`, about: bookOf(page.book).title, what: `Biscuit is reading ${bookOf(page.book).title}, ${bookOf(page.book).of}. ${who === 'otto' ? 'Otto lent it to him and knows it well.' : `${n} hasn’t read it.`} The part called “${page.name}” left him thinking: “${page.made}”`, can: ANY, pull: who === 'otto' ? 0.85 : 0.45 });
   const made = g.creations.at(-1);
   if (made && s.hours - made.made < DAY * 12) out.push({ key: `made:${made.id}:${who}`, about: made.design.name, what: `Biscuit thought of ${made.design.name} himself and built it. ${n} has seen it.`, can: ANY, pull: 0.5, first: who });
   // They have days of their own, and it isn't always about him.

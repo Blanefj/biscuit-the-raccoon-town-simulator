@@ -11,6 +11,7 @@ import { learned, now as soNow, tinker, toss, wellbeing } from './rules';
 import { carryOn, checkScheme, dreams, hatch, lookAbout, mutter, noted, puzzled, testDue } from './aims';
 import { buggy, checkProgram } from './code';
 import { nextLine, sense, sitBy, stageOf, tellHim } from './loss';
+import { openBook, readIt, shutBook } from './books';
 import { begin as sitDown, partWays, sayIt, speak } from './talks';
 import { confide, dwell, front, tellStory } from './story';
 import { pulse, riftWith, stir, talked, warm } from './heart';
@@ -470,6 +471,7 @@ export class Simulation {
     } else this.think(step.think);
     if (d.id === 'lookin') sitBy(this.state);
     if (d.id === 'chat' && d.who) sitDown(this.state, d.who);
+    if (d.id === 'read') openBook(this.state);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
@@ -584,6 +586,7 @@ export class Simulation {
       if (d.id === 'chat' && d.who) letSlip(s, d.who, this.rng, this.ways);
       if (d.id === 'fish') emptyRiver(s, this.ways);
       if (d.id === 'lookin') leaveKite(s, this.rng, this.mark, (t) => this.think([t]));
+      if (d.id === 'read') shutBook(s, this.mark, (t) => this.think([t]));
       noted(s, this.rng, d, this.mark);
     }
   }
@@ -680,6 +683,12 @@ export class Simulation {
     if (secs === null) return false;
     s.doing!.left = s.doing!.total = secs;
     speak(s, 0, (line) => this.think([line]));
+    return true;
+  }
+  /** What he makes of the page in front of him, once he has sat down with it. */
+  offerPassage(id: number, book: string, part: number, name: unknown, made: unknown, felt: unknown, whole: unknown, about: unknown, belief: unknown, then: unknown): boolean {
+    if (!readIt(this.state, id, book, part, name, made, felt, whole, about, belief, then)) return false;
+    this.think([`“${name}.” Right then.`]);
     return true;
   }
   /** What he says to Fergus, sitting by him. */
