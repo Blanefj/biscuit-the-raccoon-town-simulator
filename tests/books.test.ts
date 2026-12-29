@@ -149,6 +149,11 @@ describe('his books', () => {
     const l = shelf(end).now!;
     const all = { ...said, whole: WHOLE, touches: 'others', believes: 'I think most people want one more than they’ve got.', next: l.could[2] };
     expect(await readPage(ask(all), end.state, l)).toMatchObject({ whole: WHOLE, about: 'others', then: l.could[2] });
+    // He doesn't say the same of every book.
+    end.state.growth.shelf.wholes = [{ book: 'tao', text: WHOLE, hours: 1, times: 1 }];
+    expect(await readPage(ask(all), end.state, l)).toMatchObject({ made: said.made, whole: null });
+    expect(user).toContain('what_he_said_of_other_books');
+    end.state.growth.shelf.wholes = [];
     expect(await readPage(ask({ ...all, believes: 'The book says people are greedy.' }), end.state, l)).toMatchObject({ whole: WHOLE, about: null, belief: null });
   });
   it('go the same way for everyone who watches', async () => {
