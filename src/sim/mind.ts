@@ -6,6 +6,8 @@ import { canPot, canTend, droops } from './bonsai';
 import { canAsk, canLook } from './riddles';
 import { seasonOf } from './calendar';
 import { canRoll, canTrack } from './seasons';
+import { calls, canGo, GOES, onNow } from './fair';
+import { canVisit, unmet } from './newcomer';
 import { canArrange, canFurnish } from './home';
 import { canDonate, canHunt, gaps, hasGiftFor, HUNTS, sinceHunt } from './museum';
 import { canFeed, canFetch, canKnead, canLoaf, hasLoafFor, peckish, stuck } from './sourdough';
@@ -150,6 +152,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   } else if (act.id === 'read' && g.shelf.book && pageDue(s)) { score = (score + 0.05) * (PAGE + itch(pageWaits(s))) * atEase(s) * clamp(s.needs.fun * 2.5, 0.3); why.push([3, 'he wants to know what his book says next']); }
   // What belongs to one time of year won't wait, and he can feel it.
   else if (act.season && !act.undated) { score = (score + 0.05) * (s.lastDone[act.id] === undefined ? 5 : 3.4) * atEase(s); }
+  else if (act.id === 'campfire') { score = (score + 0.1) * (unmet(s) ? 9 : 4.5) * atEase(s); why.push([4, unmet(s) ? 'there’s smoke by the river, and nobody lives there' : 'he likes it by Tam’s fire']); }
+  else if (GOES[act.id]) { const e = onNow(s); score = (score + 0.25) * (e?.kind === 'feast' ? 9 : s.me ? 8 : 5) * atEase(s); why.push([4, e ? calls(e).replace(/^[TE](?=he|very)/, (c) => c.toLowerCase()) : 'there’s something on']); }
   else if (act.id === 'furnish') { score = (score + 0.05) * 4 * atEase(s); why.push([3, 'he has thought of something to make for his house']); }
   else if (act.id === 'arrange') { score = (score + 0.05) * 4.2 * atEase(s); why.push([3, 'he keeps thinking about where things go in his house']); }
   else if (act.id === 'donate') { score = (score + 0.05) * 5 * atEase(s); why.push([3.2, 'he has found something, and there’s a gap for it in the museum']); }
@@ -250,6 +254,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     score *= asked ? 2.6 : 1.7;
     why.push([3.3, asked ? 'he has a loaf of his own bread, and nobody knows bread like Marnie' : `he has a loaf of his own bread to share with ${villager(who).name}`]);
   } else if (act.id === 'chat' && who === 'marnie' && stuck(s)) { score *= 1.8; why.push([3.3, 'his bread keeps going wrong, and Marnie would know why']); }
+  // The busier the town is, the easier it is to forget somebody. He misses the ones he likes.
+  if (act.id === 'chat' && who && !s.me && s.friends[who] > 0.3 && who !== s.lost?.who) { const gap = s.hours - (g.heart.seen[who] ?? s.hours); if (gap > 30) { score *= 1 + Math.min(0.8, (gap - 30) / 60); why.push([1.5, `he hasn’t had a proper talk with ${villager(who).name} for a while`]); } }
   if (act.id === 'chat' && who && hasGiftFor(s, who)) { score = (score + 0.05) * 1.9; why.push([3.4, `he has something he found for ${villager(who).name}`]); }
   if (act.id === 'chat' && who && s.growth.pastry.share) { score *= 1.6; why.push([3.3, 'he has pastry to hand round']); }
   if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
@@ -293,6 +299,8 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'jar' && !canFetch(s)) return false;
   if (act.season) { const now = seasonOf(s); if (now ? !act.season.includes(now) : !act.undated) return false; }
   if (act.id === 'snowman' && !canRoll(s)) return false;
+  if (act.id === 'campfire' && !canVisit(s)) return false;
+  if (GOES[act.id] && !canGo(s, act.id)) return false;
   if (act.id === 'furnish' && !canFurnish(s)) return false;
   if (act.id === 'arrange' && !canArrange(s)) return false;
   if (act.id === 'donate' && !canDonate(s)) return false;
@@ -360,6 +368,7 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
   if (worn) options.push({ ...weigh(s, actOf(s, 'mend', worn.id), null, worn.id), thing: worn.id });
   if (s.weather.kind !== 'rain') for (const n of s.neighbours) {
     // Someone who understands doesn't go up for a chat.
+    if (n.down === 'gone') continue;
     if (n.down && stageOf(s.lost, s.me ?? 'biscuit') >= 3) continue;
     if (entranced(s, n.id)) continue;
     if (!n.home && !n.walking) options.push(weigh(s, activity('chat'), n.id, null, me));

@@ -18,7 +18,7 @@ const POSE: Partial<Record<Pose, readonly [Cue, number, number]>> = {
   read: ['page', 6, 12], sleep: ['snore', 3.6, 4.4], sniff: ['sniff', 1.2, 2.4], dance: ['step', 0.4, 0.4], cheer: ['chirrup', 1.6, 2.6], wave: ['hello', 9, 9], chat: ['mumble', 1.1, 2.4],
 };
 /** Marnie is bright, Otto is deep, and Biscuit is somewhere in the middle. */
-export const VOICES: Record<string, number> = { marnie: 1.25, otto: 0.62, wren: 1.45, fergus: 0.78, biscuit: 1 };
+export const VOICES: Record<string, number> = { marnie: 1.25, otto: 0.62, wren: 1.45, fergus: 0.78, tam: 0.92, biscuit: 1 };
 /** How far he walks between one paw and the next. */
 export const STRIDE = Math.PI / 0.17;
 

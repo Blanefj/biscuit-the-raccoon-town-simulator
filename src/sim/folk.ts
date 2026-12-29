@@ -9,16 +9,18 @@ import type { Doing, LifeEvent, Mind, Needs, Neighbour, SimState } from './state
 import { WELL, type Pt } from './town';
 import { entranced, RING } from './calling';
 import { atan2 } from './exact';
-import { slotAt, villager, VILLAGERS, type Villager, type VillagerId } from './villagers';
+import { GOES, keyOf, LOOKS_AT, onToday, standFor } from './fair';
+import { slotAt, villager, townsfolk, type Villager, type VillagerId } from './villagers';
 
 const NATURE: Record<string, Temperament> = {
   marnie: { curious: 0.5, lazy: 0.2, social: 0.85, foodie: 0.8, tidy: 0.8 },
   otto: { curious: 0.9, lazy: 0.5, social: 0.3, foodie: 0.5, tidy: 0.7 },
   wren: { curious: 0.6, lazy: 0.15, social: 0.55, foodie: 0.45, tidy: 0.6 },
   fergus: { curious: 0.4, lazy: 0.9, social: 0.7, foodie: 0.6, tidy: 0.35 },
+  tam: { curious: 0.7, lazy: 0.35, social: 0.75, foodie: 0.55, tidy: 0.3 },
 };
 /** Inventing, building and programming still belong to Biscuit alone. */
-const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly', 'wheel', 'pastry', 'pot', 'tend', 'riddle', 'guesses', 'jar', 'feed', 'knead', 'loaf', 'snowman', 'bugs', 'comb', 'fossick', 'donate', 'furnish', 'arrange']);
+const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly', 'wheel', 'pastry', 'pot', 'tend', 'riddle', 'guesses', 'jar', 'feed', 'knead', 'loaf', 'snowman', 'bugs', 'comb', 'fossick', 'donate', 'furnish', 'arrange', 'campfire']);
 /** Ticks between turns when standing still. Divides a second exactly. */
 const STRIDE = 10;
 const AT_HOME: ReadonlySet<string> = new Set(['bed', 'pantry', 'homeWindow']);
@@ -37,7 +39,7 @@ function newMind(town: SimState, v: Villager, n: Neighbour): Mind {
     needs: { hunger: 0.6, energy: 0.9, fun: 0.6, social: 0.6, comfort: 0.8, curiosity: 0.55 },
     spirits: 0.1, doing: null, aside: null, route: [], thought: { text: 'Morning.', n: 0 }, butterfly: null, nextWhim: town.hours + 0.5,
     lastDone: {}, timesDone: {}, placeLove: {}, foodLove: {}, lastGreeted: {}, memories: [], today: [], tally: {}, growth: newGrowth(town.hours),
-    friends: Object.fromEntries(['biscuit', ...VILLAGERS.map((o) => o.id)].filter((id) => id !== v.id).map((id) => [id, id === 'biscuit' ? town.friends[v.id] : 0.2])) as Mind['friends'],
+    friends: Object.fromEntries(['biscuit', ...townsfolk(town).map((o) => o.id)].filter((id) => id !== v.id).map((id) => [id, id === 'biscuit' ? town.friends[v.id] : 0.2])) as Mind['friends'],
   };
 }
 
@@ -55,7 +57,7 @@ export function viewOf(town: SimState, id: VillagerId): SimState {
   const mind = town.folk![id]!;
   if (!Object.prototype.hasOwnProperty.call(mind, 'hours')) {
     const shared: Record<string, () => unknown> = {
-      version: () => town.version, lost: () => town.lost, calling: () => town.calling, me: () => id, hours: () => town.hours, weather: () => town.weather, snow: () => town.snow, epoch: () => town.epoch, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
+      version: () => town.version, lost: () => town.lost, calling: () => town.calling, me: () => id, hours: () => town.hours, weather: () => town.weather, snow: () => town.snow, epoch: () => town.epoch, snowDay: () => town.snowDay, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
       neighbours: () => [...town.neighbours.filter((n) => n.id !== id), biscuit(town)],
     };
     for (const [key, get] of Object.entries(shared)) Object.defineProperty(mind, key, { get });
@@ -66,7 +68,7 @@ export function viewOf(town: SimState, id: VillagerId): SimState {
 /** Handed the class to build on, so that this file and the simulation don't have to load each other in a circle. */
 export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks: number, fused: number): void }[] {
   town.folk ??= {};
-  for (const v of VILLAGERS) {
+  for (const v of townsfolk(town)) {
     const mind = (town.folk[v.id] ??= newMind(town, v, town.neighbours.find((n) => n.id === v.id)!));
     // Minds from before a field existed pick up its default.
     const blank = newGrowth(town.hours);
@@ -158,6 +160,7 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
       if (d.id === 'visit' && !made) return this.choose();
       const to = made ? { x: made.x + 24, y: made.y + 6 }
         : d.id === 'work' ? slotAt(this.me, s.hours % 24)[1]
+        : standFor(this.me.id, d.id) ? standFor(this.me.id, d.id)!
         : d.id === 'sleepwalk' ? RING[this.me.id]
         : AT_HOME.has(at) || d.id === 'shelter' ? homeOf(this.me)
         : null;
@@ -172,6 +175,7 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
       const s = this.state;
       if (d.id === 'sleepwalk') s.body.heading = atan2(WELL.y - s.body.y, WELL.x - s.body.x);
       if (d.id === 'work') s.body.heading = slotAt(this.me, s.hours % 24)[1].face;
+      if (GOES[d.id]) { s.growth.fair.went = keyOf(s, onToday(s) ?? { kind: GOES[d.id]!, from: 0, to: 0 }); const p = LOOKS_AT[d.id]!; s.body.heading = atan2(p.y - s.body.y, p.x - s.body.x); }
       const made = d.id === 'visit' ? creation(this.town, d.thing) : null;
       if (made) visited(this.town, this.me.id, this.me.name, made, () => {});
     }
@@ -186,5 +190,5 @@ export function makeFolk(Base: typeof Simulation, town: SimState): { turn(ticks:
     protected override followUp(): void {}
     protected override live(): void {}
   }
-  return VILLAGERS.map((v) => new Folk(town, v.id));
+  return townsfolk(town).map((v) => new Folk(town, v.id));
 }

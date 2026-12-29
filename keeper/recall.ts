@@ -1,6 +1,6 @@
 import { FOODS_LIKED, PLACES_LIKED } from './likes';
 import { lastNight } from '../src/sim/murk';
-import { VILLAGERS } from '../src/sim/villagers';
+import { VILLAGERS, townsfolk } from '../src/sim/villagers';
 import type { Memory, SimState } from '../src/sim/state';
 import type { Could } from '../src/sim/will';
 
@@ -48,7 +48,7 @@ export function learned(s: SimState, about: string, turn: number): string | unde
 export const enough = (s: SimState): string[] => s.growth.interests.map((i) => i.name).filter((n) => s.growth.will.mused.slice(-5).filter((m) => touches(m, n)).length >= 2);
 /** Friends he hasn't had a word with for a day or more. */
 export function notSeen(s: SimState): string[] {
-  return VILLAGERS.filter((v) => v.id !== s.lost?.who && s.hours - (s.lastGreeted[v.id] ?? -Infinity) > 24 && s.lastGreeted[v.id] !== undefined).map((v) => `${v.name}, last seen ${dayOf(s, s.lastGreeted[v.id]!)}`);
+  return townsfolk(s).filter((v) => v.id !== s.lost?.who && s.hours - (s.lastGreeted[v.id] ?? -Infinity) > 24 && s.lastGreeted[v.id] !== undefined).map((v) => `${v.name}, last seen ${dayOf(s, s.lastGreeted[v.id]!)}`);
 }
 /** The two places and foods he likes best, and the one of each he likes least. */
 export function tastes(s: SimState): string {

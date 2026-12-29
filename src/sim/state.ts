@@ -1,3 +1,4 @@
+import type { Camp } from './newcomer';
 import type { Growth } from './growth';
 import type { Mood, Pose } from './poses';
 import type { Building, SpotId } from './spots';
@@ -66,7 +67,7 @@ export interface Body {
   travelled: number;
   inside: Building | null;
 }
-export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[]; /** Died, and where that leaves the body. */ down?: 'lying' | 'buried' | 'taken'; /** Trying out something Biscuit made. */ visit?: { thing: number; until: number } | null }
+export interface Neighbour { id: VillagerId; x: number; y: number; heading: number; travelled: number; walking: boolean; home: boolean; slot: number; talking: number; route: Pt[]; /** Died, and where that leaves the body. */ down?: 'lying' | 'buried' | 'taken' | 'gone'; /** Trying out something Biscuit made. */ visit?: { thing: number; until: number } | null }
 
 /** What makes one creature itself. Biscuit keeps these at the top of the state, and each neighbour has a set in `folk`. */
 export type Mind = Pick<SimState, 'body' | 'needs' | 'spirits' | 'doing' | 'aside' | 'route' | 'thought' | 'butterfly' | 'nextWhim' | 'lastDone' | 'timesDone' | 'placeLove' | 'foodLove' | 'friends' | 'lastGreeted' | 'memories' | 'today' | 'tally' | 'growth'> & { rng: number };
@@ -81,6 +82,10 @@ export interface SimState {
   snow?: number;
   /** What the clock on the wall said at hour 0, in milliseconds, which is how the town knows what time of year it is. */
   epoch?: number;
+  /** The day the town stops for the first proper snow of a winter. */
+  snowDay?: number;
+  /** Somebody new by the river. */
+  camp?: Camp;
   body: Body;
   needs: Needs;
   /** Lift or dip left by recent events, -1 to 1, fading back to 0. */

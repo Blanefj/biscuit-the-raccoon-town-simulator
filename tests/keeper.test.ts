@@ -294,7 +294,7 @@ describe('moving in', () => {
     for (let i = 0; i < 24 * 60 * 2 * 4; i++) sim.step(10);
     const state = sim.save() as Partial<SimState>;
     delete state.growth;
-    state.friends = { marnie: 0.61, otto: 0.2, wren: 0.1, fergus: 0.05 };
+    state.friends = { marnie: 0.61, otto: 0.2, wren: 0.1, fergus: 0.05, tam: 0 };
     return { state: state as SimState, at: NOON - 1000 };
   };
   it('carries over his age, friends and diary, and starts from now', async () => {

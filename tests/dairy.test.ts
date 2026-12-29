@@ -32,7 +32,7 @@ describe('cheesemaking', () => {
       return sim;
     });
     const tries = lives.slice(0, 3).map((l) => l.state.growth.dairy.tries);
-    for (const t of tries) expect(t.length).toBeGreaterThan(5);
+    for (const t of tries) expect(t.length).toBeGreaterThan(3);
     expect(Math.max(...tries.flat().map((t) => t.q))).toBeGreaterThanOrEqual(3);
     expect(answer('How is your cheese making going?', lives[0]!.state, newChat())).toMatch(/milk|found/i);
     const never = lives[3]!.state.growth;

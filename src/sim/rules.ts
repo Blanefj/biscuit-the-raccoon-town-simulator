@@ -22,7 +22,7 @@ const GROUPS = {
 } as const;
 type Group = keyof typeof GROUPS;
 export type To = Group | `see:${(typeof VILLAGERS)[number]['id']}`;
-export const TOS: readonly To[] = [...(Object.keys(GROUPS) as Group[]), ...VILLAGERS.map((v) => `see:${v.id}` as const)];
+export const TOS: readonly To[] = [...(Object.keys(GROUPS) as Group[]), ...VILLAGERS.filter((v) => v.id !== 'tam').map((v) => `see:${v.id}` as const)];
 const SAY_TO: Record<Group, string> = { snacking: 'find a snack', playing: 'play', pottering: 'potter about', making: 'make things', wondering: 'look things up', scheming: 'get on with a plan', resting: 'have a lie down' };
 
 export interface Rule {

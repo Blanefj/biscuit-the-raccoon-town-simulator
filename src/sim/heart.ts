@@ -8,7 +8,7 @@ import { exp } from './exact';
 import type { Mark } from './growth';
 import type { Rng } from './rng';
 import type { SimState } from './state';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, townsfolk, type VillagerId } from './villagers';
 
 /** Whose doing it was. */
 export type Side = 'his' | 'theirs';
@@ -68,7 +68,7 @@ export function warm(s: SimState, who: VillagerId, by: number): void {
 export const riftWith = (s: SimState, who: VillagerId | null | undefined): Rift | null => (who && !s.me && who !== s.lost?.who ? s.growth.heart.rifts[who] ?? null : null);
 export const isShy = (s: SimState, r: Rift): boolean => s.hours < r.shy;
 /** For the page, and for whoever helps him think. */
-export const rifts = (s: SimState): { who: VillagerId; name: string; rift: Rift }[] => VILLAGERS.flatMap((v) => { const rift = riftWith(s, v.id); return rift ? [{ who: v.id, name: v.name, rift }] : []; });
+export const rifts = (s: SimState): { who: VillagerId; name: string; rift: Rift }[] => townsfolk(s).flatMap((v) => { const rift = riftWith(s, v.id); return rift ? [{ who: v.id, name: v.name, rift }] : []; });
 
 /** It has gone wrong between them. How they feel about him changes too. */
 export function upset(s: SimState, who: VillagerId, side: Side, about: string, what: string, note: string, mark: Mark): boolean {
@@ -194,7 +194,7 @@ export function pulse(s: SimState, r: Rng, mark: Mark): void {
   const h = s.growth.heart;
   h.tide *= exp(-1 / FADE);
   h.on = h.on.filter((x) => s.hours - x.at < STAYS);
-  for (const v of VILLAGERS) {
+  for (const v of townsfolk(s)) {
     if (v.id === s.lost?.who) continue;
     // Whatever it was about, it isn't about that any more. And nobody can drop in on someone the well has.
     if (s.calling?.taken.some((x) => x.who === v.id)) { h.seen[v.id] = s.hours; delete h.rifts[v.id]; continue; }

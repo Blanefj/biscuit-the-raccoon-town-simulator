@@ -114,8 +114,8 @@ export const shut = (s: SimState, shop: PlaceId): boolean => { const by = KEEPS[
 /** Walking in their sleep, or standing there. */
 export const entranced = (s: SimState, who: VillagerId): boolean => { const h = s.hours % 24; return h >= 1 && h < 3.3 && !!s.calling?.walkers.includes(who); };
 /** Where each of them stands. */
-export const RING: Record<VillagerId, Pt> = { marnie: { x: 1072, y: 792 }, otto: { x: 1120, y: 806 }, wren: { x: 1168, y: 792 }, fergus: { x: 1120, y: 806 } };
-export const DOORSTEP: Record<VillagerId | 'biscuit', Pt> = { marnie: { x: 1360, y: 520 }, otto: { x: 880, y: 500 }, wren: { x: 1570, y: 790 }, fergus: { x: 1570, y: 790 }, biscuit: { x: 460, y: 510 } };
+export const RING: Record<VillagerId, Pt> = { marnie: { x: 1072, y: 792 }, otto: { x: 1120, y: 806 }, wren: { x: 1168, y: 792 }, fergus: { x: 1120, y: 806 }, tam: { x: 1096, y: 806 } };
+export const DOORSTEP: Record<VillagerId | 'biscuit', Pt> = { marnie: { x: 1360, y: 520 }, otto: { x: 880, y: 500 }, wren: { x: 1570, y: 790 }, fergus: { x: 1570, y: 790 }, tam: { x: 1676, y: 1074 }, biscuit: { x: 460, y: 510 } };
 export const speaking = (s: SimState): string | null => { const v = s.calling?.voice; return v && s.hours - v.at < 0.14 ? v.text : null; };
 /** How afraid he is, for his face and his choices. */
 export const dread = (s: SimState): number => (s.me ? 0 : s.calling?.fear ?? 0);
@@ -201,6 +201,7 @@ const GONE: Partial<Record<VillagerId, string>> = {
   marnie: 'The bakery’s shut. It’s never shut. There’s a tray of buns in the window from yesterday, and no Marnie. There are wet footprints from the door to the well. They only go one way.',
   otto: 'The library’s dark. Otto’s glasses are on the step, folded up. The page he was on is wet. There are footprints from the door to the well, and they only go one way.',
   wren: 'Wren isn’t in the garden and isn’t at the café. The watering can is by the well, full to the top. I don’t think it was Wren who filled it.',
+  tam: 'Tam isn’t by the river. The kettle had boiled dry. There are wet footprints going up to the well, and otters like water, so I told myself that was all it was.',
 };
 const AFTER = ['It was only a minute, wasn’t it?', 'It’s so loud up here.', 'I keep counting stairs.', 'I don’t think I’m thirsty any more.', 'Somebody was very kind to me down there.', 'Were there always this many colours?'];
 

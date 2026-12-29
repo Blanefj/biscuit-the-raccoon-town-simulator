@@ -10,7 +10,7 @@ import { riftWith, soften, warm } from './heart';
 import type { Rng } from './rng';
 import type { SimState } from './state';
 import { about, alive, bare, KIND_NAMES, KINDS, thingOf, THINGS, type Kind, type Thing } from './things';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, townsfolk, type VillagerId } from './villagers';
 
 /** What can become of a thing he has found. */
 export type Fate = 'museum' | 'home' | VillagerId;
@@ -109,7 +109,7 @@ export function look(s: SimState, r: Rng, act: string, mark: Mark, think: Think)
 }
 
 /** Whoever he could give something to: somebody he likes, who is here. */
-const friends = (s: SimState): VillagerId[] => VILLAGERS.map((v) => v.id).filter((id) => s.lost?.who !== id && s.friends[id] > 0.3 && !s.calling?.taken.some((t) => t.who === id));
+const friends = (s: SimState): VillagerId[] => townsfolk(s).map((v) => v.id).filter((id) => s.lost?.who !== id && s.friends[id] > 0.3 && !s.calling?.taken.some((t) => t.who === id));
 /** He has sat down in the back room with it. */
 export function sitOver(s: SimState): void {
   const m = s.growth.museum;

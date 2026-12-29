@@ -14,6 +14,7 @@ import { styleText, treeText } from '../sim/bonsai';
 import { answerTo, riddleText } from '../sim/riddles';
 import { alive, thingOf } from '../sim/things';
 import { Shelf } from './shelf';
+import { calls, onToday } from '../sim/fair';
 import { keepsakes, keepsakeText, roomText, SLOTS } from '../sim/home';
 import { jarText, loafText } from '../sim/sourdough';
 import { CAME, wheelText } from '../sim/pastry';
@@ -26,7 +27,7 @@ import { listing, type Program } from '../sim/code';
 import { sureness } from '../sim/self';
 import { NEEDS, type FoodId, type Need, type SimState } from '../sim/state';
 import { place, type PlaceId } from '../sim/town';
-import { villager, VILLAGERS } from '../sim/villagers';
+import { villager, townsfolk } from '../sim/villagers';
 
 const NEED_LABEL: Record<Need, string> = { hunger: 'Fed', energy: 'Rested', fun: 'Amused', social: 'Company', comfort: 'Cosy', curiosity: 'Curiosity' };
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -170,8 +171,11 @@ export class Card {
       bar.classList.toggle('low', v < 30);
     }
     // Text only changes when something happens, so rebuild it only then.
+    const on = onToday(s);
+    $('card-today').hidden = !on;
+    if (on) $('card-today').textContent = `Today in Mossbell: ${calls(on)}.`;
     const now = doingNow(s);
-    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${VILLAGERS.map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${VILLAGERS.map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${townsfolk(s).map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${townsfolk(s).map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -183,7 +187,7 @@ export class Card {
     $('card-tempted').textContent = tempted.length ? `He also considered ${tempted.join(' and ')}.` : '';
     const died = (id: string): boolean => s.lost?.who === id && stageOf(s.lost, 'biscuit') === 4;
     const missing = (id: string): boolean => !!s.calling?.taken.some((t) => t.who === id && t.known);
-    $('friends').replaceChildren(...VILLAGERS.map((v) => item(`${v.name}, ${v.job}`, died(v.id) ? 'Died. He still thinks of him.' : missing(v.id) ? (s.calling!.drowned === null ? 'Missing' : 'Gone for good') : `${bond(s.friends[v.id])}${riftWith(s, v.id) ? ', but it’s awkward just now' : ''}`)));
+    $('friends').replaceChildren(...townsfolk(s).map((v) => item(`${v.name}, ${v.job}`, died(v.id) ? 'Died. He still thinks of him.' : missing(v.id) ? (s.calling!.drowned === null ? 'Missing' : 'Gone for good') : `${bond(s.friends[v.id])}${riftWith(s, v.id) ? ', but it’s awkward just now' : ''}`)));
 
     const top = <K extends string>(love: Partial<Record<K, number>>): K | null => {
       const best = (Object.entries(love) as [K, number][]).sort((a, b) => b[1] - a[1])[0];
@@ -343,8 +347,8 @@ export class Card {
 
     // Each fold says the one thing most worth knowing, so that it needn't be opened.
     const line = (id: string, text: string): void => { $(`${id}-line`).textContent = text; };
-    const here = VILLAGERS.filter((v) => !died(v.id) && !missing(v.id));
-    const gone = VILLAGERS.filter((v) => missing(v.id)).map((v) => v.name);
+    const here = townsfolk(s).filter((v) => !died(v.id) && !missing(v.id));
+    const gone = townsfolk(s).filter((v) => missing(v.id)).map((v) => v.name);
     const awkward = here.filter((v) => riftWith(s, v.id)).map((v) => v.name);
     const closest = here.filter((v) => !riftWith(s, v.id)).sort((a, b) => s.friends[b.id] - s.friends[a.id])[0];
     line('friends', gone.length ? `${gone.join(' and ')} ${gone.length > 1 ? 'are' : 'is'} ${s.calling?.drowned === null ? 'missing' : 'gone'}` : `${closest ? `Closest to ${closest.name}` : ''}${closest && awkward.length ? ', ' : ''}${awkward.length ? `${closest ? 'awkward' : 'Awkward'} with ${awkward.join(' and ')}` : ''}`);

@@ -18,6 +18,8 @@ import { furnished, roomKey } from './furnish';
 import * as B from './buildings';
 import { ROOMS } from './interiors';
 import { shelves } from './pieces';
+import { FairView } from './fair';
+import { CampView } from './camp';
 import { C, mix, WHITE, YEAR, type Palette } from './palette';
 import { seasonOf, type Season } from '../sim/calendar';
 import { SNOWMAN } from '../sim/seasons';
@@ -73,6 +75,8 @@ export class TownView {
   private lightMap = RenderTexture.create({ width: WORLD.w / LIGHT_SCALE, height: WORLD.h / LIGHT_SCALE });
   readonly glowTexture = radialTexture();
   private readonly made = new Creations(this.objects, this.lights, this.glowTexture);
+  private readonly camp = new CampView(this.objects, this.lights, this.glowTexture);
+  private readonly fair = new FairView(this.objects, this.lights, this.glowTexture);
   private readonly below = new BelowView(this.objects, this.lights, this.glowTexture);
   private readonly calling = new CallingView(this.objects, this.lights, this.glowTexture);
   /** What is on the museum’s shelves. */
@@ -302,6 +306,8 @@ export class TownView {
     // The trees show what sort of day it is for a kite.
     const gust = 0.5 + windAt(s) * 1.4;
     this.made.update(s, dt, time, lampsOn(hour));
+    this.camp.update(s, time, lampsOn(hour));
+    this.fair.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);
     const deep = gloom(s);
     this.moon.alpha = (0.55 - 0.2 * lying) * lampsOn(hour) * (1 - 0.3 * deep);

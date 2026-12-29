@@ -14,7 +14,7 @@ import { stageOf } from './loss';
 import type { Rng } from './rng';
 import { QUIET } from './self';
 import type { SimState } from './state';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, townsfolk, type VillagerId } from './villagers';
 
 export type Kind = 'missing' | 'gone' | 'nearly' | 'home' | 'keeping' | 'well' | 'grief' | 'rift' | 'apart' | 'building' | 'low' | 'wish';
 /** What he might feel like doing about it. */
@@ -81,7 +81,7 @@ function reasons(s: SimState): Reason[] {
     add('grief', l.who, l.since, 0.22 + 0.7 * half(s.hours - l.since, 12) + shaken, `missing ${n}`, `${n} died, and Biscuit goes and sits by the grave.${shaken ? ' Somebody or something pushed the gravestone over.' : ''}`);
   }
   for (const r of rifts(s)) add('rift', r.who, r.rift.at, 0.7, `falling out with ${r.name}`, r.rift.side === 'his' ? `Biscuit upset ${r.name}. It was about ${r.rift.about}, and he hasn’t made it up yet.` : `Biscuit minded about ${r.rift.about}, and ${r.name} doesn’t know.`);
-  for (const v of VILLAGERS) {
+  for (const v of townsfolk(s)) {
     const seen = g.heart.seen[v.id];
     if (v.id !== l?.who && seen !== undefined && s.friends[v.id] > 0.6 && s.hours - seen > DAY * 3 && !c?.taken.some((t) => t.who === v.id)) add('apart', v.id, seen, 0.36, `not having seen ${v.name}`, `Biscuit hasn’t had a proper talk with ${v.name} for days, and they are good friends.`);
   }
@@ -103,7 +103,7 @@ export const mattering = (s: SimState): string[] => front(s).flatMap((m) => m.sa
 /** What he might do about it, in words that somebody else could choose between. */
 export function leansFor(s: SimState, m: Matter): { lean: Lean; label: string }[] {
   const out: { lean: Lean; label: string }[] = [];
-  const other = VILLAGERS.some((v) => canTell(s, m, v.id));
+  const other = townsfolk(s).some((v) => canTell(s, m, v.id));
   if (m.who && ['nearly', 'home', 'rift', 'apart'].includes(m.kind)) out.push({ lean: 'near', label: `spend time with ${villager(m.who).name}` });
   if (other) out.push({ lean: 'tell', label: 'tell a friend about it' });
   out.push({ lean: 'quiet', label: 'sit somewhere quiet and think' }, { lean: 'busy', label: 'keep his paws busy' });
@@ -112,7 +112,7 @@ export function leansFor(s: SimState, m: Matter): { lean: Lean; label: string }[
   return out;
 }
 export const canTell = (s: SimState, m: Matter, who: VillagerId): boolean => who !== m.who && who !== s.lost?.who && !m.told.includes(who) && s.friends[who] > 0.45 && !s.calling?.taken.some((t) => t.who === who) && !s.growth.heart.rifts[who];
-const BUSY = new Set(['build', 'gather', 'code', 'kite', 'wheel', 'pastry', 'tend', 'feed', 'knead', 'loaf', 'snowman', 'bugs', 'comb', 'fossick', 'donate', 'furnish', 'arrange', 'dairy', 'plan', 'mend', 'tidy']);
+const BUSY = new Set(['build', 'gather', 'code', 'kite', 'wheel', 'pastry', 'tend', 'feed', 'knead', 'loaf', 'snowman', 'bugs', 'comb', 'fossick', 'donate', 'furnish', 'listen', 'trade', 'contest', 'feast', 'arrange', 'dairy', 'plan', 'mend', 'tidy']);
 /** How much it draws him towards doing this. */
 export function drawn(s: SimState, act: string, who: VillagerId | null): { by: number; why: string } | null {
   for (const m of front(s)) {

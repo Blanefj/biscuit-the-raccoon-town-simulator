@@ -169,6 +169,7 @@ const MANNER: Record<VillagerId, string> = {
   otto: 'dry, careful and a bit formal. Otto takes a while to say what they mean, and is kinder than they sound',
   wren: 'quiet and practical. Wren notices things, doesn’t say much, and is blunt when it matters',
   fergus: 'slow and easy-going',
+  tam: 'cheerful and a bit restless. Tam has seen a lot of places, says less about them than you’d think, and is new here and knows it',
 };
 export const manner = (who: VillagerId): string => MANNER[who];
 /** What they really know and have been through. Nothing about what is down the well, because nobody does. Fergus and the nights only come into it if that is what it is about, or they come into everything. */
@@ -179,7 +180,8 @@ export function theirSide(s: SimState, who: VillagerId, what: string): string[] 
   if (c?.back.includes(who)) out.push(`The well took ${n} one night, and Biscuit got ${n} back. ${n} remembers hardly any of it: it was quiet, and it felt like a minute.`);
   if (c?.held.some((x) => x.who === who)) out.push(`The water nearly took ${n} one night, and Biscuit pulled ${n} out. ${n} doesn’t remember it, and only knows what Biscuit has said.`);
   if (c?.solved != null && /\bwell\b/.test(what)) out.push(s.growth.story.on.some((m) => m.kind === 'keeping' && m.told.includes(who)) ? `${n} knows that Biscuit goes to the well every night now, because Biscuit said so.` : `${n} has seen Biscuit going out before dawn, and doesn’t know why.`);
-  if (s.lost && /Fergus/.test(what)) out.push(`${n} misses Fergus too.`);
+  if (s.lost && /Fergus/.test(what)) out.push(who === 'tam' ? `${n} never met Fergus, and only knows what the others have said.` : `${n} misses Fergus too.`);
+  if (who === 'tam') out.push(s.camp?.stage === 'home' ? 'Tam came with a tent, and stayed, and lives on a boat now.' : 'Tam is camping by the river and hasn’t decided whether to stay.');
   for (const x of VILLAGERS) if (x.id !== who && c?.taken.some((y) => y.who === x.id)) out.push(`${n} is worried about ${x.name}, who is missing.`);
   return out;
 }

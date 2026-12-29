@@ -13,7 +13,7 @@ import { MOVES, SKIES, WHENS, WHERES } from '../src/sim/pastimes';
 import type { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
 import { PLACES } from '../src/sim/town';
-import { VILLAGERS } from '../src/sim/villagers';
+import { VILLAGERS, townsfolk } from '../src/sim/villagers';
 import { ask, lastJson, type Reply, type Send } from './claude';
 import type { Kind, Ledger } from './ledger';
 
@@ -229,7 +229,7 @@ Biscuit is about to become fascinated by something new, to do with "drawnTo". Ch
       const r = await this.call('aim', `${data({
         believes: believes(s), remembers: remembers(s), ...(strange(s).length ? { noticed_at_the_well: strange(s) } : {}), ...(wellFacts(s).length ? { knows_about_the_well: wellFacts(s) } : {}), interests: g.interests.map((i) => ({ name: i.name, wonders: i.questions.slice(0, 2) })), foundOut: o.known.slice(-8).map((k) => k.text), carrying: o.bag,
         lyingAbout: o.lying.filter((l) => l.by === 'biscuit').slice(-8).map((l) => ({ what: l.kind, where: l.spot, buried: l.buried })), made: g.creations.slice(-4).map((c) => c.design.name),
-        friends: Object.fromEntries(VILLAGERS.map((v) => [v.id, { job: v.job, closeness: round(s.friends[v.id]), likes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) > 0.25), dislikes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) < 0) }])),
+        friends: Object.fromEntries(townsfolk(s).map((v) => [v.id, { job: v.job, closeness: round(s.friends[v.id]), likes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) > 0.25), dislikes: KINDS.filter((k) => (o.tastes[`${v.id}:${k}`] ?? 0) < 0) }])),
         before: o.past.slice(-12).map((p) => ({ plan: p.name, worked: p.done })), mood: s.body.mood, lately: lately(s),
       })}\n${AIM_TASK}${s.below ? DROP_TASK : ''}`, 2500, AIM_SCHEMA);
       return !!r && sim.offerScheme(w.id, r);

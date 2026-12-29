@@ -19,6 +19,7 @@ export const LOOKS: Record<string, (p: Pen) => void> = {
   leafwreath: (p) => { for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; p.oval(Math.cos(a) * 9, Math.sin(a) * 9, 4, 2.4, [0xc8553a, 0xd9893a, 0xe0ad45][i % 3]!, 1, a + 1); } },
   snowflake: (p) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const [x, y] = [Math.cos(a), Math.sin(a)]; p.line([[0, 0], [x * 11, y * 11]], 2, 0xffffff).line([[x * 6 - y * 3, y * 6 + x * 3], [x * 8, y * 8], [x * 6 + y * 3, y * 6 - x * 3]], 1.4, 0xffffff); } },
   oldkite: (p) => p.poly([[0, -13], [9, -2], [0, 11], [-9, -2]], C.red).poly([[0, -13], [9, -2], [0, -2]], C.mustard).line([[0, -13], [0, 11]], 1, C.timberDark).curve([[0, 11], [5, 15], [1, 19], [6, 23]], 1.2, C.plum),
+  ribbon: (p) => p.poly([[-5, 2], [0, 5], [-2, 16], [-9, 13]], C.red).poly([[5, 2], [0, 5], [2, 16], [9, 13]], C.red).oval(0, -2, 9, 9, C.red).oval(0, -2, 6.4, 6.4, C.mustard).curve([[-3, -2], [0, -4], [3, -2]], 1.4, C.ink),
   copperpan: (p) => p.oval(-1, 2, 9.5, 9, 0xc9743f).oval(-1, 2, 7, 6.6, 0xe39a62).line([[5, -4], [12, -11]], 3.4, C.timberDark),
   wrongclock: (p) => p.oval(0, 0, 11, 11, C.timber).oval(0, 0, 8.8, 8.8, C.cream).line([[0, 0], [5.4, 1.6]], 1.6, C.ink).line([[0, 0], [1.6, 3.8]], 2, C.ink),
   jamjar: (p) => { for (const [x, c] of [[-4, C.pink], [0, C.mustard], [4, C.cream]] as const) p.line([[x * 0.4, -5], [x, -13]], 1.1, C.leaf).oval(x, -14, 2.6, 2.4, c); p.soft(-4, -8, 8, 8, 2, 0xcfe4e6, 0.9); },

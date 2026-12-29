@@ -8,6 +8,7 @@ import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
 import { answerTo, riddleText } from './sim/riddles';
 import { jarText, loafText } from './sim/sourdough';
+import { calls, onToday } from './sim/fair';
 import { roomText } from './sim/home';
 import { thingOf } from './sim/things';
 import { CAME, wheelText } from './sim/pastry';
@@ -23,7 +24,7 @@ import type { About } from './sim/self';
 import type { FoodId, Need, SimState } from './sim/state';
 import { place, PLACES, type PlaceId, type Pt } from './sim/town';
 import { wordsOf } from './sim/notes';
-import { villager, VILLAGERS, type VillagerId } from './sim/villagers';
+import { villager, VILLAGERS, townsfolk, type VillagerId } from './sim/villagers';
 import { doingNow } from './ui/watch';
 
 /**
@@ -105,6 +106,12 @@ function reply(q: string, s: SimState, n: number): string {
     if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
     return `It lives by my front door. It’s ${treeText(b.tree!)}. One day it’ll be ${styleText(b.tree!)}. I haven’t told it when.`;
   }
+  if (has(/\b(tam|otter|tent|camp\w*|newcomer|new neighbou?r)\b/) && s.camp?.met) return s.camp.stage === 'home' ? 'Tam? Tam lives here now. On a boat, with a chimney. I was there when it was only a tent.' : s.camp.stage === 'gone' ? 'Tam’s gone. There’s a square of yellow grass by the river. I check it.' : 'Tam’s camping by the river. Tam says it’s only for a bit. I’m not asking how long a bit is, in case it hears me.';
+  const f = g.fair;
+  if (has(/\b(juniper|squeezebox|music|tunes?|songs?)\b/) && f.tunes.length) return `Juniper’s tunes? I’ve got ${f.tunes.length === 1 ? 'one' : f.tunes.length} of them. The one in my head just now is “${f.tunes.at(-1)!}”.`;
+  if (has(/\b(pim|trader|cart)\b/) && f.met.includes('pim')) return 'Pim’s a mole with a cart. Pim doesn’t live anywhere, on purpose. I’ve thought about that a lot.';
+  if (has(/\b(contest|competition|ribbon|longest)\b/) && f.entered) return f.won ? `I’ve won the longest fish ${f.won === 1 ? 'once' : `${f.won} times`}. There’s a ribbon. I don’t like to go on about it. It’s red.` : 'I’ve been in the contest for the longest fish. I haven’t won. The fish and I are talking about it.';
+  if (has(/\b(birthday|party|festival|holiday|celebrat\w*|happening today|today in (town|mossbell))\b/)) { const on = onToday(s); if (on) return `${calls(on)}. I’ve been thinking about it since breakfast.`; }
   if (has(/\b(furniture|rug|blanket|shelf|decorat\w*|your (house|home|room|wall|bed))\b/) && !has(/\bwhere\b/)) {
     const room = roomText(s);
     const x = room[n % room.length]!;
@@ -270,7 +277,7 @@ function reply(q: string, s: SimState, n: number): string {
   // ---- Favourites and tastes
   if (has(/\b(food|eat|eating|snack|snacks|hungry|buns?|cheese|berries|fish|cocoa|carrots?|toast|scraps|bins?|dinner|lunch|breakfast|taste)\b/)) return food(s, q, n);
   if (has(/\b(friends?|friendly|neighbours?|neighbors?|who do you (like|know)|lonely|best friend|people)\b/)) {
-    const best = [...VILLAGERS].sort((a, b) => s.friends[b.id] - s.friends[a.id]);
+    const best = townsfolk(s).sort((a, b) => s.friends[b.id] - s.friends[a.id]);
     const good = best.filter((v) => s.friends[v.id] >= 0.35);
     return good.length ? `${list(good.map((v) => v.name))}. ${good.length > 1 ? `If I had to choose, ${good[0]!.name}, but don’t say so.` : 'It’s a short list, but it’s a good one.'}` : `I’m working on it. I know ${best[0]!.name} a bit.`;
   }

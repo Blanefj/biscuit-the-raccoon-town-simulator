@@ -38,6 +38,7 @@ export const FURNITURE: readonly Furniture[] = [
   f('leafwreath', 'wall', 'a ring of red leaves', 'plants', 'made', 'The tree had finished with them.', { needs: { string: 1 }, season: 'autumn' }),
   f('snowflake', 'wall', 'a big paper snowflake', 'weather', 'made', 'This one can’t melt. I checked by breathing on it.', { needs: { cloth: 1 }, season: 'winter' }),
   f('oldkite', 'wall', 'one of his kites', 'sky', 'kept', 'It’s having a rest from being up.', { when: (s) => s.growth.kites.goes.length > 8 }),
+  f('ribbon', 'wall', 'his ribbon for the longest fish', 'water', 'kept', 'It’s only a ribbon. I mention it to everybody who comes in, but it’s only a ribbon.', { when: (s) => s.growth.fair.won > 0 }),
   f('jamjar', 'sill', 'flowers in a jam jar', 'plants', 'made', 'They’re facing out. I think they miss it.', { needs: { glass: 1 }, season: 'spring' }),
   f('candle', 'sill', 'a candle in a cup', 'stories', 'made', 'It makes everything move a bit. I like that and I don’t.', { needs: { string: 1, glass: 1 } }),
   f('toyboat', 'sill', 'a boat about as big as a bun', 'water', 'made', 'It’s got a sail and nobody on it. I waved.', { needs: { wood: 1, cloth: 1 } }),

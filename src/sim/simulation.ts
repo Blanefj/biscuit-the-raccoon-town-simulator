@@ -20,7 +20,9 @@ import { potUp, spotDish, tend } from './bonsai';
 import { chalkUp, lookAt, passBy, spotSlate } from './riddles';
 import { seasonOf } from './calendar';
 import { firstFlakes, noticeYear, rollSnowman, settleSnow } from './seasons';
+import { celebrate, enter, GOES, listen, mind as mindFair, trade, went } from './fair';
 import { arrange, furnish, present } from './home';
+import { byTheFire, stepCamp, WHO } from './newcomer';
 import { canHunt, decideOn, handOver, HUNTS, look, openRoom, putAway, sitOver } from './museum';
 import { bakeLoaf, breakBread, feed, fetchJar, knead, spotJar } from './sourdough';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
@@ -70,6 +72,7 @@ export class Simulation {
     this.state = saved ? { ...fresh(seed), ...structuredClone(saved) } : fresh(seed);
     // A life from before he could grow starts with what it has already practised.
     this.state.growth = saved?.growth ? { ...newGrowth(this.state.hours), ...structuredClone(saved.growth), skills: { ...newGrowth(0).skills, ...saved.growth.skills } } : grownFrom(this.state);
+    this.state.friends.tam ??= 0;
     this.rng = new Rng(this.state.rng);
     // Tick-aligned work must land on the same ticks after a reload.
     this.ticks = Math.round((this.state.hours - CONFIG.time.startHour) / TICK_HOURS);
@@ -102,6 +105,8 @@ export class Simulation {
       stirWell(s, this.rng, this.ways);
       const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
+      if (stepCamp(s, this.mark, (t) => this.think([t]))) this.folk = null;
+      mindFair(s, this.rng, this.mark, (t) => this.think([t]));
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
       const woke = nightly(s, this.mark) ?? murky(s, this.mark);
@@ -573,6 +578,15 @@ export class Simulation {
     else if (d.id === 'guesses') lookAt(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'jar') fetchJar(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'snowman') rollSnowman(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'campfire') byTheFire(s, this.mark, (t) => this.think([t]));
+    else if (GOES[d.id]) {
+      const think = (t: string): void => this.think([t]);
+      went(s);
+      if (d.id === 'listen') listen(s, this.rng, this.mark, think);
+      else if (d.id === 'trade') trade(s, this.rng, this.mark, think);
+      else if (d.id === 'contest') enter(s, this.rng, this.mark, think);
+      else celebrate(s, this.mark, think);
+    }
     else if (d.id === 'furnish') furnish(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'arrange') arrange(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'donate') putAway(s, this.rng, this.mark, (t) => this.think([t]));
@@ -784,8 +798,8 @@ function fresh(seed: number): SimState {
     needs: { hunger: 0.5, energy: 0.92, fun: 0.6, social: 0.6, comfort: 0.8, curiosity: 0.55 },
     spirits: 0.1, doing: null, aside: null, route: [], thought: { text: 'Good morning, Mossbell.', n: 0 }, butterfly: null, nextWhim: hours + 0.3,
     lastDone: {}, timesDone: {}, placeLove: { bakery: 0.12 }, foodLove: {},
-    friends: { marnie: 0, otto: 0, wren: 0, fergus: 0 }, lastGreeted: {}, memories: [], today: [], sky: { sun: 0, cloud: 0, rain: 0, fog: 0, snow: 0 }, tally: {}, diary: [], diaryUsed: {}, growth: newGrowth(hours),
-    neighbours: VILLAGERS.map((v) => {
+    friends: { marnie: 0, otto: 0, wren: 0, fergus: 0, tam: 0 }, lastGreeted: {}, memories: [], today: [], sky: { sun: 0, cloud: 0, rain: 0, fog: 0, snow: 0 }, tally: {}, diary: [], diaryUsed: {}, growth: newGrowth(hours),
+    neighbours: VILLAGERS.filter((v) => v.id !== WHO).map((v) => {
       const slot = slotAt(v, hours);
       return { id: v.id, x: slot[1].x, y: slot[1].y, heading: slot[1].face, travelled: 0, walking: false, home: slot[2] ?? false, slot: v.day.indexOf(slot), talking: 0, route: [] };
     }),
