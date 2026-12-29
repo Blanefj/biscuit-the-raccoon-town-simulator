@@ -23,7 +23,8 @@ export const newYear = (): Year => ({ seen: [], snows: 0, snowman: null, melted:
 
 export const SNOWMAN: Pt = { x: 1046, y: 726 };
 const DEEP = 0.4;
-export const canRoll = (s: SimState): boolean => (s.snow ?? 0) > DEEP && !s.growth.year.snowman;
+/** Making one is an occasion, so he leaves a good while between them. */
+export const canRoll = (s: SimState): boolean => (s.snow ?? 0) > DEEP && !s.growth.year.snowman && s.hours - (s.lastDone.snowman ?? -999) > 240;
 export const canTrack = (s: SimState): boolean => (s.snow ?? 0) > 0.25;
 
 /** Once a second: snow lies and melts. The first winter that the town has a date for begins with the snow still to come. */

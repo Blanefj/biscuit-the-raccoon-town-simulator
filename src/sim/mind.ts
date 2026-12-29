@@ -6,6 +6,8 @@ import { canPot, canTend, droops } from './bonsai';
 import { canAsk, canLook } from './riddles';
 import { seasonOf } from './calendar';
 import { canRoll, canTrack } from './seasons';
+import { canArrange, canFurnish } from './home';
+import { canDonate, canHunt, gaps, hasGiftFor, HUNTS, sinceHunt } from './museum';
 import { canFeed, canFetch, canKnead, canLoaf, hasLoafFor, peckish, stuck } from './sourdough';
 import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
@@ -121,6 +123,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     score *= 1 + love * 0.7;
     if (love > 0.3) why.push([love * 2, `${placeId === 'house' ? 'home' : `the ${place(placeId).name.toLowerCase().replace('stargazing ', '')}`} is one of his favourite places`]);
   }
+  if (act.id === 'fish' && !s.me && gaps(s, 'fish')) { score *= 1.35; why.push([1.4, 'there are gaps in his museum']); }
   if (act.food) {
     // A mug of something won't do when he's properly hungry.
     if (s.needs.hunger < 0.3 && (act.gain.hunger ?? 0) < 0.25) score *= 0.3;
@@ -147,6 +150,10 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   } else if (act.id === 'read' && g.shelf.book && pageDue(s)) { score = (score + 0.05) * (PAGE + itch(pageWaits(s))) * atEase(s) * clamp(s.needs.fun * 2.5, 0.3); why.push([3, 'he wants to know what his book says next']); }
   // What belongs to one time of year won't wait, and he can feel it.
   else if (act.season && !act.undated) { score = (score + 0.05) * (s.lastDone[act.id] === undefined ? 5 : 3.4) * atEase(s); }
+  else if (act.id === 'furnish') { score = (score + 0.05) * 4 * atEase(s); why.push([3, 'he has thought of something to make for his house']); }
+  else if (act.id === 'arrange') { score = (score + 0.05) * 4.2 * atEase(s); why.push([3, 'he keeps thinking about where things go in his house']); }
+  else if (act.id === 'donate') { score = (score + 0.05) * 5 * atEase(s); why.push([3.2, 'he has found something, and there’s a gap for it in the museum']); }
+  else if (act.id !== 'fish' && HUNTS[act.id] && !s.me) { const g = gaps(s, act.id); score = (score + 0.05) * (g ? 3.4 + itch(sinceHunt(s) - 10) : 1) * atEase(s); if (g) why.push([2.9, 'there are gaps in his museum']); }
   else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
   else if (act.id === 'scheme') { score = (score + 0.05) * (g.doings.urges.length ? 6 : 4 + itch(s.hours - g.doings.last - 3)) * atEase(s); why.push([3, g.doings.urges.length ? 'something has happened, and he means to do something about it' : 'he’s got a feeling there’s something he wants to do']); }
   else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
@@ -161,7 +168,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'guesses') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'somebody might have had a go at his riddle']); }
   else if (act.id === 'tend') { score = (score + 0.05) * (droops(s) ? 5.5 : 3.6) * atEase(s); why.push([3, droops(s) ? 'his little tree is drooping' : 'he wants to see how his little tree is getting on']); }
   else if (act.id === 'wheel') { score = (score + 0.05) * (g.pastry.made ? 4 : 4.5) * atEase(s); why.push([3, g.pastry.wheel ? 'he has thought of something to change about his pastry wheel' : 'he wishes he had a pastry wheel, and he has the bits']); }
-  else if (act.id === 'pastry') { score = (score + 0.05) * (g.pastry.baked ? 4.5 : 5.5) * atEase(s); why.push([3, 'he has a pastry wheel and it wants using']); }
+  else if (act.id === 'pastry') { score = (score + 0.05) * (g.pastry.baked ? 2 + 2.5 * exp(-g.pastry.baked / 30) : 5.5) * atEase(s); why.push([3, 'he has a pastry wheel and it wants using']); }
   else if (act.id === 'kite') { score = (score + 0.05) * (g.kites.made ? 2.4 : 3) * atEase(s); why.push([3, g.kites.kite ? 'he has thought of something to change about his kite' : g.kites.made ? 'he hasn’t got a kite at the moment' : 'he thinks he could make a kite']); }
   else if (act.id === 'fly') { score = (score + 0.05) * (1.6 + 2.6 * windFor(s, g.kites.where)) * atEase(s); why.push([3, windFor(s, g.kites.where) > 0.45 ? 'there’s some wind about, and he has a kite' : 'he wants to see what his kite does']); }
   else if (act.id === 'tinker') { score = (score + 0.05) * 3; why.push([3, 'he wants to see whether his own rules are any good']); }
@@ -243,6 +250,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     score *= asked ? 2.6 : 1.7;
     why.push([3.3, asked ? 'he has a loaf of his own bread, and nobody knows bread like Marnie' : `he has a loaf of his own bread to share with ${villager(who).name}`]);
   } else if (act.id === 'chat' && who === 'marnie' && stuck(s)) { score *= 1.8; why.push([3.3, 'his bread keeps going wrong, and Marnie would know why']); }
+  if (act.id === 'chat' && who && hasGiftFor(s, who)) { score = (score + 0.05) * 1.9; why.push([3.4, `he has something he found for ${villager(who).name}`]); }
   if (act.id === 'chat' && who && s.growth.pastry.share) { score *= 1.6; why.push([3.3, 'he has pastry to hand round']); }
   if (act.id === 'chat' && who && s.growth.dairy.share) { score *= 1.6; why.push([3.3, 'he wants somebody to try his cheese']); }
 
@@ -285,6 +293,10 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'jar' && !canFetch(s)) return false;
   if (act.season) { const now = seasonOf(s); if (now ? !act.season.includes(now) : !act.undated) return false; }
   if (act.id === 'snowman' && !canRoll(s)) return false;
+  if (act.id === 'furnish' && !canFurnish(s)) return false;
+  if (act.id === 'arrange' && !canArrange(s)) return false;
+  if (act.id === 'donate' && !canDonate(s)) return false;
+  if (act.id !== 'fish' && HUNTS[act.id] && !canHunt(s, act.id)) return false;
   if (act.id === 'prints' && !canTrack(s)) return false;
   if (act.id === 'feed' && !canFeed(s)) return false;
   if (act.id === 'knead' && !canKnead(s)) return false;

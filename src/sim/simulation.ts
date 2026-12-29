@@ -20,6 +20,8 @@ import { potUp, spotDish, tend } from './bonsai';
 import { chalkUp, lookAt, passBy, spotSlate } from './riddles';
 import { seasonOf } from './calendar';
 import { firstFlakes, noticeYear, rollSnowman, settleSnow } from './seasons';
+import { arrange, furnish, present } from './home';
+import { canHunt, decideOn, handOver, HUNTS, look, openRoom, putAway, sitOver } from './museum';
 import { bakeLoaf, breakBread, feed, fetchJar, knead, spotJar } from './sourdough';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
@@ -476,6 +478,7 @@ export class Simulation {
     if (d.id === 'lookin') sitBy(this.state);
     if (d.id === 'chat' && d.who) sitDown(this.state, d.who);
     if (d.id === 'read') openBook(this.state);
+    if (d.id === 'donate') sitOver(this.state);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
@@ -497,6 +500,7 @@ export class Simulation {
     let roll = this.rng.next() * chance.reduce((a, b) => a + b, 0);
     d.outcome = Math.max(0, chance.findIndex((w) => w > 0 && (roll -= w) <= 0));
     let o: Outcome = act.outcomes[d.outcome]!;
+    if (d.id === 'fish' && !s.me && o.gain?.hunger && canHunt(s, 'fish') && look(s, this.rng, 'fish', this.mark, (t) => this.think([t]))) { d.outcome = act.outcomes.length - 1; o = act.outcomes[d.outcome]!; }
     // There is no answer.
     if (d.who && d.who === s.lost?.who) o = { weight: 1, pose: 'idle', joy: -0.05, think: ['…Fergus?', '…', 'Hello?'] };
     d.stage = 'react';
@@ -569,6 +573,10 @@ export class Simulation {
     else if (d.id === 'guesses') lookAt(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'jar') fetchJar(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'snowman') rollSnowman(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'furnish') furnish(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'arrange') arrange(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'donate') putAway(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id !== 'fish' && HUNTS[d.id]) look(s, this.rng, d.id, this.mark, (t) => this.think([t]));
     else if (d.id === 'feed') feed(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'knead') knead(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'loaf') bakeLoaf(s, this.rng, this.mark, (t) => this.think([t]));
@@ -582,8 +590,10 @@ export class Simulation {
     else {
       if (d.id === 'chat' && d.who && partWays(s, d.who, this.mark, (t) => this.think([t]))) return;
       // Before anything is said, since holding something out is easier than starting.
+      if (d.id === 'chat' && d.who) handOver(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who) breakBread(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
+      if (d.id === 'chat' && d.who && d.who !== s.lost?.who && present(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && !s.me && confide(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
@@ -592,6 +602,7 @@ export class Simulation {
       if (d.id === 'fish') emptyRiver(s, this.ways);
       if (d.id === 'lookin') leaveKite(s, this.rng, this.mark, (t) => this.think([t]));
       if (d.id === 'read') shutBook(s, this.mark, (t) => this.think([t]));
+      if (d.id === 'read' || d.id === 'atlas') openRoom(s, this.mark, (t) => this.think([t]));
       noted(s, this.rng, d, this.mark);
     }
   }
@@ -696,6 +707,8 @@ export class Simulation {
     this.think([`“${name}.” Right then.`]);
     return true;
   }
+  /** What becomes of the thing he has found, and what he writes on the label. */
+  offerLabel(id: number, thing: string, fate: unknown, words: unknown): boolean { return decideOn(this.state, id, thing, fate, words); }
   /** What he says to Fergus, sitting by him. */
   offerNews(id: number, lines: unknown): boolean { return tellHim(this.state, id, lines); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }

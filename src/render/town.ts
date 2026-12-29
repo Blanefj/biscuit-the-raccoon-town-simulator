@@ -13,9 +13,11 @@ import {
   BEDS, BENCHES, BRIDGE, BUCKET, DOCK, GARDEN, isWater, LAMPS, OAK, pathDistance, PATHS, PATH_WIDTH, place, PLACES, PLANTS, PLAZA,
   POND, riverX, RIVER_HALF, SCARECROW, STALLS, TABLES, TELESCOPE, WELL, WORLD, type PlaceId, type Pt,
 } from '../sim/town';
-import type { Building } from '../sim/spots';
+import { placeOf, type Building } from '../sim/spots';
+import { furnished, roomKey } from './furnish';
 import * as B from './buildings';
 import { ROOMS } from './interiors';
+import { shelves } from './pieces';
 import { C, mix, WHITE, YEAR, type Palette } from './palette';
 import { seasonOf, type Season } from '../sim/calendar';
 import { SNOWMAN } from '../sim/seasons';
@@ -73,6 +75,14 @@ export class TownView {
   private readonly made = new Creations(this.objects, this.lights, this.glowTexture);
   private readonly below = new BelowView(this.objects, this.lights, this.glowTexture);
   private readonly calling = new CallingView(this.objects, this.lights, this.glowTexture);
+  /** What is on the museum’s shelves. */
+  private readonly pieces = new Graphics();
+  private filled = -1;
+  /** What he has put in his house. */
+  private readonly fittings = new Graphics();
+  private fitted = '';
+  /** A room somebody watching has asked to look into. It makes no difference to him. */
+  private peeking: Building | null = null;
   private rooms = {} as Record<Building, { node: Graphics; glow: Sprite; open: number }>;
 
   constructor() {
@@ -175,7 +185,11 @@ export class TownView {
 
   private populate(): void {
     this.room('house', this.put(place('house'), B.house()));
-    this.room('library', this.put(place('library'), B.library()));
+    this.rooms.house.node.addChild(this.fittings);
+    const library = this.put(place('library'), B.library());
+    this.room('library', library);
+    this.room('museum', library);
+    this.rooms.museum.node.addChild(this.pieces);
     this.put(place('bakery'), B.bakery());
     this.room('cafe', this.put(place('cafe'), B.cafe()));
     this.put(STALLS[0]!, B.stall(C.red, [C.red, C.mustard, C.leafLight]));
@@ -269,6 +283,13 @@ export class TownView {
     }
   }
 
+  /** Open the front of a building to see in, or shut it again. The library has a second room behind the first. */
+  peek(id: PlaceId, museum: boolean): Building | null {
+    const rooms: Building[] = id === 'house' ? ['house'] : id === 'library' ? (museum ? ['museum', 'library'] : ['library']) : id === 'cafe' ? ['cafe'] : [];
+    this.peeking = rooms[this.peeking ? rooms.indexOf(this.peeking) + 1 : 0] ?? null;
+    return this.peeking;
+  }
+
   update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
     this.turn(seasonOf(s) ?? 'summer');
     const lying = Math.min(1, (s.snow ?? 0) * 1.6);
@@ -284,8 +305,13 @@ export class TownView {
     this.moon.position.set(him.x, him.y - 30);
     const deep = gloom(s);
     this.moon.alpha = (0.55 - 0.2 * lying) * lampsOn(hour) * (1 - 0.3 * deep);
+    const n = s.growth.museum.pieces.length;
+    if (n !== this.filled) { this.filled = n; shelves(new Pen(this.pieces.clear()), s); }
+    const look = roomKey(s);
+    if (look !== this.fitted) { this.fitted = look; furnished(new Pen(this.fittings.clear()), s); }
+    if (inside) { if (this.peeking && placeOf(this.peeking) === placeOf(inside)) this.peeking = null; }
     for (const [id, r] of Object.entries(this.rooms)) {
-      r.open += ((id === inside ? 1 : 0) - r.open) * (1 - Math.exp(-dt * 4));
+      r.open += ((id === inside || id === this.peeking ? 1 : 0) - r.open) * (1 - Math.exp(-dt * 4));
       r.node.alpha = r.open;
       // He sleeps with the lamp turned low.
       const want = r.open * (asleep ? 0.42 : 1);

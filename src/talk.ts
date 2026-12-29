@@ -8,6 +8,8 @@ import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
 import { answerTo, riddleText } from './sim/riddles';
 import { jarText, loafText } from './sim/sourdough';
+import { roomText } from './sim/home';
+import { thingOf } from './sim/things';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -102,6 +104,19 @@ function reply(q: string, s: SimState, n: number): string {
     const b = g.bonsai;
     if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
     return `It lives by my front door. It’s ${treeText(b.tree!)}. One day it’ll be ${styleText(b.tree!)}. I haven’t told it when.`;
+  }
+  if (has(/\b(furniture|rug|blanket|shelf|decorat\w*|your (house|home|room|wall|bed))\b/) && !has(/\bwhere\b/)) {
+    const room = roomText(s);
+    const x = room[n % room.length]!;
+    return `I’ve got ${x.name.replace(/\bhis\b/g, 'my').replace(/\bhe keeps\b/g, 'I keep').replace(/\bhe\b/g, 'I')} ${x.where}. ${x.says}`;
+  }
+  if (g.museum.since !== null && has(/\b(museum|collection|fossils?|shells?|bugs?|label|donat\w*)\b/)) {
+    const m = g.museum;
+    const last = m.pieces.at(-1);
+    if (m.find && n % 3 === 0) return `I’ve got ${thingOf(m.find.id).name} to think about. I haven’t decided where it lives yet.`;
+    if (!last) return 'It’s a room with shelves and no things. I’m the one who finds the things. I’m looking.';
+    const x = n % 2 ? m.pieces[n % m.pieces.length]! : last;
+    return `There ${m.pieces.length === 1 ? 'is one thing' : `are ${m.pieces.length} things`} in my museum. ${x === last ? 'The newest' : 'One of them'} is ${thingOf(x.id).name}. The label says: “${x.words}”`;
   }
   if (g.sourdough.jar && has(/\b(sourdough|bread|loaf|loaves|dough|starter|jar)\b/)) {
     const b = g.sourdough;

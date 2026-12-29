@@ -20,7 +20,8 @@ import { seasonOf } from './sim/calendar';
 import { dayOf, formatHour, hourOf } from './sim/clock';
 import { MOODS } from './sim/poses';
 import { creation } from './sim/growth';
-import { place, WELL } from './sim/town';
+import { placeOf } from './sim/spots';
+import { place, PLACES, WELL } from './sim/town';
 import { lies } from './sim/aims';
 import { VILLAGERS } from './sim/villagers';
 import { AskPanel } from './ui/ask';
@@ -81,6 +82,8 @@ async function start(): Promise<void> {
     const c = s.growth.creations.find((o) => Math.abs(p.x - o.x) < 55 && p.y > o.y - 115 && p.y < o.y + 14);
     if (c) label.show(c, s);
     else if (s.growth.programs.length && Math.abs(p.x - CHALK.x) < 66 && Math.abs(p.y - CHALK.y) < 40) { card.toggle(true); card.update(s); $('programs-part').scrollIntoView(); }
+    // The front of a building opens, to see in. He takes no notice.
+    else { const at = PLACES.find((o) => ['house', 'library', 'cafe'].includes(o.id) && Math.abs(p.x - o.x) < 108 && p.y > o.y - 130 && p.y < o.y); if (at && !(b.inside && placeOf(b.inside) === at.id)) town.peek(at.id, s.growth.museum.since !== null); }
   });
   follow.disabled = true;
   follow.addEventListener('click', () => camera.follow());
@@ -186,7 +189,7 @@ async function start(): Promise<void> {
     lift += ((on ? perch(on.design.parts) : 0) - lift) * (1 - Math.exp(-dt * 8));
     biscuit.root.position.set(x, y - lift);
     // Indoors he stands inside the building's outline, so lift him in front of it.
-    biscuit.root.zIndex = b.inside ? place(b.inside).y + 0.5 : y;
+    biscuit.root.zIndex = b.inside ? place(placeOf(b.inside)).y + 0.5 : y;
     biscuit.update(alive, b.pose, b.mood, b.heading, b.travelled);
     s.neighbours.forEach((n, i) => neighbours[i]!.update(alive, n, time, entranced(s, n.id) ? 'entranced' : s.calling?.back.includes(n.id) ? 'back' : null));
     camera.nudge = card.open || talk.open ? (innerWidth > 700 ? { x: 165, y: 0 } : { x: 0, y: innerHeight * 0.2 }) : { x: 0, y: 0 };

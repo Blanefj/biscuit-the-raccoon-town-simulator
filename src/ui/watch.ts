@@ -12,6 +12,9 @@ import { recipeText } from '../sim/dairy';
 import { kiteText, wentText } from '../sim/kite';
 import { styleText, treeText } from '../sim/bonsai';
 import { answerTo, riddleText } from '../sim/riddles';
+import { alive, thingOf } from '../sim/things';
+import { Shelf } from './shelf';
+import { keepsakes, keepsakeText, roomText, SLOTS } from '../sim/home';
 import { jarText, loafText } from '../sim/sourdough';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
@@ -137,6 +140,7 @@ export class Label {
 /** The card that opens when you click him. */
 export class Card {
   private el = $('card');
+  private readonly museum = new Shelf();
   private bars = new Map<Need, HTMLElement>();
   private key = '';
 
@@ -275,6 +279,18 @@ export class Card {
       ...(tree ? [item(`It’s ${treeText(tree)}.`, `By his front door since day ${Math.floor(tree.since / 24) + 1}. He wants it ${styleText(tree)}.${tree.water < 0.2 ? ' The soil is dry.' : tree.water > 1 ? ' It’s standing in water.' : ''}${snips ? ` Snipped ${times(snips)}.` : ''}`)] : []),
       ...grown.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
     );
+    this.museum.update(s);
+    const room = roomText(s);
+    const extras = g.home.own.length - room.length;
+    $('home-fold').hidden = g.museum.since === null && extras === 0 && room.length < 4;
+    $('home-line').textContent = `${room.length} of ${SLOTS.length} places filled${extras ? `, ${extras} under the bed` : ''}`;
+    $('home').replaceChildren(...[...room].sort((a, b) => b.since - a.since).map((x) => item(`${cap(x.name)}, ${x.where}`, `“${x.says}”`)), ...keepsakes(s).map((id) => item(`On the shelf: ${keepsakeText(id)}`, '')));
+    const { home: kept, given } = g.museum;
+    $('given-part').hidden = !kept.length && !given.length;
+    const named = (id: string): string => (alive(thingOf(id)) ? `his drawing of ${thingOf(id).name}` : thingOf(id).name);
+    $('given').replaceChildren(
+      ...kept.slice(-4).reverse().map((x) => item(`Kept ${named(x.id)}`, `“${x.words}”`)),
+      ...given.slice(-4).reverse().map((x) => item(`Gave ${villager(x.who).name} ${named(x.id)}`, when(s, x.hours))));
     const bread = g.sourdough;
     const crumb = bread.loaves.at(-1);
     $('sourdough-part').hidden = !bread.jar;

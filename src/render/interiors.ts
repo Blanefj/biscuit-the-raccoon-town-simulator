@@ -1,6 +1,6 @@
 import type { Building } from '../sim/spots';
 import { C, mix } from './palette';
-import { ovalPoints, softPoints, type Pen } from './pen';
+import { softPoints, type Pen } from './pen';
 
 /** Cutaway rooms shown in place of the front wall while Biscuit is indoors. Same origin as the building. */
 function box(p: Pen, w: number, h: number, wall: number, floor: number): void {
@@ -16,18 +16,15 @@ function box(p: Pen, w: number, h: number, wall: number, floor: number): void {
 export const ROOMS: Record<Building, (p: Pen) => void> = {
   house: (p) => {
     box(p, 188, 70, 0xc9b27c, C.timber);
-    p.oval(6, -8, 44, 8, C.red).oval(6, -8, 34, 5.5, C.cream).oval(6, -8, 24, 3.5, C.red);
-    // Bed, unmade.
-    p.soft(-82, -34, 6, 32, 2, C.timberDark).soft(-80, -16, 72, 13, 3, C.timberDark).soft(-78, -21, 70, 11, 5, C.cream).soft(-54, -22, 46, 13, 5, 0x5b8291);
-    p.poly(ovalPoints(-68, -23, 10, 6), 0xffffff);
-    // Window, pantry shelves and a drawing of a fish.
+    // Bed, unmade. The rug, the covers and whatever he has hung up are his to change, and `furnish.ts` draws them.
+    p.soft(-82, -34, 6, 32, 2, C.timberDark).soft(-80, -16, 72, 13, 3, C.timberDark).soft(-78, -21, 70, 11, 5, C.cream);
+    // Window and pantry shelves.
     p.outline(softPoints(-6, -62, 32, 26, 4), 4, C.timberDark).soft(-6, -62, 32, 26, 4, 0x8fb7bd).line([[10, -62], [10, -36]], 2, C.timberDark);
     for (const y of [-55, -40]) {
       p.soft(46, y, 40, 4, 1, C.timberDark);
       [C.red, C.mustard, C.moss, C.plum].forEach((c, i) => p.soft(49 + i * 9, y - 9 + (i % 2) * 2, 7, 9 - (i % 2) * 2, 2, c));
     }
     p.soft(50, -28, 34, 22, 2, C.timberDark).soft(52, -26, 14, 18, 1, C.wallShade).soft(68, -26, 14, 18, 1, C.wallShade);
-    p.soft(-46, -58, 24, 18, 1, C.cream).oval(-35, -49, 6, 3, 0x5b8291).poly([[-29, -49], [-25, -52], [-25, -46]], 0x5b8291);
   },
   library: (p) => {
     box(p, 234, 104, 0x7a6b92, C.timber);
@@ -42,6 +39,13 @@ export const ROOMS: Record<Building, (p: Pen) => void> = {
     p.soft(-84, -44, 44, 38, 10, C.redDark).soft(-80, -22, 38, 14, 5, C.red);
     p.line([[-96, -6], [-96, -62]], 2.5, C.ink).poly([[-106, -56], [-101, -70], [-91, -70], [-86, -56]], C.window);
     p.soft(44, -30, 40, 5, 2, C.timberDark).line([[50, -26], [48, -4]], 3, C.timberDark).line([[78, -26], [80, -4]], 3, C.timberDark).poly([[48, -32], [64, -35], [80, -32], [80, -38], [64, -41], [48, -38]], C.cream);
+  },
+  // What is on the shelves changes, so the pieces themselves are drawn by the town.
+  museum: (p) => {
+    box(p, 234, 104, 0x5f7f86, C.timber);
+    for (const y of [-78, -56, -34]) p.soft(-98, y, 196, 4, 1, C.timberDark);
+    p.oval(0, -8, 60, 8, C.mustardDark, 0.7);
+    p.soft(-34, -26, 40, 5, 2, C.timber).line([[-28, -22], [-30, -4]], 3, C.timberDark).line([[0, -22], [2, -4]], 3, C.timberDark);
   },
   cafe: (p) => {
     box(p, 200, 72, 0x9cc0b4, C.timber);
