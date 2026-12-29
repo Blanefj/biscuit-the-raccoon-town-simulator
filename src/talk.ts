@@ -1,3 +1,4 @@
+import { seasonOf } from './sim/calendar';
 import { BOOKS, bookOf } from './sim/books';
 import { planText, suspects, TRIED, tryText } from './sim/calling';
 import { lately, riftWith } from './sim/heart';
@@ -266,7 +267,10 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\bfavourite\b/)) return `To eat? ${food(s, ' food ', 0)} ${madeThings(s, 1)}`;
   if (has(/\b(where)\b/)) return `I’m ${s.body.inside ? `inside the ${s.body.inside === 'cafe' ? 'café' : s.body.inside}`.replace('the house', 'my house') : whereabouts(s.body)}. ${s.doing?.stage === 'walk' ? 'I’m on my way somewhere, so that’ll be wrong in a minute.' : 'You can come and look.'}`;
   if (has(/\b(feel\w*|how are you|how is it going|are you (ok\w*|happy|sad|tired|sleepy|bored|cross|grumpy|lonely|well|cold|wet|alright|all right)|mood|you alright|how do you do)\b/)) return mood(s);
-  if (has(/\b(weather|rain\w*|sunny|sun|fog\w*|cloud\w*)\b/)) return ({ rain: 'It’s raining. I take it personally.', sun: 'It’s clear out. Good weather for lying on things.', fog: 'It’s foggy. Everything is a surprise.', cloud: 'Cloudy. The sky has its lid on.' } as const)[s.weather.kind];
+  const time = seasonOf(s);
+  if (time && has(/\b(snowm[ae]n)\b/)) { const m = g.year.snowman; return m ? `That’s ${m.name}, in the meadow. We don’t talk much. One of us can’t.` : g.year.melted.length ? `I had one called ${g.year.melted.at(-1)}. It went. I kept the carrot.` : 'A person made of snow? Can you DO that?'; }
+  if (time && has(/\b(snow\w*|winter|spring|summer|autumn|fall|season\w*|leaves|blossom)\b/)) return { winter: s.snow && s.snow > 0.2 ? 'It’s winter. The town’s gone white and quiet. You can see where I’ve been, so I’ve stopped going to the bins the front way.' : 'It’s winter. The trees have got nothing on, and I can see my breath.', spring: 'It’s spring. The trees are pink, and bits of them keep landing on me.', summer: 'It’s summer. The evenings go on and on, and so do I.', autumn: 'It’s autumn. The leaves are letting go. I’ve been jumping on them, but kindly.' }[time];
+  if (has(/\b(weather|rain\w*|sunny|sun|fog\w*|cloud\w*)\b/)) return ({ rain: 'It’s raining. I take it personally.', sun: 'It’s clear out. Good weather for lying on things.', fog: 'It’s foggy. Everything is a surprise.', snow: 'It’s SNOWING. It comes down without a sound, and then there’s a lot of it.', cloud: 'Cloudy. The sky has its lid on.' } as const)[s.weather.kind];
   if (has(/\b(what time|time is it|what day|which day|the time)\b/)) { const h = Math.floor(s.hours % 24); return `It’s about ${h % 12 === 0 ? 12 : h % 12} in the ${h < 5 ? 'middle of the night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}, on Day ${Math.floor(s.hours / 24) + 1}. My tummy agrees.`; }
   if (has(/\b(joke|funny)\b/)) return pick('What did the raccoon say to the bin? Nothing. You don’t warn them.', 'I know one about a boot, but it’s a bit old and it leaks.');
   if (has(/\b(town|mossbell|live here|home|house)\b/)) return 'Mossbell is small, and it smells of buns until about four. There’s a pond, a library, a very old oak and me.';

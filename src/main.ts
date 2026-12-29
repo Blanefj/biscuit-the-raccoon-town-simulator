@@ -16,6 +16,7 @@ import { Live } from './live';
 import { offerMove } from './save';
 import { perch } from './render/creations';
 import { recapFrom } from './sim/away';
+import { seasonOf } from './sim/calendar';
 import { dayOf, formatHour, hourOf } from './sim/clock';
 import { MOODS } from './sim/poses';
 import { creation } from './sim/growth';
@@ -30,7 +31,7 @@ import { Bubble, Card, doingNow, Label, neighbourBubble } from './ui/watch';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const pressed = (el: Element, on: boolean): void => el.setAttribute('aria-pressed', String(on));
-const WEATHER = { sun: 'clear', cloud: 'cloudy', rain: 'rain', fog: 'fog' } as const;
+const WEATHER = { sun: 'clear', cloud: 'cloudy', rain: 'rain', fog: 'fog', snow: 'snow' } as const;
 
 async function start(): Promise<void> {
   const app = new Application();
@@ -190,7 +191,7 @@ async function start(): Promise<void> {
     s.neighbours.forEach((n, i) => neighbours[i]!.update(alive, n, time, entranced(s, n.id) ? 'entranced' : s.calling?.back.includes(n.id) ? 'back' : null));
     camera.nudge = card.open || talk.open ? (innerWidth > 700 ? { x: 165, y: 0 } : { x: 0, y: innerHeight * 0.2 }) : { x: 0, y: 0 };
     camera.update(dt, { x, y });
-    air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b);
+    air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b, seasonOf(s));
     town.update(app, alive, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y }, s);
     bubble.update(dt, s.thought, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     s.neighbours.forEach((n, i) => {

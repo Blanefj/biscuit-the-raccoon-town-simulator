@@ -112,7 +112,7 @@ export function leansFor(s: SimState, m: Matter): { lean: Lean; label: string }[
   return out;
 }
 export const canTell = (s: SimState, m: Matter, who: VillagerId): boolean => who !== m.who && who !== s.lost?.who && !m.told.includes(who) && s.friends[who] > 0.45 && !s.calling?.taken.some((t) => t.who === who) && !s.growth.heart.rifts[who];
-const BUSY = new Set(['build', 'gather', 'code', 'kite', 'wheel', 'pastry', 'tend', 'feed', 'knead', 'loaf', 'dairy', 'plan', 'mend', 'tidy']);
+const BUSY = new Set(['build', 'gather', 'code', 'kite', 'wheel', 'pastry', 'tend', 'feed', 'knead', 'loaf', 'snowman', 'dairy', 'plan', 'mend', 'tidy']);
 /** How much it draws him towards doing this. */
 export function drawn(s: SimState, act: string, who: VillagerId | null): { by: number; why: string } | null {
   for (const m of front(s)) {

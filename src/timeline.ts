@@ -1,3 +1,4 @@
+import { setDate } from './sim/calendar';
 import { STEP } from './sim/clock';
 import { Simulation } from './sim/simulation';
 import type { SimState } from './sim/state';
@@ -85,6 +86,7 @@ export class Timeline {
   private readonly stop: number;
   constructor(readonly file: LifeFile) {
     this.sim = new Simulation(file.state);
+    setDate(this.sim.state, file.start + file.n * TICK_MS - file.state.hours * 60_000);
     this.n = file.n;
     this.stop = file.n + STOP_AFTER;
     this.queue = file.gifts.filter((g) => g.n > file.n).sort((a, b) => a.n - b.n);

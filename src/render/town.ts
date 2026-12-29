@@ -16,7 +16,9 @@ import {
 import type { Building } from '../sim/spots';
 import * as B from './buildings';
 import { ROOMS } from './interiors';
-import { C, mix } from './palette';
+import { C, mix, WHITE, YEAR, type Palette } from './palette';
+import { seasonOf, type Season } from '../sim/calendar';
+import { SNOWMAN } from '../sim/seasons';
 import { ovalPoints, Pen, smooth, softPoints, type P } from './pen';
 
 /** Colour of daylight through the day; everything in town is multiplied by it. */
@@ -45,6 +47,14 @@ export class TownView {
   readonly root = new Container();
   /** Depth-sorted by the y of each thing's feet. Biscuit lives in here too. */
   readonly objects = new Container({ sortableChildren: true });
+  private ground = new Graphics();
+  /** The same ground under snow, laid over the top as it settles. */
+  private white = new Graphics();
+  private snowy: Container[] = [this.white];
+  private season: Season | null = null;
+  /** Everything that has to be drawn again when the season turns. */
+  private turns: ((season: Season) => void)[] = [];
+  private snowman = new Graphics();
   private water = new Graphics();
   private smoke = new Graphics();
   private chalk = new ChalkView();
@@ -66,10 +76,10 @@ export class TownView {
   private rooms = {} as Record<Building, { node: Graphics; glow: Sprite; open: number }>;
 
   constructor() {
-    const ground = new Graphics();
-    drawGround(new Pen(ground));
+    this.turns.push((t) => { drawGround(new Pen(this.ground.clear()), YEAR[t], t); this.white.clear(); if (t === 'winter') drawGround(new Pen(this.white), WHITE, 'white'); });
+    this.white.alpha = 0;
     this.objects.interactiveChildren = false;
-    this.root.addChild(ground, this.water, this.calling.ground, this.below.ground, this.chalk.node, this.objects, this.smoke);
+    this.root.addChild(this.ground, this.white, this.water, this.calling.ground, this.below.ground, this.chalk.node, this.objects, this.smoke);
     const shade = new Sprite(this.lightMap);
     shade.scale.set(LIGHT_SCALE);
     shade.blendMode = 'multiply';
@@ -79,12 +89,33 @@ export class TownView {
     this.beyond.rect(-m, -m, WORLD.w + 2 * m, m).rect(-m, WORLD.h, WORLD.w + 2 * m, m).rect(-m, 0, m, WORLD.h).rect(WORLD.w, 0, m, WORLD.h).fill(0xffffff);
     this.lights.scale.set(1 / LIGHT_SCALE);
     this.populate();
+    this.snowman.position.set(SNOWMAN.x, SNOWMAN.y);
+    this.snowman.zIndex = SNOWMAN.y;
+    this.snowman.visible = false;
+    snowman(new Pen(this.snowman));
+    this.objects.addChild(this.snowman);
+    this.turn('summer');
     this.moon.texture = this.glowTexture;
     this.moon.anchor.set(0.5);
     this.moon.scale.set(1.15, 0.95);
     this.moon.tint = 0xa9b4e6;
     this.moon.blendMode = 'add';
     this.lights.addChild(this.moon);
+  }
+
+  /** A new season: whatever grows looks different. */
+  private turn(to: Season): void {
+    if (to === this.season) return;
+    this.season = to;
+    for (const t of this.turns) t(to);
+  }
+  /** Something that is only there when there is snow. */
+  private cover(on: Container, paint: (p: Pen) => void): void {
+    const g = new Graphics();
+    paint(new Pen(g));
+    g.alpha = 0;
+    on.addChild(g);
+    this.snowy.push(g);
   }
 
   private put(at: Pt, d: B.Drawing, depth = at.y): Container {
@@ -94,6 +125,7 @@ export class TownView {
     const day = new Graphics();
     d.day(new Pen(day));
     node.addChild(day);
+    if (d.snow) this.cover(node, d.snow);
     const id = PLACES.find((q) => q.x === at.x && q.y === at.y)?.id ?? null;
     if (d.lit) {
       const lit = new Graphics();
@@ -157,20 +189,30 @@ export class TownView {
       node.position.set(t.x, t.y);
       node.zIndex = t.y;
       node.scale.set(t.size);
-      const top = new Graphics();
+      const leaves = new Graphics();
+      const top = new Container();
+      top.addChild(leaves);
       if (t.kind !== 'bush') {
         const foot = new Graphics();
         B.trunk(new Pen(foot), t.kind === 'pine');
         node.addChild(foot);
       }
-      B.crown(new Pen(top), t.kind, t.tone);
+      this.turns.push((season) => B.crown(new Pen(leaves.clear()), t.kind, t.tone, season));
+      this.cover(top, (p) => B.capped(p, t.kind));
       node.addChild(top);
       this.objects.addChild(node);
       this.swaying.push({ node: top, phase: t.x * 0.011 + t.tone, amount: t.kind === 'bush' ? 0.012 : 0.02 });
     }
 
     this.draw(OAK, B.oakTrunk);
-    const crown = this.draw(OAK, B.oakCrown, OAK.y + 1);
+    const crown = new Container();
+    const leaves = new Graphics();
+    crown.position.set(OAK.x, OAK.y);
+    crown.zIndex = OAK.y + 1;
+    crown.addChild(leaves);
+    this.turns.push((season) => B.oakCrown(new Pen(leaves.clear()), season));
+    this.cover(crown, (p) => B.capped(p, 'oak'));
+    this.objects.addChild(crown);
     this.swaying.push({ node: crown, phase: 0, amount: 0.012 });
 
     // Garden: fence rails, then rows of vegetables, each at its own depth.
@@ -190,7 +232,11 @@ export class TownView {
     const rows = [GARDEN.y + 48, GARDEN.y + 92, GARDEN.y + 142];
     rows.forEach((y, row) => {
       for (const x0 of [G.x + 26, G.x + 186])
-        for (let i = 0; i < 4; i++) this.draw({ x: x0 + i * 22, y }, (p) => crop(p, (row + (x0 > G.x + 100 ? 1 : 0)) % 4, i));
+        for (let i = 0; i < 4; i++) {
+          const kind = (row + (x0 > G.x + 100 ? 1 : 0)) % 4;
+          const g = this.draw({ x: x0 + i * 22, y }, () => {});
+          this.turns.push((season) => crop(new Pen(g.clear()), kind, i, season));
+        }
     });
     this.draw(SCARECROW, scarecrow);
 
@@ -207,6 +253,11 @@ export class TownView {
     this.draw(BUCKET, (p) => p.soft(-8, -14, 16, 15, 3, C.stoneDark).oval(0, -14, 8, 3, C.waterDeep).curve([[-8, -14], [0, -25], [8, -14]], 1.6, C.ink));
     this.draw(TELESCOPE, telescope);
     this.draw(WELL, well);
+    const lid = new Container();
+    lid.position.set(WELL.x, WELL.y);
+    lid.zIndex = WELL.y + 0.1;
+    this.cover(lid, (p) => p.poly([[-41, -64], [-30, -88], [30, -88], [41, -64], [28, -68], [12, -62], [-6, -69], [-24, -63]], 0xf6f9fc));
+    this.objects.addChild(lid);
 
     const rng = new Rng(CONFIG.seed + 9);
     for (let i = 0; i < 44; i++) {
@@ -219,6 +270,10 @@ export class TownView {
   }
 
   update(app: Application, dt: number, time: number, hour: number, tint: number, inside: Building | null, asleep: boolean, him: Pt, s: SimState): void {
+    this.turn(seasonOf(s) ?? 'summer');
+    const lying = Math.min(1, (s.snow ?? 0) * 1.6);
+    for (const g of this.snowy) { g.alpha = lying; g.visible = lying > 0.01; }
+    this.snowman.visible = !!s.growth.year.snowman;
     this.chalk.update(s);
     this.below.update(s);
     this.calling.update(s, dt, time);
@@ -228,7 +283,7 @@ export class TownView {
     this.made.update(s, dt, time, lampsOn(hour));
     this.moon.position.set(him.x, him.y - 30);
     const deep = gloom(s);
-    this.moon.alpha = 0.55 * lampsOn(hour) * (1 - 0.3 * deep);
+    this.moon.alpha = (0.55 - 0.2 * lying) * lampsOn(hour) * (1 - 0.3 * deep);
     for (const [id, r] of Object.entries(this.rooms)) {
       r.open += ((id === inside ? 1 : 0) - r.open) * (1 - Math.exp(-dt * 4));
       r.node.alpha = r.open;
@@ -246,12 +301,14 @@ export class TownView {
     const burning = (at: Pt, i: number): number => { const d = Math.hypot(at.x - WELL.x, at.y - WELL.y) - out; return d < 0 ? 0 : d < 130 && out > 0 ? (Math.sin(time * 11 + i * 3) + Math.sin(time * 17.3 + i) > 0.6 ? 0.25 : 0.85) : 1; };
     const home = (id: PlaceId | null): number => (id && shut(s, id) ? 0 : 1);
     this.litPanes.forEach((l, i) => { l.node.alpha = l.lamp ? lamps * burning(l.at, i) : Math.min(1, windows * 1.6) * home(l.id); });
+    // Snow throws the light back, so it takes less of it.
+    const bright = 1 - 0.34 * lying;
     this.glows.forEach((g, i) => {
       const flicker = 1 + Math.sin(time * 3 + i * 1.7) * 0.025;
-      g.node.alpha = (g.lamp ? lamps * burning(g.at, i) : windows * home(g.id)) * g.power * flicker;
+      g.node.alpha = (g.lamp ? lamps * burning(g.at, i) : windows * home(g.id)) * g.power * flicker * bright;
     });
     // Ambient light is the clear colour; each lamp and window adds its glow on top, then the lot multiplies the scene.
-    const ambient = multiply(multiply(daylight(hour), tint), mix(0xffffff, 0x5f8088, deep * 0.85));
+    const ambient = multiply(multiply(multiply(daylight(hour), tint), CAST[this.season ?? 'summer']), mix(0xffffff, 0x5f8088, deep * 0.85));
     this.beyond.tint = ambient;
     app.renderer.render({ container: this.lights, target: this.lightMap, clear: true, clearColor: ambient });
   }
@@ -308,7 +365,7 @@ function riverShape(pad: number): P[] {
   return [...left, ...right.reverse()];
 }
 
-function drawGround(p: Pen): void {
+function drawGround(p: Pen, C: Palette, season: Season | 'white'): void {
   const rng = new Rng(CONFIG.seed + 1);
   // Bleeds past the map so an over-wide window never shows a hard edge.
   p.rect(-1200, -1200, WORLD.w + 2400, WORLD.h + 2400, C.grass);
@@ -376,7 +433,11 @@ function drawGround(p: Pen): void {
       continue;
     }
     if (d < 34) continue;
-    if (roll < 0.8) {
+    if (season === 'white' && roll > 0.3) continue;
+    // Flowers are for spring and summer. In autumn there are leaves lying about instead.
+    if (season === 'autumn' && roll > 0.62) {
+      for (let k = 0; k < 3; k++) p.oval(x + rng.range(-16, 16), y + rng.range(-9, 9), 3.4, 1.9, [0xd9893a, 0xc8553a, 0xe0ad45][k]!, 0.9, rng.range(0, 3));
+    } else if (roll < (season === 'winter' ? 1 : season === 'spring' ? 0.62 : 0.8)) {
       const h = rng.range(4, 9);
       const c = roll < 0.4 ? C.grassDark : C.leaf;
       p.line([[x - 3, y - h * 0.7], [x, y], [x, y - h]], 1.5, c, 0.65).line([[x, y], [x + 3.4, y - h * 0.75]], 1.5, c, 0.65);
@@ -413,7 +474,24 @@ function drawGround(p: Pen): void {
   }
 }
 
-function crop(p: Pen, kind: number, i: number): void {
+/** Winter light is a little blue, and autumn's a little gold. */
+const CAST: Record<Season, number> = { spring: 0xfffdf8, summer: 0xffffff, autumn: 0xfff4e2, winter: 0xf0f4ff };
+
+function snowman(p: Pen): void {
+  const white = 0xf8fafc;
+  const shade = 0xcfdbe8;
+  p.oval(5, 1, 30, 9, C.ink, 0.14);
+  for (const [y, r] of [[-16, 21], [-44, 15.5], [-66, 11.5]] as const) p.oval(1.5, y + 2, r, r * 0.92, shade).oval(-1, y, r * 0.95, r * 0.88, white);
+  p.line([[-13, -47], [-33, -58]], 2.6, C.timberDark).line([[-27, -55], [-31, -64]], 1.8, C.timberDark).line([[13, -47], [32, -53]], 2.6, C.timberDark).line([[27, -51], [34, -46]], 1.8, C.timberDark);
+  p.oval(-4, -69, 1.7, 2, C.ink).oval(4, -69, 1.7, 2, C.ink).poly([[-1, -66], [13, -63], [-1, -62]], 0xe2803a);
+  for (const y of [-49, -42]) p.oval(0, y, 1.9, 1.9, C.ink);
+  p.curve([[-11, -57], [0, -54], [11, -57]], 5, C.mustard).line([[7, -56], [10, -43]], 5, C.mustard);
+}
+
+function crop(p: Pen, kind: number, i: number, season: Season): void {
+  // Cabbages stand through the winter. The tall ones and the pumpkins don't.
+  if (season === 'winter' && kind !== 0 && kind !== 3) { p.oval(0, -1, 6, 2.6, C.timberDark, 0.7).line([[0, 0], [1, -6]], 1.6, C.timber); return; }
+  if (season === 'spring' && kind !== 3) { for (const x of [-4, 4]) p.curve([[0, 0], [x * 0.4, -5], [x, -9]], 2, C.leafLight); return; }
   if (kind === 0) {
     p.oval(0, -4, 10, 6, C.leafDark).oval(-4, -7, 6, 6, C.leafLight).oval(4, -7, 6, 6, C.leaf).oval(0, -8, 5, 5, C.grassLight);
   } else if (kind === 1) {

@@ -57,7 +57,7 @@ export function grow(s: SimState): void {
   const day = hour > 6 && hour < 20;
   const sky = s.weather.kind;
   if (sky === 'rain') t.water = Math.max(t.water, Math.min(1, t.water + 0.2));
-  else t.water = Math.max(0, t.water - { sun: 0.02, cloud: 0.012, fog: 0.006 }[sky] * (day ? 1 : 0.4));
+  else t.water = Math.max(0, t.water - { sun: 0.02, cloud: 0.012, fog: 0.006, snow: 0.002 }[sky] * (day ? 1 : 0.4));
   if (t.water < DRY) t.leaves = unit(t.leaves - 0.02);
   else if (t.water > 1) t.leaves = unit(t.leaves - 0.012);
   else if (day) {

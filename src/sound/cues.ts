@@ -1,3 +1,4 @@
+import { seasonOf } from '../sim/calendar';
 import type { Pose } from '../sim/poses';
 import { gloom, speaking } from '../sim/calling';
 import type { SimState } from '../sim/state';
@@ -74,13 +75,13 @@ export class Listener {
     if (this.bird <= 0) {
       const day = hour >= 5 && hour < 19.5;
       // Loudest at first light, and quiet when it's damp.
-      this.bird = hour < 8 ? between(1.2, 4) : between(3, 9);
+      this.bird = (hour < 8 ? between(1.2, 4) : between(3, 9)) * (seasonOf(s) === 'winter' ? 3 : 1);
       if (day && !wet && (s.weather.kind !== 'fog' || this.random() < 0.4)) out.push({ cue: 'bird', at: about(620), pitch: between(0.8, 1.25) });
     }
     this.night -= dt;
     if (this.night <= 0) {
       this.night = between(9, 22);
-      if ((hour >= 19.5 || hour < 5) && Math.hypot(ear.x - POND.x, ear.y - POND.y) < 620) out.push({ cue: 'frog', at: { x: POND.x + between(-150, 150), y: POND.y } });
+      if (seasonOf(s) !== 'winter' && (hour >= 19.5 || hour < 5) && Math.hypot(ear.x - POND.x, ear.y - POND.y) < 620) out.push({ cue: 'frog', at: { x: POND.x + between(-150, 150), y: POND.y } });
       else if ((hour >= 21.5 || hour < 4) && !wet) out.push({ cue: 'owl', at: about(760) });
     }
     // Anything he made that chimes really does, when the air moves.
@@ -106,10 +107,10 @@ export function bed(s: SimState, ear: Pt, zoom: number): Bed {
   const late = hour >= 20 ? Math.min(1, (hour - 20) / 1.2) : hour < 4.5 ? 1 : Math.max(0, 1 - (hour - 4.5));
   return {
     rain: kind === 'rain' ? 1 : 0,
-    wind: { sun: 0.35, cloud: 0.7, rain: 0.6, fog: 0.5 }[kind],
+    wind: { sun: 0.35, cloud: 0.7, rain: 0.6, fog: 0.5, snow: 0.3 }[kind],
     river: water * near,
     // They know before anyone.
-    crickets: kind === 'rain' ? 0 : late * (kind === 'fog' ? 0.5 : 1) * Math.max(0, 1 - gloom(s) * 2.2),
+    crickets: kind === 'rain' || ['winter', 'spring'].includes(seasonOf(s) ?? '') ? 0 : late * (kind === 'fog' ? 0.5 : 1) * Math.max(0, 1 - gloom(s) * 2.2),
     hum: gloom(s) * near * (0.25 + 0.75 / (1 + (Math.hypot(ear.x - WELL.x, ear.y - WELL.y) / 420) ** 2)),
     open: s.body.inside && Math.hypot(ear.x - s.body.x, ear.y - s.body.y) < 260 ? 0.45 : 1,
   };

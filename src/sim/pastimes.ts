@@ -119,7 +119,7 @@ export function asActivity(base: Activity, n: Notion): Activity {
     outcomes: [{ ...base.outcomes[0]!, note: n.well }, { ...base.outcomes[1]!, note: n.badly }],
     traits: { curious: 0.5, ...(n.friend ? { social: 0.7 } : {}) },
     ...(shop ? { shop } : {}), ...(LIVELY.includes(main(n)) ? { lively: true as const } : {}),
-    ...(indoors ? { rainproof: true as const } : n.sky === 'any' ? { weather: ['sun', 'cloud', 'fog'] as const } : { weather: [n.sky] as const }),
+    ...(indoors ? { rainproof: true as const } : n.sky === 'any' ? { weather: ['sun', 'cloud', 'fog', 'snow'] as const } : { weather: [n.sky] as const }),
     // A game for the rain is no good if the rain stops it.
     ...(n.sky === 'rain' ? { rainproof: true as const } : {}),
   };

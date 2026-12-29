@@ -18,7 +18,7 @@ const NATURE: Record<string, Temperament> = {
   fergus: { curious: 0.4, lazy: 0.9, social: 0.7, foodie: 0.6, tidy: 0.35 },
 };
 /** Inventing, building and programming still belong to Biscuit alone. */
-const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly', 'wheel', 'pastry', 'pot', 'tend', 'riddle', 'guesses', 'jar', 'feed', 'knead', 'loaf']);
+const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly', 'wheel', 'pastry', 'pot', 'tend', 'riddle', 'guesses', 'jar', 'feed', 'knead', 'loaf', 'snowman']);
 /** Ticks between turns when standing still. Divides a second exactly. */
 const STRIDE = 10;
 const AT_HOME: ReadonlySet<string> = new Set(['bed', 'pantry', 'homeWindow']);
@@ -55,7 +55,7 @@ export function viewOf(town: SimState, id: VillagerId): SimState {
   const mind = town.folk![id]!;
   if (!Object.prototype.hasOwnProperty.call(mind, 'hours')) {
     const shared: Record<string, () => unknown> = {
-      version: () => town.version, lost: () => town.lost, calling: () => town.calling, me: () => id, hours: () => town.hours, weather: () => town.weather, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
+      version: () => town.version, lost: () => town.lost, calling: () => town.calling, me: () => id, hours: () => town.hours, weather: () => town.weather, snow: () => town.snow, epoch: () => town.epoch, sky: () => town.sky, diary: () => [], diaryUsed: () => ({}),
       neighbours: () => [...town.neighbours.filter((n) => n.id !== id), biscuit(town)],
     };
     for (const [key, get] of Object.entries(shared)) Object.defineProperty(mind, key, { get });

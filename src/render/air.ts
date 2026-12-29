@@ -1,12 +1,13 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import type { Pt } from '../sim/town';
+import type { Season } from '../sim/calendar';
 import type { WeatherKind } from '../sim/weather';
 import { POND, WORLD } from '../sim/town';
 import { mix } from './palette';
 import { Pen } from './pen';
 
 const { sin, cos, PI } = Math;
-const TINT: Record<WeatherKind, number> = { sun: 0xffffff, cloud: 0xdfe0ea, rain: 0xaab2cc, fog: 0xd3d8de };
+const TINT: Record<WeatherKind, number> = { sun: 0xffffff, cloud: 0xdfe0ea, rain: 0xaab2cc, fog: 0xd3d8de, snow: 0xd6dcea };
 
 /** Weather, the butterfly and fireflies: everything that moves through the air. */
 export class Air {
@@ -15,6 +16,7 @@ export class Air {
   private mist = new Container();
   private bugs = new Graphics();
   private wet = 0;
+  private white = 0;
   private fog = 0;
   private grey = 0xffffff;
   private wing = { x: 0, y: 0, shown: 0 };
@@ -33,9 +35,10 @@ export class Air {
   /** What the weather does to daylight. */
   get tint(): number { return this.grey; }
 
-  update(dt: number, time: number, weather: WeatherKind, hour: number, view: { x: number; y: number; w: number; h: number }, butterfly: Pt | null, near: Pt): void {
+  update(dt: number, time: number, weather: WeatherKind, hour: number, view: { x: number; y: number; w: number; h: number }, butterfly: Pt | null, near: Pt, season: Season | null = null): void {
     const ease = 1 - Math.exp(-dt * 0.9);
     this.wet += ((weather === 'rain' ? 1 : 0) - this.wet) * ease;
+    this.white += ((weather === 'snow' ? 1 : 0) - this.white) * ease * 0.5;
     this.fog += ((weather === 'fog' ? 1 : 0) - this.fog) * ease * 0.6;
     this.grey = mix(this.grey, TINT[weather], Math.min(1, ease * 1.5));
 
@@ -64,6 +67,23 @@ export class Air {
       }
     }
 
+    if (this.white > 0.02) {
+      const n = Math.min(300, Math.round((view.w * view.h) / 4600));
+      for (let i = 0; i < n; i++) {
+        const depth = 0.6 + (i % 5) * 0.13;
+        const y = view.y + ((time * 58 * depth + i * 173.3) % (view.h + 40)) - 20;
+        const x = view.x + ((i * 97.7 + sin(time * 0.7 + i) * 18 + time * 9 * depth) % view.w + view.w) % view.w;
+        r.oval(x, y, 2.6 * depth, 2.6 * depth, 0xffffff, 0.85 * this.white);
+      }
+    } else if ((season === 'autumn' || season === 'spring') && this.wet < 0.5) {
+      // A few leaves coming down, or a few petals.
+      for (let i = 0; i < 14; i++) {
+        const y = view.y + ((time * (season === 'autumn' ? 34 : 24) + i * 211.7) % (view.h + 40)) - 20;
+        const x = view.x + (((i * 197.3 + sin(time * 0.9 + i * 2) * 34 + time * 14) % view.w) + view.w) % view.w;
+        r.oval(x, y, 4 * Math.abs(cos(time * 1.7 + i)) + 1, 2.4, season === 'autumn' ? [0xd9893a, 0xc8553a, 0xe0ad45][i % 3]! : 0xf7ccd2, 0.9, sin(time + i));
+      }
+    }
+
     const b = new Pen(this.bugs.clear());
     const target = butterfly ?? near;
     this.wing.shown += ((butterfly ? 1 : 0) - this.wing.shown) * (1 - Math.exp(-dt * 3));
@@ -76,7 +96,7 @@ export class Air {
       b.line([[0, -6], [0, 6]], 2, 0x352b3d, this.wing.shown).restore();
     } else { this.wing.x = near.x + 160; this.wing.y = near.y - 150; }
 
-    const lit = (hour > 20 && hour < 23.8 ? 1 : 0) * (1 - this.wet);
+    const lit = ((season ?? 'summer') === 'summer' && hour > 20 && hour < 23.8 ? 1 : 0) * (1 - this.wet);
     if (lit > 0.05) for (let i = 0; i < 22; i++) {
       const x = POND.x + cos(i * 2.4) * (130 + (i % 5) * 38) + sin(time * 0.5 + i) * 22;
       const y = POND.y + sin(i * 2.4) * (70 + (i % 4) * 28) - 26 + cos(time * 0.7 + i * 2) * 15;

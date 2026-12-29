@@ -4,6 +4,8 @@ import { canStart, ripe } from './dairy';
 import { canFly, canMake, wantsSticks, windFor } from './kite';
 import { canPot, canTend, droops } from './bonsai';
 import { canAsk, canLook } from './riddles';
+import { seasonOf } from './calendar';
+import { canRoll, canTrack } from './seasons';
 import { canFeed, canFetch, canKnead, canLoaf, hasLoafFor, peckish, stuck } from './sourdough';
 import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
@@ -143,6 +145,8 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
     const i = curiousAbout(s);
     if (i) { score *= 1.6 + 1.6 * i.heat; why.push([3, `he wants to know more about ${i.name}`]); }
   } else if (act.id === 'read' && g.shelf.book && pageDue(s)) { score = (score + 0.05) * (PAGE + itch(pageWaits(s))) * atEase(s) * clamp(s.needs.fun * 2.5, 0.3); why.push([3, 'he wants to know what his book says next']); }
+  // What belongs to one time of year won't wait, and he can feel it.
+  else if (act.season && !act.undated) { score = (score + 0.05) * (s.lastDone[act.id] === undefined ? 5 : 3.4) * atEase(s); }
   else if (act.id === 'plan') { score *= 3; why.push([3, 'he has an idea for something to make']); }
   else if (act.id === 'scheme') { score = (score + 0.05) * (g.doings.urges.length ? 6 : 4 + itch(s.hours - g.doings.last - 3)) * atEase(s); why.push([3, g.doings.urges.length ? 'something has happened, and he means to do something about it' : 'he’s got a feeling there’s something he wants to do']); }
   else if (act.id === 'aim' && g.doings.aim) { score = (score + 0.05) * (4.6 + itch(s.hours - g.doings.aim.touched - (stepOf(s)?.wait ?? 0))) * atEase(s); why.push([4, `he’s trying to ${g.doings.aim.name}`]); }
@@ -279,6 +283,9 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'tend' && !canTend(s)) return false;
   if (act.id === 'riddle' && !canAsk(s)) return false;
   if (act.id === 'jar' && !canFetch(s)) return false;
+  if (act.season) { const now = seasonOf(s); if (now ? !act.season.includes(now) : !act.undated) return false; }
+  if (act.id === 'snowman' && !canRoll(s)) return false;
+  if (act.id === 'prints' && !canTrack(s)) return false;
   if (act.id === 'feed' && !canFeed(s)) return false;
   if (act.id === 'knead' && !canKnead(s)) return false;
   if (act.id === 'loaf' && !canLoaf(s)) return false;

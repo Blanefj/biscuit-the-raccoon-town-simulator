@@ -77,6 +77,10 @@ export interface SimState {
   hours: number;
   rng: number;
   weather: Weather;
+  /** How deep the snow is lying, 0 to 1. */
+  snow?: number;
+  /** What the clock on the wall said at hour 0, in milliseconds, which is how the town knows what time of year it is. */
+  epoch?: number;
   body: Body;
   needs: Needs;
   /** Lift or dip left by recent events, -1 to 1, fading back to 0. */
