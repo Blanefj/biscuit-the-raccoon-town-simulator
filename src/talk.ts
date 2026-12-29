@@ -11,6 +11,7 @@ import { jarText, loafText } from './sim/sourdough';
 import { calls, onToday } from './sim/fair';
 import { roomText } from './sim/home';
 import { thingOf } from './sim/things';
+import { hatText, TURNED } from './sim/hat';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -132,6 +133,12 @@ function reply(q: string, s: SimState, n: number): string {
     if (b.share) return 'I’ve got a loaf! A good one. I’m going to take it to somebody. I’ve only had the end.';
     if (b.dough) return `There’s dough getting bigger on my table. I’m not looking at it. I’ve ${last ? `made ${b.baked === 1 ? 'one loaf' : `${b.baked} loaves`} before, and the last was ${loafText(last)}` : 'never done this before'}.`;
     return `My jar is called ${b.jar!.name}. It’s ${jarText(b.jar!)}. ${last ? `Last time I got ${loafText(last)}.` : 'We haven’t made any bread yet. We’re working up to it.'}`;
+  }
+  if (g.hat.found && has(/\b(hats?|peg|sew\w*|stitch\w*)\b/)) {
+    const h = g.hat;
+    if (h.known.length && has(/\b(learn\w*|found out|know)\b/)) return `I’ve found this out: ${h.known[n % h.known.length]!.text}`;
+    if (h.up) return h.fallen ? 'The wind’s had Fergus’s hat off its peg. I’m going to see to it.' : h.told.length && n % 2 ? `${list(h.told.map((w) => villager(w).name))} talked to me about it. You put up one tiny hat and people start telling you things.` : `It’s by the well, for Fergus. It’s ${hatText(h.up.c)}. His was blue. This is the one he’s got now.`;
+    return h.ready ? 'It’s finished. I’m waiting until I’m ready to hang it up.' : h.goes.length ? `I’m making a tiny one for Fergus. Last time I got ${TURNED[h.goes.at(-1)!.q]}.` : 'There’s an empty peg by the well. I keep thinking about Fergus’s hat.';
   }
   if (g.pastry.made && has(/\b(pastry|pastries|wheel)\b/)) {
     const p = g.pastry;

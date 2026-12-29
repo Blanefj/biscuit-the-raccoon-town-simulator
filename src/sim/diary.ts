@@ -131,6 +131,8 @@ const LINES: Record<string, readonly string[]> = {
   'riddle:0': ['I put a riddle on the slate by the bench. I’m not saying what it is. It’s very hard not saying.', 'I made up a riddle. I had to think of the answer first and then walk backwards.'],
   'guesses:0': ['I went to see how my riddle was getting on.', 'I walked past my riddle four times. Casually.'],
   'tend:0': ['I looked after my tree. It didn’t say anything, but it didn’t say anything nicely.', 'I spent a while with my tree. Nothing happened, very slowly. I liked it.', 'Tree time. I looked at every leaf. They’re all still leaves.'],
+  'stitch:0': ['I did some sewing. It’s a very small job and it takes up the whole table.', 'I sewed for a bit. I’ve got green paws. They’re not coming clean.'],
+  'hang:0': ['I went to see to Fergus’s hat.', 'I stopped at the well for the hat, not for the well.'],
   'wheel:0': ['I worked on my pastry wheel. There are shavings everywhere and one of them is in my ear.', 'Wheel business. It turns. I’ve checked many times.'],
   'pastry:0': ['I cut pastry at the old table. I’ve got flour in places flour has never been.', 'More pastry today. I had the wheel, so the pastry didn’t stand a chance.'],
   'kite:0': ['I worked on my kite. There’s paper in my fur and string on everything.', 'Kite business today. The paper and I had words.'],

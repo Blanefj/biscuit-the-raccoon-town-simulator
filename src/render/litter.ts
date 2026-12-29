@@ -4,6 +4,7 @@ import type { SimState } from '../sim/state';
 import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
 import { DISH, HOME, type Tree } from '../sim/bonsai';
 import { SLATE } from '../sim/riddles';
+import { PEG } from '../sim/hat';
 import { TABLE } from '../sim/pastry';
 import { CRATE, SILL } from '../sim/sourdough';
 import { C } from './palette';
@@ -112,6 +113,8 @@ export class Litter {
   private wrote = '';
   private pruned = '';
   private floury = new Graphics();
+  private peg = new Graphics();
+  private pegged = '';
   private starter = new Graphics();
   private crate = new Graphics();
   private loaf = new Graphics();
@@ -119,7 +122,7 @@ export class Litter {
   private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.potted, this.board, this.starter, this.crate, this.loaf);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.peg, this.potted, this.board, this.starter, this.crate, this.loaf);
     this.crate.position.set(CRATE.x, CRATE.y);
     this.crate.zIndex = CRATE.y;
     box(new Pen(this.crate));
@@ -127,6 +130,8 @@ export class Litter {
     loaf(new Pen(this.loaf));
     this.floury.position.set(TABLE.x, TABLE.y);
     this.floury.zIndex = TABLE.y;
+    this.peg.position.set(PEG.x, PEG.y);
+    this.peg.zIndex = PEG.y;
     this.papers.position.set(PAPERS.x, PAPERS.y);
     this.papers.zIndex = PAPERS.y;
     const p = new Pen(this.papers);
@@ -178,6 +183,30 @@ export class Litter {
     const p = new Pen(this.dairy);
     if (d.batch) p.oval(0, 0, 13, 4, C.ink, 0.2).poly([[-10, -2], [10, -2], [8, -20], [-8, -20]], C.cream).oval(0, -20, 9, 3, C.stone).oval(0, -23, 4, 2.5, C.timber).line([[-9, -10], [9, -10]], 2, C.water);
     for (let i = 0; i < wheels; i++) p.oval(22 + i * 17, -3, 8, 4.5, C.mustardDark).oval(22 + i * 17, -6, 8, 4, C.mustard);
+  }
+  /** A post by the well with a peg on it, whatever hangs there, and what has been put down beside it. */
+  private post(s: SimState): void {
+    const h = s.growth.hat;
+    const key = `${h.up?.c.brim ?? ''}${h.up?.c.dye ?? ''}${h.fallen}${h.worn === 1}|${h.beside.map((x) => x.who).join()}`;
+    if (key === this.pegged) return;
+    this.pegged = key;
+    this.peg.clear();
+    const p = new Pen(this.peg);
+    p.oval(1, 0, 10, 3.5, C.ink, 0.18).line([[0, 0], [0, -40]], 7, C.ink).line([[0, -1], [0, -39]], 4.4, C.timber).line([[0, -30], [8, -33]], 4.4, C.ink).line([[0, -30], [8, -33]], 2.2, C.timberDark);
+    for (const { who } of h.beside) {
+      if (who === 'marnie') p.oval(-17, -4, 7, 5, C.ink).oval(-17, -4, 5.6, 3.8, C.mustardDark).oval(-14, -4, 2.6, 3.6, C.cream);
+      else if (who === 'otto') p.save().move(18, 0).turn(-0.2).rect(-4.5, -14, 9, 14, C.ink).rect(-3.2, -12.8, 6.4, 11.6, C.cream).line([[0, -13], [2, -19]], 1.8, C.red).restore();
+      else if (who === 'wren') p.curve([[-9, 2], [-7, -6], [-10, -14]], 2, C.leafDark).oval(-5, -8, 4, 2, C.leaf, 1, -0.5).oval(-12, -11, 4, 2, C.leafLight, 1, 0.5).oval(-9, -16, 3, 2.2, C.leaf);
+      else if (who === 'tam') p.oval(10, 0, 5.5, 3.6, C.ink).oval(10, 0, 4.2, 2.4, C.pathEdge).oval(10, 0, 1.7, 1, C.ink).line([[14, 0], [19, 3]], 2.4, C.pathEdge);
+    }
+    if (!h.up) return;
+    const green = h.up.c.dye === 'moss' ? 0x7f9a4e : 0x57a05a;
+    const wide = h.up.c.brim === 'wide' ? 13.5 : 10.5;
+    p.save();
+    if (h.fallen) p.move(34, 6).turn(0.45); else p.move(9, -31).turn(h.worn === 1 ? -0.3 : 0.12);
+    // The same shape as his was, only smaller and green.
+    p.poly([[-9.5, 1], [-8, -12], [8, -12], [9.5, 1]], C.ink).poly([[-7.6, 0], [-6.4, -10.3], [6.4, -10.3], [7.6, 0]], green).line([[-wide, 1], [wide, 1.6]], 5.4, C.ink).line([[-wide + 0.6, 1], [wide - 0.6, 1.6]], 2.8, 0x3f6f46).line([[-7, -3], [7, -2.6]], 2, C.cream);
+    p.restore();
   }
   /** Marnie’s old table, and whatever he has on it. */
   private table(s: SimState): void {
@@ -241,6 +270,7 @@ export class Litter {
   }
   update(s: SimState, him: { x: number; y: number }, dt: number, time: number): void {
     this.table(s);
+    this.post(s);
     this.tree(s, him);
     this.riddle(s);
     this.bread(s, him);

@@ -45,6 +45,7 @@ export const SPOTS = {
   feast: { x: 1112, y: 916, face: DOWN, place: 'market' },
   campfire: { x: 1618, y: 1062, face: 0, place: null },
   chalk: { x: 1036, y: 926, face: 0, place: 'market' },
+  peg: { x: 1130, y: 814, face: Math.PI, place: 'market' },
   well: { x: 1120, y: 787, face: UP, place: 'market' },
   flowers: { x: 604, y: 915, face: 2.7, place: 'garden' },
   carrots: { x: 654, y: 925, face: 0.1, place: 'garden' },

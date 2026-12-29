@@ -17,6 +17,7 @@ import { newHeart, type Heart } from './heart';
 import { newStory, type Story } from './story';
 import { newShelf, type Shelf } from './books';
 import { newTalks, type Talks } from './talks';
+import { newHat, type Hat } from './hat';
 import { newPastry, wantsHandle, type Pastry } from './pastry';
 import { newWishes, yearn, type Wishes } from './wishes';
 import { exp, hypot } from './exact';
@@ -46,14 +47,14 @@ export const THEMES = ['water', 'sky', 'plants', 'creatures', 'food', 'stories',
 export type Theme = (typeof THEMES)[number];
 
 const PRACTISES: Partial<Record<string, Skill>> = {
-  fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building', kite: 'building', wheel: 'building', pastry: 'cooking', pot: 'digging', tend: 'noticing', riddle: 'noticing', guesses: 'noticing', feed: 'noticing', knead: 'cooking', loaf: 'cooking',
+  fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building', kite: 'building', wheel: 'building', stitch: 'building', pastry: 'cooking', pot: 'digging', tend: 'noticing', riddle: 'noticing', guesses: 'noticing', feed: 'noticing', knead: 'cooking', loaf: 'cooking',
   dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', code: 'coding', ponder: 'noticing', prints: 'noticing', snowman: 'building', bugs: 'noticing', comb: 'noticing', fossick: 'digging', donate: 'reading', furnish: 'building', contest: 'fishing', campfire: 'talking', listen: 'dancing', trade: 'talking', feast: 'talking',
 };
 const skillOf = (s: SimState, id: string, thing: number | null | undefined): Skill | undefined => { const p = id === 'own' ? pastime(s.growth, thing) : null; return p ? skillFor(p) : PRACTISES[id]; };
 const ABOUT: Partial<Record<string, Theme>> = {
   fish: 'water', stones: 'water', wash: 'water', sunset: 'sky', stars: 'sky', telescope: 'sky', fireflies: 'creatures', butterfly: 'creatures', read: 'stories', wish: 'stories', atlas: 'places', explore: 'places',
   sniff: 'plants', oak: 'plants', carrot: 'plants', dig: 'digging', gather: 'digging', bins: 'digging', bugs: 'creatures', comb: 'water', fossick: 'digging', donate: 'stories', furnish: 'making', arrange: 'making', listen: 'music', trade: 'people', campfire: 'people', contest: 'water', feast: 'people', dance: 'music', browse: 'people', watch: 'people', rainwatch: 'weather', puddles: 'weather', shelter: 'weather', ghosts: 'weather', flakes: 'weather', snowwatch: 'weather', snowman: 'making', prints: 'creatures', blossom: 'plants', leaves: 'plants', paddle: 'water',
-  bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', kite: 'sky', fly: 'sky', wheel: 'food', pastry: 'food', jar: 'food', feed: 'food', knead: 'food', loaf: 'food', pot: 'plants', tend: 'plants', riddle: 'stories', guesses: 'stories', build: 'making', mend: 'making', plan: 'making', code: 'making',
+  bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', kite: 'sky', fly: 'sky', wheel: 'food', stitch: 'making', pastry: 'food', jar: 'food', feed: 'food', knead: 'food', loaf: 'food', pot: 'plants', tend: 'plants', riddle: 'stories', guesses: 'stories', build: 'making', mend: 'making', plan: 'making', code: 'making',
 };
 const OF_POWER: Record<Power, Theme> = { seat: 'people', swing: 'music', roof: 'weather', light: 'sky', grow: 'plants', spin: 'weather', chime: 'music', basin: 'water', show: 'stories' };
 /** What each neighbour can't help talking about. */
@@ -116,6 +117,8 @@ export interface Growth {
   kites: Kites;
   /** His pastry wheels, and what has come off the tray. */
   pastry: Pastry;
+  /** The tiny hat for Fergus. */
+  hat: Hat;
   /** His little tree. */
   bonsai: Bonsai;
   /** What he chalks on the slate by the bench. */
@@ -163,7 +166,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), museum: newMuseum(), home: newHome(hours), fair: newFair(), pastry: newPastry(), bonsai: newBonsai(), riddles: newRiddles(), sourdough: newSourdough(), year: newYear(), heart: newHeart(hours), story: newStory(), talks: newTalks(), shelf: newShelf(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), museum: newMuseum(), hat: newHat(), home: newHome(hours), fair: newFair(), pastry: newPastry(), bonsai: newBonsai(), riddles: newRiddles(), sourdough: newSourdough(), year: newYear(), heart: newHeart(hours), story: newStory(), talks: newTalks(), shelf: newShelf(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;

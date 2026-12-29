@@ -17,6 +17,7 @@ import { Shelf } from './shelf';
 import { calls, onToday } from '../sim/fair';
 import { keepsakes, keepsakeText, roomText, SLOTS } from '../sim/home';
 import { jarText, loafText } from '../sim/sourdough';
+import { hatText, LEFT, TURNED } from '../sim/hat';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
 import { aimName, itemName, placeName, stepText } from '../sim/aims';
@@ -304,6 +305,15 @@ export class Card {
       ...(crumb ? [item(`Last time he got ${loafText(crumb)}.`, `${bread.baked === 1 ? 'His first loaf' : `${bread.baked} loaves so far`}${bread.share ? '. He’s saving it for somebody' : ''}.`)] : []),
       ...(bread.fed.length ? [item(`Shared a loaf with ${bread.fed.map((w) => villager(w).name).join(', ')}`, '')] : []),
       ...bread.known.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
+    const hat = g.hat;
+    $('hat-part').hidden = !hat.made;
+    $('hat').replaceChildren(
+      ...(hat.up ? [item(cap(hatText(hat.up.c)), hat.fallen ? 'The wind has had it off its peg by the well.' : `On its peg by the well since day ${Math.floor(hat.up.since / 24) + 1}.`)]
+        : hat.ready ? [item(cap(hatText(hat.ready)), 'Finished, and not hung up yet.')] : hat.goes.length ? [item(`Last time he got ${TURNED[hat.goes.at(-1)!.q]}.`, '')] : []),
+      ...hat.beside.filter((x) => x.known).map((x) => item(`Beside it: ${LEFT[x.who]}`, 'Nobody has said who left it.')),
+      ...(hat.told.length ? [item(`Talked to him about it: ${hat.told.map((w) => villager(w).name).join(', ')}`, '')] : []),
+      ...hat.known.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
     );
     const cuts = g.pastry;
     const tray = cuts.bakes.at(-1);
