@@ -18,6 +18,12 @@ import { pulse, riftWith, stir, talked, warm } from './heart';
 import { share, start, taste } from './dairy';
 import { potUp, spotDish, tend } from './bonsai';
 import { chalkUp, lookAt, passBy, spotSlate } from './riddles';
+import { seasonOf } from './calendar';
+import { firstFlakes, noticeYear, rollSnowman, settleSnow } from './seasons';
+import { celebrate, enter, GOES, listen, mind as mindFair, trade, went } from './fair';
+import { arrange, furnish, present } from './home';
+import { byTheFire, stepCamp, WHO } from './newcomer';
+import { canHunt, decideOn, handOver, HUNTS, look, openRoom, putAway, sitOver } from './museum';
 import { bakeLoaf, breakBread, feed, fetchJar, knead, spotJar } from './sourdough';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
@@ -66,6 +72,7 @@ export class Simulation {
     this.state = saved ? { ...fresh(seed), ...structuredClone(saved) } : fresh(seed);
     // A life from before he could grow starts with what it has already practised.
     this.state.growth = saved?.growth ? { ...newGrowth(this.state.hours), ...structuredClone(saved.growth), skills: { ...newGrowth(0).skills, ...saved.growth.skills } } : grownFrom(this.state);
+    this.state.friends.tam ??= 0;
     this.rng = new Rng(this.state.rng);
     // Tick-aligned work must land on the same ticks after a reload.
     this.ticks = Math.round((this.state.hours - CONFIG.time.startHour) / TICK_HOURS);
@@ -88,15 +95,18 @@ export class Simulation {
     this.live(ticks);
     this.drain();
     if (this.ticks % THINK_EVERY === 0) {
-      if (s.hours >= s.weather.until) { const was = s.weather.kind; s.weather = nextWeather(was, s.hours, this.rng); turned(s, was); }
-      s.sky[s.weather.kind] += HOURS_PER_SECOND;
+      if (s.hours >= s.weather.until) { const was = s.weather.kind; s.weather = firstFlakes(s) ? { kind: 'snow', until: s.hours + 5 } : nextWeather(was, s.hours, this.rng, seasonOf(s)); turned(s, was); }
+      settleSnow(s, HOURS_PER_SECOND);
+      s.sky[s.weather.kind] = (s.sky[s.weather.kind] ?? 0) + HOURS_PER_SECOND;
       s.body.mood = feel(s);
       this.notice();
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       stirWell(s, this.rng, this.ways);
-      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? passBy(s, this.rng, this.mark);
+      const paper = spotPapers(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
+      if (stepCamp(s, this.mark, (t) => this.think([t]))) this.folk = null;
+      mindFair(s, this.rng, this.mark, (t) => this.think([t]));
       const learnt = turnPages(s, this.mark);
       if (learnt) this.think([learnt]);
       const woke = nightly(s, this.mark) ?? murky(s, this.mark);
@@ -116,6 +126,7 @@ export class Simulation {
     const asleep = s.body.pose === 'sleep';
     for (const n of NEEDS) s.needs[n] -= this.appetite[n] * DT_HOURS * (asleep || onEdge(s) ? 0.2 : 1);
     if (s.weather.kind === 'rain' && !this.dry) s.needs.comfort -= 0.45 * DT_HOURS;
+    if (s.weather.kind === 'snow' && !this.dry) s.needs.comfort -= 0.12 * DT_HOURS;
     for (const n of NEEDS) s.needs[n] = clamp(s.needs[n]);
     s.spirits *= 1 - 0.75 * DT_HOURS;
   }
@@ -247,7 +258,7 @@ export class Simulation {
     const hour = s.hours % 24;
     if (hour > 7 && hour < 19 && this.rng.next() < 0.07) {
       s.nextWhim = s.hours + this.rng.range(1.2, 3.2);
-      const dash = s.weather.kind === 'sun' && s.needs.energy > 0.4 && this.rng.next() < 0.4 ? this.dashPoint() : null;
+      const dash = s.weather.kind === 'sun' && seasonOf(s) !== 'winter' && s.needs.energy > 0.4 && this.rng.next() < 0.4 ? this.dashPoint() : null;
       if (dash) {
         s.butterfly = dash;
         s.route.unshift(dash, { x: s.body.x, y: s.body.y });
@@ -472,6 +483,7 @@ export class Simulation {
     if (d.id === 'lookin') sitBy(this.state);
     if (d.id === 'chat' && d.who) sitDown(this.state, d.who);
     if (d.id === 'read') openBook(this.state);
+    if (d.id === 'donate') sitOver(this.state);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
@@ -484,7 +496,7 @@ export class Simulation {
     sleepOnIt(s, this.mark);
     if (s.diary.length > DIARY_PAGES) s.diary.shift();
     s.today = [];
-    s.sky = { sun: 0, cloud: 0, rain: 0, fog: 0 };
+    s.sky = { sun: 0, cloud: 0, rain: 0, fog: 0, snow: 0 };
     if (!s.growth.want) ask(s, { kind: readyToKeep(s) ? 'remember' : 'reflect', subject: null, question: null, theme: null });
   }
   protected react(d: Doing, act: Activity): void {
@@ -493,6 +505,7 @@ export class Simulation {
     let roll = this.rng.next() * chance.reduce((a, b) => a + b, 0);
     d.outcome = Math.max(0, chance.findIndex((w) => w > 0 && (roll -= w) <= 0));
     let o: Outcome = act.outcomes[d.outcome]!;
+    if (d.id === 'fish' && !s.me && o.gain?.hunger && canHunt(s, 'fish') && look(s, this.rng, 'fish', this.mark, (t) => this.think([t]))) { d.outcome = act.outcomes.length - 1; o = act.outcomes[d.outcome]!; }
     // There is no answer.
     if (d.who && d.who === s.lost?.who) o = { weight: 1, pose: 'idle', joy: -0.05, think: ['…Fergus?', '…', 'Hello?'] };
     d.stage = 'react';
@@ -564,6 +577,20 @@ export class Simulation {
     else if (d.id === 'riddle') chalkUp(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'guesses') lookAt(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'jar') fetchJar(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'snowman') rollSnowman(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'campfire') byTheFire(s, this.mark, (t) => this.think([t]));
+    else if (GOES[d.id]) {
+      const think = (t: string): void => this.think([t]);
+      went(s);
+      if (d.id === 'listen') listen(s, this.rng, this.mark, think);
+      else if (d.id === 'trade') trade(s, this.rng, this.mark, think);
+      else if (d.id === 'contest') enter(s, this.rng, this.mark, think);
+      else celebrate(s, this.mark, think);
+    }
+    else if (d.id === 'furnish') furnish(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'arrange') arrange(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'donate') putAway(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id !== 'fish' && HUNTS[d.id]) look(s, this.rng, d.id, this.mark, (t) => this.think([t]));
     else if (d.id === 'feed') feed(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'knead') knead(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'loaf') bakeLoaf(s, this.rng, this.mark, (t) => this.think([t]));
@@ -577,8 +604,10 @@ export class Simulation {
     else {
       if (d.id === 'chat' && d.who && partWays(s, d.who, this.mark, (t) => this.think([t]))) return;
       // Before anything is said, since holding something out is easier than starting.
+      if (d.id === 'chat' && d.who) handOver(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who) breakBread(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
+      if (d.id === 'chat' && d.who && d.who !== s.lost?.who && present(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && !s.me && confide(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who) share(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) { const n = s.neighbours.find((x) => x.id === d.who)!; if (!n.down && !n.home) strike(s, { of: 'where', who: d.who, x: n.x, y: n.y }); }
@@ -587,6 +616,7 @@ export class Simulation {
       if (d.id === 'fish') emptyRiver(s, this.ways);
       if (d.id === 'lookin') leaveKite(s, this.rng, this.mark, (t) => this.think([t]));
       if (d.id === 'read') shutBook(s, this.mark, (t) => this.think([t]));
+      if (d.id === 'read' || d.id === 'atlas') openRoom(s, this.mark, (t) => this.think([t]));
       noted(s, this.rng, d, this.mark);
     }
   }
@@ -691,6 +721,8 @@ export class Simulation {
     this.think([`“${name}.” Right then.`]);
     return true;
   }
+  /** What becomes of the thing he has found, and what he writes on the label. */
+  offerLabel(id: number, thing: string, fate: unknown, words: unknown): boolean { return decideOn(this.state, id, thing, fate, words); }
   /** What he says to Fergus, sitting by him. */
   offerNews(id: number, lines: unknown): boolean { return tellHim(this.state, id, lines); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }
@@ -766,8 +798,8 @@ function fresh(seed: number): SimState {
     needs: { hunger: 0.5, energy: 0.92, fun: 0.6, social: 0.6, comfort: 0.8, curiosity: 0.55 },
     spirits: 0.1, doing: null, aside: null, route: [], thought: { text: 'Good morning, Mossbell.', n: 0 }, butterfly: null, nextWhim: hours + 0.3,
     lastDone: {}, timesDone: {}, placeLove: { bakery: 0.12 }, foodLove: {},
-    friends: { marnie: 0, otto: 0, wren: 0, fergus: 0 }, lastGreeted: {}, memories: [], today: [], sky: { sun: 0, cloud: 0, rain: 0, fog: 0 }, tally: {}, diary: [], diaryUsed: {}, growth: newGrowth(hours),
-    neighbours: VILLAGERS.map((v) => {
+    friends: { marnie: 0, otto: 0, wren: 0, fergus: 0, tam: 0 }, lastGreeted: {}, memories: [], today: [], sky: { sun: 0, cloud: 0, rain: 0, fog: 0, snow: 0 }, tally: {}, diary: [], diaryUsed: {}, growth: newGrowth(hours),
+    neighbours: VILLAGERS.filter((v) => v.id !== WHO).map((v) => {
       const slot = slotAt(v, hours);
       return { id: v.id, x: slot[1].x, y: slot[1].y, heading: slot[1].face, travelled: 0, walking: false, home: slot[2] ?? false, slot: v.day.indexOf(slot), talking: 0, route: [] };
     }),

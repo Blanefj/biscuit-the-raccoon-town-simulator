@@ -5,7 +5,7 @@ import type { Pose } from './poses';
 import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
 import type { Need, SimState } from './state';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, VILLAGERS, townsfolk, type VillagerId } from './villagers';
 
 /**
  * Things to do that nobody thought of when Mossbell was made. One is only ever a list of places to go and ways to
@@ -119,7 +119,7 @@ export function asActivity(base: Activity, n: Notion): Activity {
     outcomes: [{ ...base.outcomes[0]!, note: n.well }, { ...base.outcomes[1]!, note: n.badly }],
     traits: { curious: 0.5, ...(n.friend ? { social: 0.7 } : {}) },
     ...(shop ? { shop } : {}), ...(LIVELY.includes(main(n)) ? { lively: true as const } : {}),
-    ...(indoors ? { rainproof: true as const } : n.sky === 'any' ? { weather: ['sun', 'cloud', 'fog'] as const } : { weather: [n.sky] as const }),
+    ...(indoors ? { rainproof: true as const } : n.sky === 'any' ? { weather: ['sun', 'cloud', 'fog', 'snow'] as const } : { weather: [n.sky] as const }),
     // A game for the rain is no good if the rain stops it.
     ...(n.sky === 'rain' ? { rainproof: true as const } : {}),
   };
@@ -149,7 +149,7 @@ export function dream(s: SimState, r: Rng): Notion | null {
     const a = one(r, moves);
     const b = one(r, moves.filter((m) => m !== a));
     const thing = r.next() < 0.4 ? one(r, s.growth.creations) : undefined;
-    const pal = r.next() < 0.35 ? [...VILLAGERS].sort((p, q) => s.friends[q.id] - s.friends[p.id])[0]! : null;
+    const pal = r.next() < 0.35 ? townsfolk(s).sort((p, q) => s.friends[q.id] - s.friends[p.id])[0]! : null;
     const name = `${thing ? thing.design.name.replace(/^The /, '').split(' ')[0]! : first[1]} ${PLAY[a][0]}`;
     const found = checkNotion({
       name, doing: `playing ${name}`, idea: one(r, [`I have invented a game. It is called ${name}.`, `Rule one of ${name}: there are no other rules yet.`]),

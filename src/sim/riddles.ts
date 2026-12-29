@@ -37,7 +37,7 @@ export type About = keyof typeof ABOUT;
 const SUBJECTS = Object.keys(ABOUT) as About[];
 const PAIRS = [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3]] as const;
 /** What each of them is quickest at. */
-const KNOWS: Partial<Record<VillagerId, Kind>> = { marnie: 'food', otto: 'stories', wren: 'plants', fergus: 'water' };
+const KNOWS: Partial<Record<VillagerId, Kind>> = { marnie: 'food', otto: 'stories', wren: 'plants', fergus: 'water', tam: 'water' };
 
 export interface Riddle { about: About; pair: number }
 export type How = 'quick' | 'thought' | 'stuck';
@@ -102,7 +102,7 @@ export function chalkUp(s: SimState, r: Rng, mark: Mark, think: Think): void {
 }
 
 const HMM = ['Hm. …Hm.', 'No, don’t tell me.', 'It’s on the tip of my tongue.', 'Now that’s going to bother me all day.'] as const;
-const WRONG: Partial<Record<VillagerId, string>> = { marnie: 'is it bread?', otto: 'I should like to look this up', wren: 'a slug?', fergus: 'a fish' };
+const WRONG: Partial<Record<VillagerId, string>> = { marnie: 'is it bread?', otto: 'I should like to look this up', wren: 'a slug?', fergus: 'a fish', tam: 'is it a boat?' };
 /** Once a second: the rain, and whoever is going past. */
 export function passBy(s: SimState, r: Rng, mark: Mark): string | null {
   const { up } = s.growth.riddles;

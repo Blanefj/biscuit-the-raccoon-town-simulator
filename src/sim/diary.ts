@@ -60,6 +60,29 @@ const LINES: Record<string, readonly string[]> = {
   'telescope:0': ['I looked at the moon up close. It has freckles. I waved, in case.', 'I had a go on the telescope. The moon is much nearer than people let on.'],
   'shelter:0': ['It rained on me. I took it personally.', 'I got caught in the rain and had to wait it out with my tail over my feet.', 'The sky leaked again. I hid until it was fixed.'],
   'rainwatch:0': ['I watched the rain from my window and bet on the drops. I lost to myself.', 'It poured, and I was indoors. That’s the best way round.'],
+  'snowwatch:0': ['I sat at my window and watched the snow. Nobody up there is in any hurry.', 'It snowed and I was indoors with a blanket. We both did our jobs.'],
+  'flakes:0': ['I ate some of the weather. It was cold, and there wasn’t much to it.', 'I caught snowflakes on my tongue. I lost count, because my tongue can’t count.'],
+  'flakes:1': ['A snowflake sat on my nose long enough to be looked at. Six arms. I’ve only got two, and I still drop things.'],
+  'bugs:0': ['I went looking for bugs. They went looking for somewhere I wasn’t.', 'I turned over some stones and put them all back the way they were. That’s manners.', 'I spent a good while on my tummy in the grass. It’s busier down there than it is up here.'],
+  'comb:0': ['I went along the edge of the river to see what it had left out. Pebbles, mostly.', 'I washed some stones to see if they were anything. They were clean stones.'],
+  'fossick:0': ['I went up the hill and tapped on some rocks. Nobody was in.', 'I moved a small bit of the hill to another bit of the hill.'],
+  'campfire:0': ['I sat by the fire at the river and got very smoky.'],
+  'fish:4': ['I caught a fish and drew it, and put it back so that it could tell the others.'],
+  'listen:0': ['There was music in the plaza and I went and sat in it.'],
+  'trade:0': ['I spent a long time looking at a cart.'],
+  'contest:0': ['I fished in the contest. The pond had an off day, or I did.'],
+  'feast:0': ['Everybody was in the plaza, and so was I.'],
+  'furnish:0': ['I spent the day making a thing for my house. There were bits left over. I don’t know which bits.'],
+  'arrange:0': ['I moved my furniture about and then I sat in all of it.'],
+  'donate:0': ['I spent some time in my museum with a pencil behind my ear.'],
+  'snowman:0': ['I rolled snow until it was somebody.', 'My paws were cold all afternoon, and there’s a person in the meadow now, so it was worth it.'],
+  'prints:0': ['I followed some mysterious footprints. It took me all morning to find out who I was.', 'I tracked something through the snow and it turned out to be me. I’m quite hard to catch.'],
+  'prints:1': ['There were tiny footprints in the snow and then there weren’t. That’s what flying looks like from underneath.'],
+  'prints:2': ['The footprints went into the river and I let them.'],
+  'blossom:0': ['I sat under the blossom until I was mostly blossom.', 'Petals came down all over me, and I held very still, like a table.'],
+  'paddle:0': ['I put my feet in the river. The river didn’t say anything, but I did.', 'I went paddling. My feet are two different kinds of clean now.'],
+  'leaves:0': ['I jumped in the leaves. I jumped out. I jumped in again. That was the afternoon.', 'I was a leaf today, for quite a long time.'],
+  'leaves:1': ['The oak threw an acorn at me. I think it’s how they say hello.'],
   'puddles:0': ['I got wet ON PURPOSE. It’s completely different.', 'I jumped in all of the puddles, and then I did the good one twice.'],
   'gather:0': ['I went out with empty pockets and came back with full ones. Mostly sticks. Some of them were excellent.', 'I collected things that will be useful once I know what they’re for.'],
   'study:0': ['I read until my question had babies and now there are more questions.', 'I looked something up. I nodded a lot, so it must have gone in.'],
@@ -124,6 +147,7 @@ const LINES: Record<string, readonly string[]> = {
 };
 
 const OPENERS = {
+  snow: ['Snow again. I’ve brought some in on my feet.', 'It snowed. Everything has gone quiet and round.', 'Dear diary, the outside is white and I’m the only brown thing in it.'],
   rain: ['Wet out.', 'Rain. Lots of it. All on me.', 'Dear diary, please excuse the damp.', 'It rained like it had been saving up.'],
   fog: ['Today was mostly invisible.', 'Fog. I walked about by memory and nose.', 'Dear diary, somebody left the clouds on the floor.'],
   sun: ['Sunshine! I wore my scarf anyway.', 'A golden sort of day.', 'The sun came out and so did I.', 'Dear diary, it was warm enough to lie on things.'],
@@ -206,7 +230,7 @@ export function writeDiary(s: SimState): DiaryEntry | null {
   chosen.sort((a, b) => a.hours - b.hours);
 
   const total = Object.values(s.sky).reduce((a, b) => a + b, 0) || 1;
-  const sky = s.sky.rain / total > 0.3 ? 'rain' : s.sky.fog / total > 0.25 ? 'fog' : s.sky.sun / total > 0.6 ? 'sun' : 'any';
+  const sky = (s.sky.snow ?? 0) / total > 0.18 ? 'snow' : s.sky.rain / total > 0.3 ? 'rain' : s.sky.fog / total > 0.25 ? 'fog' : s.sky.sun / total > 0.6 ? 'sun' : 'any';
   const opener = sky !== 'any' && rng.next() < 0.5 ? sky : 'any';
   let clock = '';
   const body = chosen.map((e, i) => {

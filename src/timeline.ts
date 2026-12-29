@@ -1,3 +1,4 @@
+import { setDate } from './sim/calendar';
 import { STEP } from './sim/clock';
 import { Simulation } from './sim/simulation';
 import type { SimState } from './sim/state';
@@ -25,6 +26,7 @@ export type Gift =
   | { n: number; kind: 'dream'; args: Parameters<Simulation['offerDream']> }
   | { n: number; kind: 'news'; args: Parameters<Simulation['offerNews']> }
   | { n: number; kind: 'talk'; args: Parameters<Simulation['offerTalk']> }
+  | { n: number; kind: 'label'; args: Parameters<Simulation['offerLabel']> }
   | { n: number; kind: 'passage'; args: Parameters<Simulation['offerPassage']> }
   | { n: number; kind: 'story'; args: Parameters<Simulation['offerStory']> }
   | { n: number; kind: 'settled'; args: Parameters<Simulation['offerWishOver']> }
@@ -66,6 +68,7 @@ export function give(sim: Simulation, g: Gift): boolean {
     case 'dream': return sim.offerDream(...g.args);
     case 'news': return sim.offerNews(...g.args);
     case 'talk': return sim.offerTalk(...g.args);
+    case 'label': return sim.offerLabel(...g.args);
     case 'passage': return sim.offerPassage(...g.args);
     case 'story': return sim.offerStory(...g.args);
     case 'settled': return sim.offerWishOver(...g.args);
@@ -85,6 +88,7 @@ export class Timeline {
   private readonly stop: number;
   constructor(readonly file: LifeFile) {
     this.sim = new Simulation(file.state);
+    setDate(this.sim.state, file.start + file.n * TICK_MS - file.state.hours * 60_000);
     this.n = file.n;
     this.stop = file.n + STOP_AFTER;
     this.queue = file.gifts.filter((g) => g.n > file.n).sort((a, b) => a.n - b.n);

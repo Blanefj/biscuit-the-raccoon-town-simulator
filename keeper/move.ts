@@ -33,7 +33,7 @@ export function unpack(raw: unknown, now: number): { state: SimState; at: number
     spirits: num(s.spirits, -1, 1, 0), nextWhim: hours + 0.5,
     lastDone: Object.fromEntries(Object.entries(tidy(s.lastDone, -200, 5e6)).map(([k, v]) => [k, Math.min(v, hours)])),
     timesDone: tidy(s.timesDone, 0, 1e6), tally: tidy(s.tally, 0, 1e6), diaryUsed: tidy(s.diaryUsed, -1e5, 1e6), placeLove: tidy(s.placeLove, -1, 1), foodLove: tidy(s.foodLove, -1, 1),
-    friends: { marnie: friends.marnie ?? 0, otto: friends.otto ?? 0, wren: friends.wren ?? 0, fergus: friends.fergus ?? 0 },
+    friends: { marnie: friends.marnie ?? 0, otto: friends.otto ?? 0, wren: friends.wren ?? 0, fergus: friends.fergus ?? 0, tam: 0 },
     memories: list(s.memories, 120).flatMap((m): Memory[] => { const o = obj(m); const text = plain(o.text, 200); return text ? [{ hours: past(o.hours), act: String(o.act).slice(0, 20), text, value: num(o.value, -1, 1.5, 0) }] : []; }),
     diary: list(s.diary, 120).flatMap((d): DiaryEntry[] => {
       const o = obj(d);

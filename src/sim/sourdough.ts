@@ -75,7 +75,7 @@ export const hasLoafFor = (s: SimState, who: VillagerId): boolean => !!s.growth.
 export function bubble(s: SimState): void {
   const b = s.growth.sourdough;
   const hour = s.hours % 24;
-  const warmth = { sun: 1, cloud: 0.8, fog: 0.6, rain: 0.55 }[s.weather.kind] * (hour > 6 && hour < 20 ? 1 : 0.6);
+  const warmth = { sun: 1, cloud: 0.8, fog: 0.6, rain: 0.55, snow: 0.5 }[s.weather.kind] * (hour > 6 && hour < 20 ? 1 : 0.6);
   const j = b.jar;
   if (j) {
     j.food = Math.max(0, j.food - 0.034 * warmth);

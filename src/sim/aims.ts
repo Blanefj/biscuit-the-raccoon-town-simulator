@@ -13,7 +13,7 @@ import type { Pose } from './poses';
 import type { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
 import type { Doing, SimState } from './state';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, VILLAGERS, townsfolk, type VillagerId } from './villagers';
 
 /**
  * What he wants, beyond the next hour. An aim is a handful of small acts (get, give, leave, bury, look, ask, try) done
@@ -83,11 +83,13 @@ const TASTES: Record<VillagerId, Record<Kind, number>> = {
   otto: { bun: 0.6, cheese: 0.5, berries: 0.3, carrot: 0, flower: -0.2, acorn: 0.3, stone: 0.4, feather: 0.8, button: 0.2, note: 0.9 },
   wren: { bun: 0.7, cheese: 0.3, berries: 0.6, carrot: -0.6, flower: -0.4, acorn: 0.8, stone: -0.2, feather: 0.4, button: 0.1, note: 0.5 },
   fergus: { bun: 0.5, cheese: 0.6, berries: 0.2, carrot: -0.1, flower: 0.2, acorn: 0, stone: 0.8, feather: 0.5, button: 0.7, note: 0.4 },
+  tam: { bun: 0.6, cheese: -0.2, berries: 0.4, carrot: 0.1, flower: 0.1, acorn: 0.2, stone: 0.5, feather: 0.3, button: 0.9, note: 0.6 },
 };
 const DISLIKED: Partial<Record<string, string>> = { 'wren:flower': 'It was one of Wren’s own flowers', 'wren:carrot': 'It was one of Wren’s own carrots', 'otto:flower': 'It made Otto sneeze', 'marnie:bun': 'Marnie had made it herself' };
 const REPLIES: Record<VillagerId, readonly string[]> = {
   marnie: ['Come by before four. I’ll keep a warm one back.', 'You spelt bun with two Ns. I liked it.', 'I’ve put your note up by the oven.'], otto: ['Received with thanks. No fine is due.', 'A good letter. The ending surprised me.', 'I’ve filed this under B, for you.'],
   wren: ['There’s mud on this. Good. That’s how I knew it was you.', 'The pumpkins say hello back.', 'Come and see the slugs some time.'], fergus: ['Read it to the river. It approved.', 'My knees say rain. Bring a hat.', 'Nobody’s written to me since the ferry stopped.'],
+  tam: ['First post I’ve had in years. I didn’t know I had an address.', 'Kettle’s on. It’s always on.', 'I’ve pinned this up over the bed.'],
 };
 const step = (act: Act, think: string, o: Partial<AimStep> = {}): AimStep => ({ do: act, what: null, who: null, where: null, pose: null, wait: 0, think, ...o });
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
@@ -156,7 +158,7 @@ export function settle(s: SimState, r: Rng, mark: Mark): void {
   if (g.lying.length > 22) g.lying.splice(0, g.lying.length - 22);
 
   const hour = s.hours % 24;
-  for (const { id } of VILLAGERS) {
+  for (const { id } of townsfolk(s)) {
     g.cross[id] = Math.max(0, (g.cross[id] ?? 0) - 0.004);
     // Kindness comes back, but not at once, and nobody says who it was.
     if ((g.owe[id] ?? 0) >= 0.7 && hour > 8 && hour < 18 && !wet && r.next() < 0.05) {
@@ -278,7 +280,7 @@ const wanting = (s: SimState, k: Kind, think: string): AimStep[] => (s.growth.do
 export function ideas(s: SimState, r: Rng): Idea[] {
   const g = s.growth.doings;
   const out: Idea[] = [];
-  const pals = VILLAGERS.map((v) => v.id);
+  const pals = townsfolk(s).map((v) => v.id);
   const keen = (t: string): number => Math.max(0, ...s.growth.interests.filter((i) => i.theme === t).map((i) => i.heat));
   const suspects = (not: readonly VillagerId[] = []): VillagerId[] => pals.filter((p) => !not.includes(p)).map((p) => ({ p, v: r.next() + s.friends[p] * 0.5 })).sort((a, b) => b.v - a.v).map(({ p }) => p);
 
@@ -314,7 +316,7 @@ export function ideas(s: SimState, r: Rng): Idea[] {
     out.push({ key: `give:${who}:${k}`, want: 0.35 + s.friends[who] * 0.55, name: tried === undefined ? `find out if ${name(who)} likes ${plural(k)}` : `take ${name(who)} ${A[k]}`, why: tried === undefined ? 'I don’t know, and I can’t ask, because then it isn’t a surprise.' : `Last time, ${name(who)}’s whole face changed.`,
       steps: [...wanting(s, k, `One of these for ${name(who)}. And none for me. Fine.`), step('give', 'Close your eyes. Open your paws.', { what: k, who })] });
     out.push({ key: `letter:${who}`, want: 0.35 + keen('stories') * 0.6 + s.friends[who] * 0.3, name: `write to ${name(who)} and see if ${name(who)} writes back`, why: 'If you leave words somewhere, sometimes more words come back.',
-      steps: [step('get', 'Dear… no. Hello… no. OI. No.', { what: 'note' }), step('leave', 'Now I walk away as if I’ve never seen a note before.', { what: 'note', who, where: { marnie: 'laneBench', otto: 'laneBench', wren: 'cabbages', fergus: 'dockSide' }[who as 'marnie'] as Ground })] });
+      steps: [step('get', 'Dear… no. Hello… no. OI. No.', { what: 'note' }), step('leave', 'Now I walk away as if I’ve never seen a note before.', { what: 'note', who, where: { marnie: 'laneBench', otto: 'laneBench', wren: 'cabbages', fergus: 'dockSide', tam: 'riverbank' }[who] as Ground })] });
   }
   // Something nice for later, left where anybody might find it. It hasn't crossed his mind that anybody might.
   const later = one(r, ['bun', 'cheese', 'berries'] as const);
@@ -505,7 +507,7 @@ function aboutTheWell(s: SimState, r: Rng): Idea[] {
   const food = one(r, FOOD);
   const thing = one(r, ['button', 'stone', 'feather', 'note', 'acorn'] as const);
   const pose = one(r, ['dance', 'cheer', 'wave', 'read', 'dig'] as const);
-  const who = one(r, VILLAGERS.filter((v) => v.id !== s.lost?.who)).id;
+  const who = one(r, townsfolk(s).filter((v) => v.id !== s.lost?.who)).id;
   const at = 'well' as const;
   // He looks into the well at whatever time he likes, but some things are only there after dark.
   const till = Math.round((((21 - (s.hours % 24)) % 24) + 24) % 24);
@@ -613,7 +615,7 @@ function asked(s: SimState, r: Rng, a: Aim, who: VillagerId, mark: Mark, think: 
   const by = theft ? x?.by : giver(a);
   // Nobody to be found by the river, once he knows.
   const gone = stageOf(s.lost, 'biscuit') >= 3 ? s.lost!.who : null;
-  const left = VILLAGERS.map((v) => v.id).filter((v) => v !== gone && !a.asked.includes(v));
+  const left = townsfolk(s).map((v) => v.id).filter((v) => v !== gone && !a.asked.includes(v));
   if (by === who) {
     a.steps.length = a.at + 1;
     if (!theft) {

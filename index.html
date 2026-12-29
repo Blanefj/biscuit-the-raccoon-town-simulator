@@ -35,6 +35,7 @@
   <button type="button" id="card-close" class="shut" aria-label="Close">×</button>
   <h2>Biscuit <span id="card-mood"></span></h2>
   <p id="card-now"></p>
+  <p id="card-today" hidden></p>
   <p id="card-why"></p>
   <p id="card-tempted"></p>
   <div id="needs"></div>
@@ -94,6 +95,19 @@
       <h3>His cheese</h3>
       <ul id="dairy"></ul>
     </div>
+  </details>
+  <details class="fold" id="museum-fold" hidden>
+    <summary><b>His museum</b><span id="museum-line"></span></summary>
+    <div id="museum"></div>
+    <div id="given-part" hidden>
+      <h3>What he did with the rest</h3>
+      <ul id="given"></ul>
+    </div>
+  </details>
+  <details class="fold" id="home-fold" hidden>
+    <summary><b>His house</b><span id="home-line"></span></summary>
+    <p class="hint">Tap his house in the town to look inside.</p>
+    <ul id="home"></ul>
   </details>
   <details class="fold" id="plays-fold">
     <summary><b>Games, riddles and programs</b><span id="plays-line"></span></summary>

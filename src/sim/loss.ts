@@ -6,7 +6,7 @@ import { hypot } from './exact';
 import { plain } from './crafts';
 import { recall } from './keeps';
 import type { SimState } from './state';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, type VillagerId } from './villagers';
 
 export type Who = VillagerId | 'biscuit';
 export interface Loss {
@@ -26,7 +26,7 @@ export const stageOf = (l: Loss | null | undefined, who: Who): Stage => { const 
 /** He can only be understood by looking. Hearing about it gets someone this far and no further. */
 const BY_HEARSAY = 8;
 /** How sharp each of them is about other people. */
-const NOTICES: Record<Who, number> = { biscuit: 1, marnie: 1.1, otto: 1.2, wren: 0.9, fergus: 0 };
+const NOTICES: Record<Who, number> = { biscuit: 1, marnie: 1.1, otto: 1.2, wren: 0.9, fergus: 0, tam: 1 };
 const THOUGHTS: Record<1 | 2 | 3 | 4, readonly string[]> = {
   1: ['Fergus is having a nap.', 'Shh. He’s asleep.', 'Typical Fergus. Asleep again.'],
   2: ['Fergus? …He didn’t even snore.', 'He was lying just like that before.', 'Why isn’t he answering?'],
@@ -154,5 +154,5 @@ export function pull(s: SimState, who: Who): { score: number; why: string } | nu
   const days = (s.hours - l.since) / 24;
   return { score: (0.3 + friend * 0.7) * Math.max(0.25, 1 - days / 24), why: 'he’s been thinking about Fergus' };
 }
-/** Fergus’s neighbours, for anyone listing who is left. */
-export const MOURNERS: readonly Who[] = ['biscuit', ...VILLAGERS.filter((v) => v.id !== 'fergus').map((v) => v.id)];
+/** Fergus’s neighbours at the time, for anyone listing who is left. */
+export const MOURNERS: readonly Who[] = ['biscuit', 'marnie', 'otto', 'wren'];

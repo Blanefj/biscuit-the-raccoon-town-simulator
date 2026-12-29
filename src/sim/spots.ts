@@ -3,14 +3,16 @@ import { place, type PlaceId, type Pt } from './town';
 const DOWN = Math.PI / 2;
 const UP = -Math.PI / 2;
 
-export type Building = 'house' | 'library' | 'cafe';
+export type Building = 'house' | 'library' | 'museum' | 'cafe';
 export interface Stand extends Pt { face: number; place: PlaceId | null; in?: Building }
 
 /** Where he stands on the lane before stepping inside. */
 export const DOORS: Record<Building, Pt> = {
-  house: { x: 460, y: 500 }, library: { x: 880, y: 480 }, cafe: { x: 1570, y: 772 },
+  house: { x: 460, y: 500 }, library: { x: 880, y: 480 }, museum: { x: 880, y: 480 }, cafe: { x: 1570, y: 772 },
 };
-const room = (id: Building, dx: number, face: number): Stand => ({ x: place(id).x + dx, y: place(id).y - 5, face, place: id, in: id });
+/** The museum is a room at the back of the library. */
+export const placeOf = (id: Building): PlaceId => (id === 'museum' ? 'library' : id);
+const room = (id: Building, dx: number, face: number): Stand => ({ x: place(placeOf(id)).x + dx, y: place(placeOf(id)).y - 5, face, place: placeOf(id), in: id });
 
 export const SPOTS = {
   bed: room('house', -46, DOWN),
@@ -18,6 +20,7 @@ export const SPOTS = {
   homeWindow: room('house', 10, DOWN),
   armchair: room('library', -62, DOWN),
   atlas: room('library', 62, UP + 0.7),
+  museumDesk: room('museum', -8, UP + 0.5),
   cafeTable: room('cafe', -52, DOWN - 0.4),
   floury: { x: 1378, y: 526, face: Math.PI, place: 'bakery' },
   libraryPapers: { x: 925, y: 500, face: UP + 0.5, place: 'library' },
@@ -37,6 +40,10 @@ export const SPOTS = {
   stallCheese: { x: 1015, y: 858, face: UP, place: 'market' },
   stallFruit: { x: 1228, y: 856, face: UP, place: 'market' },
   plaza: { x: 1120, y: 900, face: DOWN, place: 'market' },
+  music: { x: 1112, y: 928, face: UP + 0.6, place: 'market' },
+  cart: { x: 1346, y: 958, face: 0.2, place: null },
+  feast: { x: 1112, y: 916, face: DOWN, place: 'market' },
+  campfire: { x: 1618, y: 1062, face: 0, place: null },
   chalk: { x: 1036, y: 926, face: 0, place: 'market' },
   well: { x: 1120, y: 787, face: UP, place: 'market' },
   flowers: { x: 604, y: 915, face: 2.7, place: 'garden' },

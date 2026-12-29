@@ -1,3 +1,4 @@
+import { seasonOf } from './sim/calendar';
 import { BOOKS, bookOf } from './sim/books';
 import { planText, suspects, TRIED, tryText } from './sim/calling';
 import { lately, riftWith } from './sim/heart';
@@ -7,6 +8,9 @@ import { kiteText, wentText } from './sim/kite';
 import { styleText, treeText } from './sim/bonsai';
 import { answerTo, riddleText } from './sim/riddles';
 import { jarText, loafText } from './sim/sourdough';
+import { calls, onToday } from './sim/fair';
+import { roomText } from './sim/home';
+import { thingOf } from './sim/things';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -20,7 +24,7 @@ import type { About } from './sim/self';
 import type { FoodId, Need, SimState } from './sim/state';
 import { place, PLACES, type PlaceId, type Pt } from './sim/town';
 import { wordsOf } from './sim/notes';
-import { villager, VILLAGERS, type VillagerId } from './sim/villagers';
+import { villager, VILLAGERS, townsfolk, type VillagerId } from './sim/villagers';
 import { doingNow } from './ui/watch';
 
 /**
@@ -101,6 +105,25 @@ function reply(q: string, s: SimState, n: number): string {
     const b = g.bonsai;
     if (b.known.length && (n % 3 === 1 || has(/\b(learn\w*|found out|know)\b/))) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
     return `It lives by my front door. It’s ${treeText(b.tree!)}. One day it’ll be ${styleText(b.tree!)}. I haven’t told it when.`;
+  }
+  if (has(/\b(tam|otter|tent|camp\w*|newcomer|new neighbou?r)\b/) && s.camp?.met) return s.camp.stage === 'home' ? 'Tam? Tam lives here now. On a boat, with a chimney. I was there when it was only a tent.' : s.camp.stage === 'gone' ? 'Tam’s gone. There’s a square of yellow grass by the river. I check it.' : 'Tam’s camping by the river. Tam says it’s only for a bit. I’m not asking how long a bit is, in case it hears me.';
+  const f = g.fair;
+  if (has(/\b(juniper|squeezebox|music|tunes?|songs?)\b/) && f.tunes.length) return `Juniper’s tunes? I’ve got ${f.tunes.length === 1 ? 'one' : f.tunes.length} of them. The one in my head just now is “${f.tunes.at(-1)!}”.`;
+  if (has(/\b(pim|trader|cart)\b/) && f.met.includes('pim')) return 'Pim’s a mole with a cart. Pim doesn’t live anywhere, on purpose. I’ve thought about that a lot.';
+  if (has(/\b(contest|competition|ribbon|longest)\b/) && f.entered) return f.won ? `I’ve won the longest fish ${f.won === 1 ? 'once' : `${f.won} times`}. There’s a ribbon. I don’t like to go on about it. It’s red.` : 'I’ve been in the contest for the longest fish. I haven’t won. The fish and I are talking about it.';
+  if (has(/\b(birthday|party|festival|holiday|celebrat\w*|happening today|today in (town|mossbell))\b/)) { const on = onToday(s); if (on) return `${calls(on)}. I’ve been thinking about it since breakfast.`; }
+  if (has(/\b(furniture|rug|blanket|shelf|decorat\w*|your (house|home|room|wall|bed))\b/) && !has(/\bwhere\b/)) {
+    const room = roomText(s);
+    const x = room[n % room.length]!;
+    return `I’ve got ${x.name.replace(/\bhis\b/g, 'my').replace(/\bhe keeps\b/g, 'I keep').replace(/\bhe\b/g, 'I')} ${x.where}. ${x.says}`;
+  }
+  if (g.museum.since !== null && has(/\b(museum|collection|fossils?|shells?|bugs?|label|donat\w*)\b/)) {
+    const m = g.museum;
+    const last = m.pieces.at(-1);
+    if (m.find && n % 3 === 0) return `I’ve got ${thingOf(m.find.id).name} to think about. I haven’t decided where it lives yet.`;
+    if (!last) return 'It’s a room with shelves and no things. I’m the one who finds the things. I’m looking.';
+    const x = n % 2 ? m.pieces[n % m.pieces.length]! : last;
+    return `There ${m.pieces.length === 1 ? 'is one thing' : `are ${m.pieces.length} things`} in my museum. ${x === last ? 'The newest' : 'One of them'} is ${thingOf(x.id).name}. The label says: “${x.words}”`;
   }
   if (g.sourdough.jar && has(/\b(sourdough|bread|loaf|loaves|dough|starter|jar)\b/)) {
     const b = g.sourdough;
@@ -261,7 +284,7 @@ function reply(q: string, s: SimState, n: number): string {
   // ---- Favourites and tastes
   if (has(/\b(food|eat|eating|snack|snacks|hungry|buns?|cheese|berries|fish|cocoa|carrots?|toast|scraps|bins?|dinner|lunch|breakfast|taste)\b/)) return food(s, q, n);
   if (has(/\b(friends?|friendly|neighbours?|neighbors?|who do you (like|know)|lonely|best friend|people)\b/)) {
-    const best = [...VILLAGERS].sort((a, b) => s.friends[b.id] - s.friends[a.id]);
+    const best = townsfolk(s).sort((a, b) => s.friends[b.id] - s.friends[a.id]);
     const good = best.filter((v) => s.friends[v.id] >= 0.35);
     return good.length ? `${list(good.map((v) => v.name))}. ${good.length > 1 ? `If I had to choose, ${good[0]!.name}, but don’t say so.` : 'It’s a short list, but it’s a good one.'}` : `I’m working on it. I know ${best[0]!.name} a bit.`;
   }
@@ -273,7 +296,10 @@ function reply(q: string, s: SimState, n: number): string {
   if (has(/\bfavourite\b/)) return `To eat? ${food(s, ' food ', 0)} ${madeThings(s, 1)}`;
   if (has(/\b(where)\b/)) return `I’m ${s.body.inside ? `inside the ${s.body.inside === 'cafe' ? 'café' : s.body.inside}`.replace('the house', 'my house') : whereabouts(s.body)}. ${s.doing?.stage === 'walk' ? 'I’m on my way somewhere, so that’ll be wrong in a minute.' : 'You can come and look.'}`;
   if (has(/\b(feel\w*|how are you|how is it going|are you (ok\w*|happy|sad|tired|sleepy|bored|cross|grumpy|lonely|well|cold|wet|alright|all right)|mood|you alright|how do you do)\b/)) return mood(s);
-  if (has(/\b(weather|rain\w*|sunny|sun|fog\w*|cloud\w*)\b/)) return ({ rain: 'It’s raining. I take it personally.', sun: 'It’s clear out. Good weather for lying on things.', fog: 'It’s foggy. Everything is a surprise.', cloud: 'Cloudy. The sky has its lid on.' } as const)[s.weather.kind];
+  const time = seasonOf(s);
+  if (time && has(/\b(snowm[ae]n)\b/)) { const m = g.year.snowman; return m ? `That’s ${m.name}, in the meadow. We don’t talk much. One of us can’t.` : g.year.melted.length ? `I had one called ${g.year.melted.at(-1)}. It went. I kept the carrot.` : 'A person made of snow? Can you DO that?'; }
+  if (time && has(/\b(snow\w*|winter|spring|summer|autumn|fall|season\w*|leaves|blossom)\b/)) return { winter: s.snow && s.snow > 0.2 ? 'It’s winter. The town’s gone white and quiet. You can see where I’ve been, so I’ve stopped going to the bins the front way.' : 'It’s winter. The trees have got nothing on, and I can see my breath.', spring: 'It’s spring. The trees are pink, and bits of them keep landing on me.', summer: 'It’s summer. The evenings go on and on, and so do I.', autumn: 'It’s autumn. The leaves are letting go. I’ve been jumping on them, but kindly.' }[time];
+  if (has(/\b(weather|rain\w*|sunny|sun|fog\w*|cloud\w*)\b/)) return ({ rain: 'It’s raining. I take it personally.', sun: 'It’s clear out. Good weather for lying on things.', fog: 'It’s foggy. Everything is a surprise.', snow: 'It’s SNOWING. It comes down without a sound, and then there’s a lot of it.', cloud: 'Cloudy. The sky has its lid on.' } as const)[s.weather.kind];
   if (has(/\b(what time|time is it|what day|which day|the time)\b/)) { const h = Math.floor(s.hours % 24); return `It’s about ${h % 12 === 0 ? 12 : h % 12} in the ${h < 5 ? 'middle of the night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}, on Day ${Math.floor(s.hours / 24) + 1}. My tummy agrees.`; }
   if (has(/\b(joke|funny)\b/)) return pick('What did the raccoon say to the bin? Nothing. You don’t warn them.', 'I know one about a boot, but it’s a bit old and it leaks.');
   if (has(/\b(town|mossbell|live here|home|house)\b/)) return 'Mossbell is small, and it smells of buns until about four. There’s a pond, a library, a very old oak and me.';

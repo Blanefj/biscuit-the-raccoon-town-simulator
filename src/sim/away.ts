@@ -2,7 +2,7 @@ import { CONFIG } from '../config';
 import { STEP } from './clock';
 import type { Simulation } from './simulation';
 import type { LifeEvent, SimState } from './state';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, townsfolk, type VillagerId } from './villagers';
 
 /** Ticks fused into one while nobody is watching. Must divide a second's worth of ticks exactly. */
 export const COARSE = 10;
@@ -59,8 +59,8 @@ export function summarise(before: SimState, after: SimState, events: readonly Li
 
   // Friendships that moved up a step say more than any single chat.
   const closer: { name: string; best: boolean; hours: number }[] = [];
-  for (const v of VILLAGERS) {
-    const was = tier(before.friends[v.id]);
+  for (const v of townsfolk(after)) {
+    const was = tier(before.friends[v.id] ?? 0);
     const now = tier(after.friends[v.id]);
     if (now < 2 || now === was) continue;
     const crossed = [...events].reverse().find((e) => e.who === v.id);

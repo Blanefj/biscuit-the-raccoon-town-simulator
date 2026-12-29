@@ -9,7 +9,7 @@ import type { Mark } from './growth';
 import type { Rng } from './rng';
 import type { SimState } from './state';
 import type { Pt } from './town';
-import { villager, VILLAGERS, type VillagerId } from './villagers';
+import { villager, townsfolk, type VillagerId } from './villagers';
 
 export const WHEEL = { disc: ['wood', 'stone', 'metal'], edge: ['smooth', 'wavy', 'jagged'], handle: ['short', 'long'] } as const;
 type Key = keyof typeof WHEEL;
@@ -158,7 +158,7 @@ export function handRound(s: SimState, who: VillagerId, mark: Mark, think: Think
   think('I cut these. With a wheel. That I made.');
   const first = !p.fed.includes(who);
   if (first) p.fed.push(who);
-  const living = VILLAGERS.filter((v) => !s.neighbours.find((n) => n.id === v.id)?.down);
+  const living = townsfolk(s).filter((v) => !s.neighbours.find((n) => n.id === v.id)?.down);
   if (first && living.every((v) => p.fed.includes(v.id))) mark('aimed', `${name} has had one of my pastries, and that makes everyone. I said I’d do it for everyone.${s.lost ? ' I kept one back by the river, for Fergus.' : ''}`, 'Everyone in Mossbell has now had one of his pastries.', 0.8);
   else mark('aimed', `I gave ${name} some ${got.replace(/^a tray of /, '')}. They ate it and didn’t pull a face.`, `${name} tried his pastry.`, 0.3);
 }

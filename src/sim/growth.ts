@@ -8,6 +8,10 @@ import { newDairy, type Dairy } from './dairy';
 import { kiteAct, newKites, shake, wantsSticks, type Kites } from './kite';
 import { grow, newBonsai, type Bonsai } from './bonsai';
 import { newRiddles, type Riddles } from './riddles';
+import { newYear, type Year } from './seasons';
+import { newFair, type Fair } from './fair';
+import { newHome, type Home } from './home';
+import { newMuseum, type Museum } from './museum';
 import { bubble, newSourdough, type Sourdough } from './sourdough';
 import { newHeart, type Heart } from './heart';
 import { newStory, type Story } from './story';
@@ -43,17 +47,17 @@ export type Theme = (typeof THEMES)[number];
 
 const PRACTISES: Partial<Record<string, Skill>> = {
   fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building', kite: 'building', wheel: 'building', pastry: 'cooking', pot: 'digging', tend: 'noticing', riddle: 'noticing', guesses: 'noticing', feed: 'noticing', knead: 'cooking', loaf: 'cooking',
-  dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', code: 'coding', ponder: 'noticing',
+  dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', code: 'coding', ponder: 'noticing', prints: 'noticing', snowman: 'building', bugs: 'noticing', comb: 'noticing', fossick: 'digging', donate: 'reading', furnish: 'building', contest: 'fishing', campfire: 'talking', listen: 'dancing', trade: 'talking', feast: 'talking',
 };
 const skillOf = (s: SimState, id: string, thing: number | null | undefined): Skill | undefined => { const p = id === 'own' ? pastime(s.growth, thing) : null; return p ? skillFor(p) : PRACTISES[id]; };
 const ABOUT: Partial<Record<string, Theme>> = {
   fish: 'water', stones: 'water', wash: 'water', sunset: 'sky', stars: 'sky', telescope: 'sky', fireflies: 'creatures', butterfly: 'creatures', read: 'stories', wish: 'stories', atlas: 'places', explore: 'places',
-  sniff: 'plants', oak: 'plants', carrot: 'plants', dig: 'digging', gather: 'digging', bins: 'digging', dance: 'music', browse: 'people', watch: 'people', rainwatch: 'weather', puddles: 'weather', shelter: 'weather', ghosts: 'weather',
+  sniff: 'plants', oak: 'plants', carrot: 'plants', dig: 'digging', gather: 'digging', bins: 'digging', bugs: 'creatures', comb: 'water', fossick: 'digging', donate: 'stories', furnish: 'making', arrange: 'making', listen: 'music', trade: 'people', campfire: 'people', contest: 'water', feast: 'people', dance: 'music', browse: 'people', watch: 'people', rainwatch: 'weather', puddles: 'weather', shelter: 'weather', ghosts: 'weather', flakes: 'weather', snowwatch: 'weather', snowman: 'making', prints: 'creatures', blossom: 'plants', leaves: 'plants', paddle: 'water',
   bun: 'food', toast: 'food', cocoa: 'food', cheese: 'food', berries: 'food', kite: 'sky', fly: 'sky', wheel: 'food', pastry: 'food', jar: 'food', feed: 'food', knead: 'food', loaf: 'food', pot: 'plants', tend: 'plants', riddle: 'stories', guesses: 'stories', build: 'making', mend: 'making', plan: 'making', code: 'making',
 };
 const OF_POWER: Record<Power, Theme> = { seat: 'people', swing: 'music', roof: 'weather', light: 'sky', grow: 'plants', spin: 'weather', chime: 'music', basin: 'water', show: 'stories' };
 /** What each neighbour can't help talking about. */
-const TALKS_OF: Record<VillagerId, Theme> = { marnie: 'food', otto: 'stories', wren: 'plants', fergus: 'water' };
+const TALKS_OF: Record<VillagerId, Theme> = { marnie: 'food', otto: 'stories', wren: 'plants', fergus: 'water', tam: 'making' };
 /** Starting points for when he has nobody but himself to ask. */
 export const SUBJECTS: Record<Theme, readonly string[]> = {
   water: ['lighthouses', 'canals', 'tides', 'rafts', 'waterfalls', 'otters', 'watermills'], sky: ['comets', 'the moon', 'constellations', 'kites', 'sundials', 'auroras'], plants: ['bonsai', 'moss', 'sunflowers', 'orchards', 'tree rings', 'ferns'],
@@ -118,6 +122,14 @@ export interface Growth {
   riddles: Riddles;
   /** His jar of starter, and the bread that comes of it. */
   sourdough: Sourdough;
+  /** The room Otto gave him, and what he has put in it. */
+  museum: Museum;
+  /** What he has in his house, and where he has put it. */
+  home: Home;
+  /** Days when something was on. */
+  fair: Fair;
+  /** The seasons he has seen. */
+  year: Year;
   /** What stays with him from one day to the next. */
   heart: Heart;
   /** What his life is about just now, and what he makes of it. */
@@ -151,7 +163,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), pastry: newPastry(), bonsai: newBonsai(), riddles: newRiddles(), sourdough: newSourdough(), heart: newHeart(hours), story: newStory(), talks: newTalks(), shelf: newShelf(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), museum: newMuseum(), home: newHome(hours), fair: newFair(), pastry: newPastry(), bonsai: newBonsai(), riddles: newRiddles(), sourdough: newSourdough(), year: newYear(), heart: newHeart(hours), story: newStory(), talks: newTalks(), shelf: newShelf(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;
@@ -531,7 +543,7 @@ function weather(s: SimState, r: Rng, mark: Mark): void {
 }
 
 // ---- The neighbours make up their own minds about it all -----------------------------------------------
-const TASTES: Record<VillagerId, readonly Power[]> = { marnie: ['grow', 'seat', 'chime'], otto: ['seat', 'light', 'show'], wren: ['grow', 'basin', 'spin'], fergus: ['basin', 'seat', 'swing'] };
+const TASTES: Record<VillagerId, readonly Power[]> = { marnie: ['grow', 'seat', 'chime'], otto: ['seat', 'light', 'show'], wren: ['grow', 'basin', 'spin'], fergus: ['basin', 'seat', 'swing'], tam: ['swing', 'spin', 'light'] };
 /** Where a neighbour with nothing on might wander over to. */
 export function tempts(s: SimState, id: VillagerId, from: Pt, r: Rng): Creation | null {
   const rain = s.weather.kind === 'rain';
