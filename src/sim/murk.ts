@@ -37,6 +37,8 @@ function noticed(s: SimState): { kind: SignKind; text: string }[] {
   const facts = (s.below?.facts ?? []).filter((f) => s.hours - f.hours < FADED).reverse();
   return facts.filter((f, i) => facts.findIndex((x) => x.kind === f.kind) === i).slice(0, 3);
 }
+/** The voice, or what they are called if he knows. */
+const them = (s: SimState): string => s.growth.friend.name ?? 'the voice';
 /** Whatever else is on his mind, so that no two dreams are quite the same. */
 function amongst(s: SimState): string {
   const g = s.growth;
@@ -90,7 +92,7 @@ export function murky(s: SimState, mark: Mark): string | null {
   m.tonight = null;
   if (n < ENOUGH) return null;
   if (t.of === 'voice') {
-    const said = `I dreamed about the voice that talks to me. I couldn’t see who it was, and ${t.among} got mixed up in it.`;
+    const said = `I dreamed about ${s.growth.friend.name ?? 'the voice that talks to me'}. I couldn’t see who it was, and ${t.among} got mixed up in it.`;
     m.past = [...m.past, { ...t, id: ++m.count, at: s.hours, said }].slice(-12);
     // It is company, of a sort. Unless the last thing it said was unkind.
     if (t.drawn) { s.needs.social = Math.min(1, s.needs.social + 0.08); s.needs.comfort = Math.min(1, s.needs.comfort + 0.06); } else s.needs.comfort = Math.max(0, s.needs.comfort - 0.05);
@@ -122,7 +124,7 @@ export function rewordDream(s: SimState, id: number, raw: unknown): boolean {
   const d = s.growth.murks.past.at(-1);
   const said = plain(raw, 200);
   if (!d || d.id !== id || !said || said !== raw || said === d.said || !/^I dreamed .{15,}[.!?]$/.test(said) || /[@/]/.test(said) || STUTTER.test(said) || LOOPS.test(said)) return false;
-  if (d.of === 'voice' && (!ABOUT_THEM.test(said) || TOO_SURE.test(said))) return false;
+  if (d.of === 'voice' && (!(ABOUT_THEM.test(said) || said.includes(them(s))) || TOO_SURE.test(said))) return false;
   const e = s.today.find((x) => x.what === d.said);
   const m = s.memories.find((x) => x.text === dreamt(d.said));
   if (e) { e.what = said; e.note = dreamt(said); }

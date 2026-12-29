@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { plain } from './crafts';
 import { asTheme, SUBJECTS, take, themeOf, THEMES, tidyName, type Mark, type Theme } from './growth';
+import { called, hearFriend, knows } from './friend';
 import { keepVoice } from './murk';
 import type { Rng } from './rng';
 import { believe, checkNotice, WEIGHT, wonder, type Notice } from './self';
@@ -102,7 +103,11 @@ export function hear(s: SimState, r: Rng, w: Word, mark: Mark): void {
   s.spirits = clamp(s.spirits + w.feeling * 0.35, -1, 1);
   s.needs.social = clamp(s.needs.social + 0.08, 0, 1);
   s.thought = { text: w.thought, n: s.thought.n + 1 };
-  mark('heard', w.said, `${s.body.pose === 'sleep' ? 'In his sleep, he heard a voice say' : 'He heard a voice say'}: “${w.said}”`, w.feeling * 0.4);
+  hearFriend(s, w.said);
+  const who = knows(s) && g.friend.name ? called(s) : 'a voice';
+  const note = `${s.body.pose === 'sleep' ? 'In his sleep, he' : 'He'} heard ${who} say: “${w.said}”`;
+  if (who === 'a voice') mark('heard', w.said, note, w.feeling * 0.4);
+  else mark('word', `${who} talked to me today, and said “${w.said}”`, note, w.feeling * 0.4);
   if (w.belief) believe(s, w.belief, WEIGHT.told, mark);
   if (!w.topic) return;
   const { name, questions } = w.topic;

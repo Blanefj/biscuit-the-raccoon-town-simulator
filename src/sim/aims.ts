@@ -4,6 +4,7 @@ import { goesDown, WAYS, type Way } from './well';
 import { lookFor, nextTest, strike } from './notebook';
 import { glimpses } from './murk';
 import { visions } from './nights';
+import { called, owesNote, knows as hasFriend } from './friend';
 import { answered, gatherNotes, keepNote } from './notes';
 import type { Activity, Outcome } from './activities';
 import { plain } from './crafts';
@@ -318,6 +319,9 @@ export function ideas(s: SimState, r: Rng): Idea[] {
     out.push({ key: `letter:${who}`, want: 0.35 + keen('stories') * 0.6 + s.friends[who] * 0.3, name: `write to ${name(who)} and see if ${name(who)} writes back`, why: 'If you leave words somewhere, sometimes more words come back.',
       steps: [step('get', 'Dear… no. Hello… no. OI. No.', { what: 'note' }), step('leave', 'Now I walk away as if I’ve never seen a note before.', { what: 'note', who, where: { marnie: 'laneBench', otto: 'laneBench', wren: 'cabbages', fergus: 'dockSide', tam: 'riverbank' }[who] as Ground })] });
   }
+  // Whoever writes to him. He goes up the hill to leave it, since that is as far out as he can get.
+  if (hasFriend(s)) { const f = s.growth.friend; const owes = owesNote(s); out.push({ key: `pen:${Math.floor(f.heard)}`, want: owes ? 2.2 : f.ask ? 0.7 : 0.3, name: `leave a note on the hill for ${called(s)}`, why: owes ? 'They wrote to me. If you get a letter, you write back.' : 'I’ve thought of something I want to ask them.',
+    steps: [step('get', 'Dear you. No. Dear… yes. I know what to put.', { what: 'note' }), step('leave', 'This is as far out as I can get it. The rest is up to them.', { what: 'note', where: 'hilltop' })] }); }
   // Something nice for later, left where anybody might find it. It hasn't crossed his mind that anybody might.
   const later = one(r, ['bun', 'cheese', 'berries'] as const);
   const nook = one(r, ['laneBench', 'parkBench', 'oakShade', 'well', 'plaza', 'cabbages'] as const);

@@ -4,6 +4,7 @@
  */
 import type { Ground } from './aims';
 import { plain } from './crafts';
+import { askInNote } from './friend';
 import type { SimState } from './state';
 import { villager, VILLAGERS, type VillagerId } from './villagers';
 
@@ -12,13 +13,16 @@ export interface Note {
   /** The plan it was part of, and why he had it. */
   about: string; why: string;
   own: string; told?: string;
+  /** It is for whoever writes to him: what he calls them, the last thing they said, and what he wanted to ask. */
+  friend?: { name: string; said: string; ask: string };
   /** What came back. */
   reply?: string;
 }
 const ENDS = ['P.S. Have you got any buns?', 'P.S. I can’t think of a P.S.', 'P.S. This is my best handwriting.', 'P.S. If this got wet, it was the weather and not me.'] as const;
 /** What he can manage by himself. */
-function scrawl(n: Pick<Note, 'hours' | 'to' | 'why'>): string {
+function scrawl(n: Pick<Note, 'hours' | 'to' | 'why' | 'friend'>): string {
   const end = ENDS[Math.floor(n.hours) % ENDS.length]!;
+  if (n.friend) return `Dear ${n.friend.name}. ${n.friend.ask || 'I’m writing back, because you wrote to me.'} From Biscuit. ${end}`;
   const hello = n.to ? `Dear ${villager(n.to).name}. This is a note. I wrote it myself.` : `Dear whoever finds this. ${n.why.length < 125 && n.why ? n.why : 'I wanted to leave you something.'}`;
   return `${hello} From Biscuit. ${end}`;
 }
@@ -27,7 +31,7 @@ export function keepNote(s: SimState, hours: number, spot: Ground, to: VillagerI
   if (all.some((n) => n.hours === hours && n.spot === spot)) return;
   const a = s.growth.doings.aim;
   const from = a?.steps.some((t) => t.do === 'leave' && t.what === 'note' && t.where === spot) ? a : null;
-  const n = { hours, spot, to, about: from?.name ?? '', why: from?.why ?? '' };
+  const n = { hours, spot, to, about: from?.name ?? '', why: from?.why ?? '', ...(to === null && from?.key.startsWith('pen:') && askInNote(s, true) ? { friend: askInNote(s)! } : {}) };
   all.push({ ...n, own: scrawl(n) });
   if (all.length > 24) all.shift();
 }

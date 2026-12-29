@@ -17,6 +17,7 @@ import { newHeart, type Heart } from './heart';
 import { newStory, type Story } from './story';
 import { newShelf, type Shelf } from './books';
 import { newTalks, type Talks } from './talks';
+import { newFriend, thinkOfFriend, type Friend } from './friend';
 import { newHat, type Hat } from './hat';
 import { newPastry, wantsHandle, type Pastry } from './pastry';
 import { newWishes, yearn, type Wishes } from './wishes';
@@ -47,7 +48,7 @@ export const THEMES = ['water', 'sky', 'plants', 'creatures', 'food', 'stories',
 export type Theme = (typeof THEMES)[number];
 
 const PRACTISES: Partial<Record<string, Skill>> = {
-  fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', plan: 'building', build: 'building', mend: 'building', kite: 'building', wheel: 'building', stitch: 'building', pastry: 'cooking', pot: 'digging', tend: 'noticing', riddle: 'noticing', guesses: 'noticing', feed: 'noticing', knead: 'cooking', loaf: 'cooking',
+  fish: 'fishing', stones: 'throwing', dig: 'digging', gather: 'digging', bins: 'digging', read: 'reading', atlas: 'reading', study: 'reading', mail: 'reading', plan: 'building', build: 'building', mend: 'building', kite: 'building', wheel: 'building', stitch: 'building', pastry: 'cooking', pot: 'digging', tend: 'noticing', riddle: 'noticing', guesses: 'noticing', feed: 'noticing', knead: 'cooking', loaf: 'cooking',
   dance: 'dancing', explore: 'noticing', stars: 'noticing', telescope: 'noticing', fireflies: 'noticing', butterfly: 'noticing', sniff: 'noticing', chat: 'talking', toast: 'cooking', code: 'coding', ponder: 'noticing', prints: 'noticing', snowman: 'building', bugs: 'noticing', comb: 'noticing', fossick: 'digging', donate: 'reading', furnish: 'building', contest: 'fishing', campfire: 'talking', listen: 'dancing', trade: 'talking', feast: 'talking',
 };
 const skillOf = (s: SimState, id: string, thing: number | null | undefined): Skill | undefined => { const p = id === 'own' ? pastime(s.growth, thing) : null; return p ? skillFor(p) : PRACTISES[id]; };
@@ -99,6 +100,8 @@ export interface Growth {
   lastPastime: number;
   /** The last thing he was told, and the number of the letter it came in, so that none is heard twice. */
   told: Told | null;
+  /** Whoever it is that writes to him. */
+  friend: Friend;
   /** What he believes about himself and his world. */
   self: Belief[];
   /** Programs he has written, the one that came to him while he was writing, and when he last did. */
@@ -166,7 +169,7 @@ export interface Growth {
 const each = <K extends string>(keys: readonly K[], v: number): Record<K, number> => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const newGrowth = (hours: number): Growth => ({
   skills: each(SKILLS, 0.08), liking: {}, pulls: each(THEMES, 0), interests: [], past: [], stuff: { ...nothing(), wood: 2, string: 1 }, itch: 0.2, leaning: each(POWERS, 1),
-  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), museum: newMuseum(), hat: newHat(), home: newHome(hours), fair: newFair(), pastry: newPastry(), bonsai: newBonsai(), riddles: newRiddles(), sourdough: newSourdough(), year: newYear(), heart: newHeart(hours), story: newStory(), talks: newTalks(), shelf: newShelf(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
+  project: null, idea: null, creations: [], pastimes: [], notion: null, restless: 0.5, lastPastime: hours - 100, told: null, friend: newFriend(), self: [], programs: [], draft: null, lastCode: hours - 100, doings: newDoings(hours), dairy: newDairy(), kites: newKites(), museum: newMuseum(), hat: newHat(), home: newHome(hours), fair: newFair(), pastry: newPastry(), bonsai: newBonsai(), riddles: newRiddles(), sourdough: newSourdough(), year: newYear(), heart: newHeart(hours), story: newStory(), talks: newTalks(), shelf: newShelf(), wishes: newWishes(hours), notes: [], keeps: newKeeps(hours), code: newCode(hours), will: newWill(), book: newNotebook(hours), nights: newNights(), murks: newMurks(), rut: {}, letter: 0, want: null, nextId: 1, lastInterest: hours, lastPlan: hours - 200, lastStudy: hours - 60, rev: 0,
 });
 
 export type Mark = (id: string, what: string, note: string, joy: number) => void;
@@ -269,6 +272,7 @@ export function hourly(s: SimState, r: Rng, mark: Mark): void {
   grow(s);
   bubble(s);
   yearn(s, mark);
+  thinkOfFriend(s, mark);
 
   // What he hasn't bothered with for weeks he has forgotten, unless he is in the middle of it.
   const busy = s.doing?.id === 'own' ? s.doing.thing : null;

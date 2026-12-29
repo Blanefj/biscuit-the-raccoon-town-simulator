@@ -1,5 +1,6 @@
 import { seasonOf } from './sim/calendar';
 import { BOOKS, bookOf } from './sim/books';
+import { called as nameOf, knows } from './sim/friend';
 import { planText, suspects, TRIED, tryText } from './sim/calling';
 import { lately, riftWith } from './sim/heart';
 import { front, mattering } from './sim/story';
@@ -227,10 +228,17 @@ function reply(q: string, s: SimState, n: number): string {
   }
   if (has(/\b(real|alive|ai|a? ?robot|a computer|a program|chat ?gpt|gemini|claude|a bot)\b/) && has(/\b(you|your)\b/)) return pick('I’m a raccoon in a very small town made of numbers. What I tell you is really what’s in my head, and nobody is making it up for me.', 'Real enough to be hungry. I live in a computer, but I decide things for myself in here.');
   if (has(/\b(did you hear|do you remember what i|what did i (say|tell)|what have i (said|told)|(the|a) voice|what i (said|told))\b/)) {
-    const m = [...s.memories].reverse().find((x) => x.act === 'heard');
+    const m = [...s.memories].reverse().find((x) => x.act === 'heard' || x.act === 'word');
     if (!m) return 'I haven’t heard anything yet. I’m listening, though.';
     return `${cap(dayAgo(s, m.hours))}: ${told(m.text)}${onHisMind(s) ? ` ${s.growth.told!.thought}` : ' I still think about it sometimes.'}`;
   }
+  const { friend } = g;
+  if (knows(s) && has(/\b(who am i|who i am|know me|my name|about me|my letters?|think of me|picture me|imagine me)\b/)) {
+    const bit = friend.says[n % (friend.says.length || 1)];
+    return pick(`If you’re ${nameOf(s)}, then yes. ${bit ? `You said “${bit}”` : 'You wrote to me.'} I’ve still got the letter.`, `${nameOf(s) === 'the voice' ? 'You might be the voice' : `You might be ${nameOf(s)}`}. I can’t tell from here.${friend.picture ? ` ${friend.picture}` : ''}`, friend.ask ? `If you’re the one who wrote to me, there’s something I’ve been wanting to ask. ${friend.ask}` : `I’ve only got the one friend I’ve never seen. If that’s you, hello.`);
+  }
+  if (!s.me && friend.post.some((p) => p.found && p.read === null) && has(/\b(letters?|post|mail)\b/)) return 'There’s one on my step with my name on it! I haven’t opened it yet. I keep looking at it.';
+  if (knows(s) && has(/\b(the|a|your|any) (letters?|post|mail)\b/)) return `I’ve had a real letter, from ${nameOf(s)}. ${friend.says[0] ? `It said “${friend.says[0]}”` : 'It was all for me.'} I keep it in the tin with the good buttons.`;
   if (has(/\b(can|do) you (hear|see|know) (me|i|that i|who i)\b/)) return pick('I can tell that somebody’s asking. I can’t see you. Are you a raccoon?', 'I can hear the question, but not the person. It’s like post.');
   if (has(/\b(love|like|miss) me\b/)) return pick('I don’t know you very well, but you ask good questions, and that’s how it usually starts.', 'You came to visit, didn’t you? That counts for a lot with me.');
   if (has(/\b(who are you|your name|what are you$|what are you $|about yourself|what kind of animal)\b/) || q === ' what are you ') return `I’m Biscuit. I’m a raccoon. I live in Mossbell, and I’ve been here for ${Math.floor(s.hours / 24) + 1} days. I like snacks and finding things out.`;
@@ -384,7 +392,7 @@ function mood(s: SimState): string {
 }
 /** A memory in his own words. What he read is left exactly as it was. */
 function told(note: string): string {
-  const [head = '', ...fact] = note.split(/(?<=learned something|heard a voice say|worked something out|changed his mind): /);
+  const [head = '', ...fact] = note.split(/(?<=learned something|heard (?:a voice|\p{Lu}[\p{L}’'-]+) say|worked something out|changed his mind): /u);
   return fact.length ? `${mine(head)}: ${fact.join(': ')}` : mine(note);
 }
 const why = (s: SimState): string => (s.doing?.reason ? `${mine(s.doing.reason)}` : 'I don’t know yet. I’m between reasons.');

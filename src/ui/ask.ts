@@ -18,7 +18,7 @@ export class AskPanel {
   private chat = newChat();
   private asked = new Set<string>();
   private key = '';
-  constructor(private state: () => SimState | null, private onToggle: (open: boolean) => void, private coming: () => { said: string; minutes: number } | null, private sent: () => void = () => {}) {
+  constructor(private state: () => SimState | null, private onToggle: (open: boolean) => void, private coming: () => { said: string | null; minutes: number } | null, private sent: () => void = () => {}) {
     $('ask-tell').hidden = !remembered();
     $('ask-tell').addEventListener('click', () => this.tell());
     $('open-ask').addEventListener('click', () => this.toggle());
@@ -60,15 +60,22 @@ export class AskPanel {
     try { if (m[1]) localStorage.removeItem(OWNER); else localStorage.setItem(OWNER, 'yes'); } catch { /* until the page is closed, then */ }
     $('ask-tell').hidden = !!m[1];
     this.say(q, 'you');
-    this.say(m[1] ? 'All right. Then we’ll just talk.' : 'Oh! It’s YOU. Write something and press Tell, and I’ll really hear it.', 'him');
+    this.say(m[1] ? 'All right. Then we’ll just talk.' : 'Oh! It’s YOU. Write something and press Tell, and I’ll really hear it. If you press it with nothing written, you can send me a whole LETTER.', 'him');
     return true;
   }
   /** Opens a letter on GitHub with the words filled in. Nothing is sent until they press the button there. */
   private tell(): void {
     const box = $<HTMLInputElement>('ask-text');
     const q = box.value.trim().slice(0, 200);
-    if (!q) { this.say('Write what you want to tell him first.', 'note'); box.focus(); return; }
-    window.open(`https://github.com/${REPO}/issues/new?${new URLSearchParams({ title: 'To Biscuit', body: q }).toString()}`, '_blank', 'noopener');
+    const post = (body: string): void => { window.open(`https://github.com/${REPO}/issues/new?${new URLSearchParams({ title: 'To Biscuit', body }).toString()}`, '_blank', 'noopener'); };
+    if (!q) {
+      // Nothing typed, so it is a real letter he is after, and there is more room for that over there.
+      post('Dear Biscuit,\n\n\n\nYour friend, ');
+      this.say('Write him a letter on GitHub, up to a page long, and press Create there. Anyone can read it. It’ll turn up on his doorstep, and he’ll open it when he finds it.', 'note');
+      this.sent();
+      return;
+    }
+    post(q);
     box.value = '';
     this.say(q, 'you');
     this.say('Press Create on GitHub to send it. Anyone can read it there. He’ll hear it in about five minutes, and his answer will turn up here.', 'note');
@@ -108,7 +115,7 @@ export class AskPanel {
     if (!this.open) return;
     this.reply(s);
     const c = this.coming();
-    const line = c ? `On its way to him: “${c.said}” About ${c.minutes} min.` : '';
+    const line = c ? `${c.said === null ? 'A letter is on its way to his doorstep.' : `On its way to him: “${c.said}”`} About ${c.minutes} min.` : '';
     if ($('ask-coming').textContent !== line) { $('ask-coming').textContent = line; $('ask-coming').hidden = !line; }
     const now = suggestions(s, this.asked);
     if (now.join() === this.key) return;

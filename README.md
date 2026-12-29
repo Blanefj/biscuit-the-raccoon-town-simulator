@@ -39,6 +39,11 @@ the same moment on every page, and his answer shows in the panel. It becomes a t
 doing for a day and a half of his time. He still decides for himself. The page shows it on its way, and the issue closes
 itself. The words are public. Anyone can find the Tell button, but letters from any other account are ignored.
 
+For a longer letter, up to a page, press Tell with nothing typed. It turns up as an envelope on his doorstep, and he
+opens it when he finds it. What you say about yourself in it ("I live…", "I like…", "My name is…") he keeps for good, in
+your words. He makes up his own mind what you are like, and leaves you notes on the hill. If any of it can't be read, or
+it is longer than about 1,600 letters, he gets none of it, and the issue says so.
+
 ### If he stops
 
 Pages carry on by themselves for two days without news, then he waits. GitHub can run scheduled workflows late, and
@@ -55,6 +60,7 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 - `exact.ts` replaces the few sums that browsers round differently, so that every page gets the same answer
 - `activities.ts` lists what he can do, `mind.ts` scores it and explains the choice, `simulation.ts` carries it out
 - `growth.ts` is how he changes: practice shifts his odds, experience changes what he likes, friends and events pull him toward interests, anything he overdoes loses its shine for a few days, and interests and usefulness shape what he builds
+- `friend.ts` is whoever writes to him: their letters, what they have said about themselves, how he pictures them and what he wants to ask
 - `crafts.ts` is what can be made. A design is a list of simple shapes. Whether it is a seat, a swing, shelter, a light or a place to grow food is worked out from where the shapes are, so nothing about how it gets used is written in advance. Neighbours decide for themselves whether to use it
 - `pastimes.ts` is what he can invent to do. When he gets tired of the usual things he makes up a new one: a list of places to go and ways to move, with a name. What it does for him is worked out from the steps, he weighs it up like anything else, and he gives up the ones that go badly
 - `self.ts` is what he believes about himself and his world, at most one belief about each of five things. They come from what the owner tells him, his nightly reflection and his own life. A belief settles in over time, and new ideas can shake or replace it. They show up in his thoughts, diary, answers, choices and inventions

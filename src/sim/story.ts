@@ -9,6 +9,7 @@ import { plain } from './crafts';
 import { pow } from './exact';
 import { begun, type Mark } from './growth';
 import { rifts, warm } from './heart';
+import { called } from './friend';
 import { settleIn } from './keeps';
 import { stageOf } from './loss';
 import type { Rng } from './rng';
@@ -16,7 +17,7 @@ import { QUIET } from './self';
 import type { SimState } from './state';
 import { villager, townsfolk, type VillagerId } from './villagers';
 
-export type Kind = 'missing' | 'gone' | 'nearly' | 'home' | 'keeping' | 'well' | 'grief' | 'rift' | 'apart' | 'building' | 'low' | 'wish';
+export type Kind = 'missing' | 'gone' | 'nearly' | 'home' | 'keeping' | 'well' | 'grief' | 'rift' | 'apart' | 'building' | 'low' | 'wish' | 'friend';
 /** What he might feel like doing about it. */
 export type Lean = 'near' | 'tell' | 'quiet' | 'busy' | 'fergus' | 'on';
 export interface Matter {
@@ -87,6 +88,8 @@ function reasons(s: SimState): Reason[] {
   }
   if (g.project) add('building', null, g.project.began, 0.34, g.project.design.name, begun(g.project) ? `Biscuit is building something he thought of himself, called ${g.project.design.name}. It isn’t finished, so nobody has used it yet.` : `Biscuit wants to build something he thought of himself, called ${g.project.design.name}. He hasn’t started it yet, so there is nothing to see or to use.`, g.project.design.name);
   if (g.heart.tide < -0.38) add('low', null, g.story.on.find((m) => m.kind === 'low')?.since ?? s.hours, 0.4, 'feeling low', 'Biscuit has been feeling low for days.');
+  const post = g.friend.post.filter((p) => p.read !== null).at(-1);
+  if (post) add('friend', null, post.read!, 0.85 * half(s.hours - post.read!, 6), `${called(s)}’s letter`, `${g.friend.name ? `Somebody outside Mossbell called ${g.friend.name}` : 'Somebody outside Mossbell'} wrote Biscuit a real letter. They are the voice he hears now and then. He has never seen them, and he can’t go where they are.`);
   const w = g.wishes.open;
   if (w && s.hours - w.at < DAY * 8) add('wish', null, w.at, 0.32, w.about, `Biscuit made a wish: ${w.said}`, String(w.id));
   return out;
@@ -136,6 +139,7 @@ const ALONE: Record<Kind, readonly [string, ...string[]]> = {
   apart: ['I haven’t seen {n} for ages. I hope I’m not being missed. I hope I am, a bit.', 'I ought to go and find {n}.'],
   building: ['I want to finish this one. I start a lot of things.', 'I think about how it’ll look when it’s done, and then I have to go and do it.'],
   low: ['Everything’s a bit heavy. I don’t know who put the weight in.', 'I’m still a bit low. I’m going about with it.'],
+  friend: ['Somebody out there knows what I had for lunch. I don’t mind. I’d like to know what they had.', 'I keep wondering where they were sitting when they wrote it.', 'It’s nice having somebody I can’t see. I check less often now whether they’re there.'],
   wish: ['I’d like to be good at something nobody showed me.', 'I still want to. Wanting it is quite nice by itself.'],
 };
 function alone(m: Matter): string {

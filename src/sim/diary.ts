@@ -123,6 +123,8 @@ const LINES: Record<string, readonly string[]> = {
   'believes:0': ['I’ve been thinking about what I am. I’ve got as far as this. {what}', 'I worked something out, lying very still. {what}'],
   'rethinks:0': ['I used to think something else, but now I think this. {what}', 'I changed my mind about a big thing. {what}'],
   'heard:0': ['A voice spoke to me today. It said “{what}” and then there was nobody there. I’ve been thinking about it.', 'Somebody said “{what}”. I looked behind the oak. Nobody. I’ll keep it anyway.', 'I heard it again, the voice. It said “{what}”.'],
+  'word:0': ['{what} I’ve been thinking about it.', '{what} I said something back, but I don’t know how far it carries.', '{what} It’s nice when a voice has got somebody on the end of it.'],
+  'mail:0': ['I sat on the step and read my post. I’ve got post now.', 'I read a letter today. Out loud, but quietly, since it was only to me.'],
   'pot:0': ['I moved a tree today. By myself. I didn’t say it was a big one.', 'There’s a tree by my door and it only comes up to my middle.'],
   'jar:0': ['I brought a jar home. It’s the first thing I’ve carried that carried on by itself.', 'There’s a jar by my door and it says “blip”. I say it back.'],
   'feed:0': ['I fed my sourdough. It eats less than I do, but it’s had more practice at waiting.', 'Jar news. There are bubbles, and I’m taking the credit.', 'I gave the jar its flour. We both felt better.'],

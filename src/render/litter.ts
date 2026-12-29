@@ -4,6 +4,7 @@ import type { SimState } from '../sim/state';
 import { CAUGHT, flightNow, PAPERS, type KiteShape } from '../sim/kite';
 import { DISH, HOME, type Tree } from '../sim/bonsai';
 import { SLATE } from '../sim/riddles';
+import { onStep, STEP } from '../sim/friend';
 import { PEG } from '../sim/hat';
 import { TABLE } from '../sim/pastry';
 import { CRATE, SILL } from '../sim/sourdough';
@@ -115,6 +116,7 @@ export class Litter {
   private floury = new Graphics();
   private peg = new Graphics();
   private pegged = '';
+  private envelope = new Graphics();
   private starter = new Graphics();
   private crate = new Graphics();
   private loaf = new Graphics();
@@ -122,7 +124,7 @@ export class Litter {
   private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.peg, this.potted, this.board, this.starter, this.crate, this.loaf);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.peg, this.envelope, this.potted, this.board, this.starter, this.crate, this.loaf);
     this.crate.position.set(CRATE.x, CRATE.y);
     this.crate.zIndex = CRATE.y;
     box(new Pen(this.crate));
@@ -132,6 +134,10 @@ export class Litter {
     this.floury.zIndex = TABLE.y;
     this.peg.position.set(PEG.x, PEG.y);
     this.peg.zIndex = PEG.y;
+    this.envelope.position.set(STEP.x, STEP.y);
+    this.envelope.zIndex = STEP.y;
+    this.envelope.visible = false;
+    new Pen(this.envelope).oval(0, 0, 17, 5, C.ink, 0.18).poly([[-15, -1], [15, -3], [14, -21], [-16, -19]], C.ink).poly([[-13.5, -2.6], [13.5, -4.4], [12.6, -19.4], [-14.4, -17.6]], C.cream).line([[-14, -17.5], [-0.5, -9.5], [12.4, -19.2]], 1.4, C.ink, 0.6).oval(-0.6, -9.6, 2.8, 2.6, C.red);
     this.papers.position.set(PAPERS.x, PAPERS.y);
     this.papers.zIndex = PAPERS.y;
     const p = new Pen(this.papers);
@@ -274,6 +280,7 @@ export class Litter {
     this.tree(s, him);
     this.riddle(s);
     this.bread(s, him);
+    this.envelope.visible = onStep(s);
     this.crock(s);
     this.kites(s, him, dt, time);
     const { lying, bag } = s.growth.doings;

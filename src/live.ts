@@ -55,9 +55,11 @@ export class Live {
   get part(): number { return this.stopped ? 1 : Math.min(1, Math.max(0, (this.now - this.life!.file.start) / TICK_MS - this.life!.n)); }
 
   /** Words that are on their way to him, and how many minutes off they are. */
-  get coming(): { said: string; minutes: number } | null {
+  get coming(): { said: string | null; minutes: number } | null {
     const t = this.life;
-    const g = t?.file.gifts.find((x) => x.kind === 'heard' && x.n > t.n);
+    const g = t?.file.gifts.find((x) => (x.kind === 'heard' || x.kind === 'post') && x.n > t.n);
+    // A real letter isn't read out before he has opened it.
+    if (g?.kind === 'post') return { said: null, minutes: Math.max(1, Math.ceil(((g.n - t!.n) * TICK_MS) / 60_000)) };
     const said = g?.kind === 'heard' ? (g.args[1] as { said?: unknown }).said : null;
     return g && t && typeof said === 'string' ? { said, minutes: Math.max(1, Math.ceil(((g.n - t.n) * TICK_MS) / 60_000)) } : null;
   }

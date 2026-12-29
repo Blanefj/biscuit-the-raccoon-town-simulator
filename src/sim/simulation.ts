@@ -25,6 +25,7 @@ import { arrange, furnish, present } from './home';
 import { byTheFire, stepCamp, WHO } from './newcomer';
 import { canHunt, decideOn, handOver, HUNTS, look, openRoom, putAway, sitOver } from './museum';
 import { bakeLoaf, breakBread, feed, fetchJar, knead, spotJar } from './sourdough';
+import { deliver, foldPost, meet, openPost, spotPost } from './friend';
 import { hang, sew, speakOfHat, spotPeg, stepHat } from './hat';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
@@ -104,7 +105,7 @@ export class Simulation {
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       stirWell(s, this.rng, this.ways);
-      const paper = spotPapers(s, this.mark) ?? spotPeg(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
+      const paper = spotPost(s, this.mark) ?? spotPapers(s, this.mark) ?? spotPeg(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       if (stepCamp(s, this.mark, (t) => this.think([t]))) this.folk = null;
       stepHat(s, this.rng, this.mark, (t) => this.think([t]));
@@ -485,6 +486,7 @@ export class Simulation {
     if (d.id === 'lookin') sitBy(this.state);
     if (d.id === 'chat' && d.who) sitDown(this.state, d.who);
     if (d.id === 'read') openBook(this.state);
+    if (d.id === 'mail' && d.step === 1) openPost(this.state);
     if (d.id === 'donate') sitOver(this.state);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
@@ -576,6 +578,7 @@ export class Simulation {
     else if (d.id === 'dairy') start(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'wheel') makeWheel(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'stitch') sew(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'mail') foldPost(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'hang') hang(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'pot') potUp(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'riddle') chalkUp(s, this.rng, this.mark, (t) => this.think([t]));
@@ -768,6 +771,15 @@ export class Simulation {
     hear(this.state, this.rng, w, this.mark);
     return true;
   }
+  /** A real letter from them, left on his doorstep. It counts as a letter like any other, so none comes twice. */
+  offerPost(letter: number, lines: string[]): boolean {
+    const g = this.state.growth;
+    if (!Number.isInteger(letter) || letter <= g.letter || !deliver(this.state, letter, lines)) return false;
+    g.letter = letter;
+    return true;
+  }
+  /** What he makes of whoever wrote it. */
+  offerFriend(id: number, made: unknown, felt: unknown, picture: unknown, ask: unknown): boolean { return meet(this.state, id, made, felt, picture, ask, this.mark, (t) => this.think([t])); }
   protected finish(d: Doing, _act: Activity): void {
     if (d.who) this.state.neighbours.find((n) => n.id === d.who)!.talking = 0;
     this.state.doing = null;

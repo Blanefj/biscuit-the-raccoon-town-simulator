@@ -17,6 +17,7 @@ import { Shelf } from './shelf';
 import { calls, onToday } from '../sim/fair';
 import { keepsakes, keepsakeText, roomText, SLOTS } from '../sim/home';
 import { jarText, loafText } from '../sim/sourdough';
+import { called } from '../sim/friend';
 import { hatText, LEFT, TURNED } from '../sim/hat';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
@@ -104,7 +105,7 @@ function program(p: Program): HTMLLIElement {
   return li;
 }
 
-const noteWhere = (s: SimState, n: Note): string => `${n.to ? `To ${villager(n.to).name}, ` : 'Left '}${placeName(n.spot)}. ${when(s, n.hours)}.${lyingNote(s, n) ? ' It’s still there.' : ''}`;
+const noteWhere = (s: SimState, n: Note): string => `${n.to ? `To ${villager(n.to).name}, ` : n.friend ? 'For his friend outside, ' : 'Left '}${placeName(n.spot)}. ${when(s, n.hours)}.${lyingNote(s, n) ? ' It’s still there.' : ''}`;
 
 /** A label for something in the town, when you tap it. */
 export class Label {
@@ -176,7 +177,7 @@ export class Card {
     $('card-today').hidden = !on;
     if (on) $('card-today').textContent = `Today in Mossbell: ${calls(on)}.`;
     const now = doingNow(s);
-    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${townsfolk(s).map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${townsfolk(s).map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${townsfolk(s).map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.friend.post.map((p) => `${p.found}${p.times}`).join()}.${s.growth.friend.says.length}.${s.growth.friend.picture}.${s.growth.friend.ask}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${townsfolk(s).map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -239,6 +240,15 @@ export class Card {
       ...(hunch ? [item(`Hunch: ${hunchText(hunch)}.`, `He dreamed ${hunch.of.toLocaleString('en')} ways that cheese might work, and this did best in more of them than anything else. He hasn’t tasted it yet.`)] : []),
       ...[...dreamt].reverse().slice(0, 4).map((h) => item(`He dreamed of ${hunchText(h)}.`, `${when(s, h.at)}. ${h.right ? 'It was right' : 'It was no better than his best'}: it came out as ${h.got}.`)),
     );
+    const { friend: f } = g;
+    const [unread, read] = [f.post.find((p) => p.read === null), f.post.filter((p) => p.read !== null)];
+    $('friend-part').hidden = !unread?.found && !read.length;
+    $('friend-title').textContent = f.name ? `His friend outside, ${called(s)}` : 'His friend outside';
+    $('friend').replaceChildren(
+      ...(unread?.found ? [item('There’s a letter on his step', 'He hasn’t opened it yet')] : []),
+      ...(f.picture ? [item(`“${f.picture}”`, `How he pictures them.${f.before.length ? ` He used to say: “${f.before.at(-1)!.text}”` : ''}`)] : []),
+      ...(f.ask ? [item(`“${f.ask}”`, 'He wants to ask')] : []),
+      ...(read.length ? [item(f.says.slice(0, 3).map((x) => `“${x}”`).join(' ') || 'They wrote him a letter', `What they told him. He last read ${read.length > 1 ? 'one of their letters' : 'their letter'} ${when(s, Math.max(...read.map((p) => p.last))).toLowerCase()}`)] : []));
     $('notes-part').hidden = g.notes.length === 0;
     $('notes').replaceChildren(...[...g.notes].reverse().slice(0, 8).map((n) => item(`“${wordsOf(n)}”`, `${noteWhere(s, n)}${n.reply ? ` ${villager(n.to!).name} wrote back: “${n.reply}”` : ''}`)));
     const matters = front(s).filter((m) => m.said.length);

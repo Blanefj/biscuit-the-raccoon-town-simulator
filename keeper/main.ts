@@ -11,6 +11,8 @@ import { connectGroq, groq, GROQ_MODEL } from './groq';
 import { inbox, type Letter } from './inbox';
 import { writeLabel } from './labels';
 import { readPage } from './reading';
+import { meetFriend, writeBack } from './friend';
+import { leaves, SHORT } from '../src/sim/friend';
 import { askLocal, clockOf, connectLocal, localUrl, dreamOf, dwellOn, newsFor, talkWith, mull, guess, page, PAGE_SPARE, standIn, wish } from './local';
 import { plain } from '../src/sim/crafts';
 import { Ledger, limitFor, MOST_PER_DAY } from './ledger';
@@ -137,7 +139,12 @@ async function openPost(): Promise<void> {
   // A few at a time. The rest stay where they are until the next time he looks.
   letters = letters.slice(0, 5);
   if (!letters.length) return;
-  const words = letters.flatMap(({ id, said }) => { const clean = plain(said, 200); return clean ? [{ id, said: clean }] : []; });
+  const words = letters.flatMap(({ id, said }) => {
+    // A long one goes on his doorstep, and only if he could read every word of it.
+    if (said.replace(/\s+/g, ' ').trim().length > SHORT) { const lines = leaves(said); return lines ? [{ id, said: lines[0]!, lines }] : []; }
+    const clean = plain(said, SHORT);
+    return clean ? [{ id, said: clean }] : [];
+  });
   /** Better his own reading of it now than a cleverer one much later. */
   const soon = <T>(answer: Promise<T>): Promise<T | null> => Promise.race([answer, new Promise<null>((give) => AbortSignal.timeout(60_000).addEventListener('abort', () => give(null)))]);
   file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help: () => null, words, hear: async (sim, said) => (brain ? soon(brain.hear(sim, said)) : null) });
@@ -146,7 +153,7 @@ async function openPost(): Promise<void> {
   // Only once it is safely out. A letter that can't be closed is closed next time, and he won't hear it twice.
   for (const { id } of letters) {
     const ok = words.some((w) => w.id === id) && lastLetter(file) >= id;
-    try { await post!.done(id, ok ? null : 'Biscuit couldn’t make this one out. Try again in plain words, without links.'); } catch { console.log('a letter couldn’t be closed'); }
+    try { await post!.done(id, ok ? null : 'Biscuit couldn’t make this one out. Try again in plain words, without links, and no longer than a page (1,600 letters).'); } catch { console.log('a letter couldn’t be closed'); }
   }
   console.log(`${words.length} of ${letters.length} letters on their way to him`);
 }
@@ -185,12 +192,22 @@ if (url) {
     console.log(`  his page for day ${p.day}: ${lines ? `“${lines.join(' / ')}”` : 'not good enough'}`);
     return new Map(lines ? [[p.day, lines]] : []);
   };
+  /** A note to whoever writes to him is his own to word. Two tries, and then somebody else may help. */
+  const tried = new Map<number, number>();
+  const back: Plan['pen'] = async (s, n) => {
+    const goes = tried.get(n.hours) ?? 0;
+    if (!n.friend || goes > 1 || !made || spare() < PAGE_SPARE) return null;
+    tried.set(n.hours, goes + 1);
+    const words = await writeBack(ask, s, n).catch(() => null);
+    console.log(`  his note to ${n.friend.name}: ${words ? `“${words}”` : 'not good enough'}`);
+    return words;
+  };
   for (const began = Date.now(); Date.now() - began < THINKING_MS;) {
     made = 0;
     written = false;
     let swayed = 0;
     const from = Date.now();
-    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, write, writingAhead: 0, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, talking: async (s, t) => { const from = Date.now(); const a = await talkWith(ask, s, t); console.log(a ? `  ${clockOf(s.hours)} talked with ${t.who} about ${t.about}: “${a.lines.join(' / ')}” (${a.left}: ${a.kept}) in ${Math.round((Date.now() - from) / 1000)} seconds` : `  ${clockOf(s.hours)} no words for a talk with ${t.who} about ${t.about}`); return a; }, reading: async (s, p) => { const from = Date.now(); const a = await readPage(ask, s, p); console.log(a ? `  ${clockOf(s.hours)} read ${p.book} ${p.part + 1}, “${a.name}”: “${a.made}” (${a.felt}${a.whole ? `, all of it: ${a.whole}` : ''}${a.belief ? `, believes: ${a.belief}` : ''}${a.then ? `, then ${a.then}` : ''}) in ${Math.round((Date.now() - from) / 1000)} seconds` : `  ${clockOf(s.hours)} made nothing of ${p.book} ${p.part + 1}`); return a; }, labelling: async (s, x) => { const a = await writeLabel(ask, s, x); console.log(a ? `  ${clockOf(s.hours)} labelled ${x.thing} (${a.fate}): “${a.words}”` : `  ${clockOf(s.hours)} no label for ${x.thing}`); return a; }, dwelling: async (s, m) => { const a = await dwellOn(ask, s, m); if (a) console.log(`  ${clockOf(s.hours)} about ${m.about}: “${a.words}” (${a.lean}${a.peace ? ', at peace' : ''})`); return a; }, visiting: async (s) => { const a = await newsFor(ask, s); if (a) console.log(`  ${clockOf(s.hours)} told Fergus “${a.join(' / ')}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c).catch((e: unknown) => { console.log(`his mind couldn’t be reached (${e instanceof Error ? `${e.message}${e.cause instanceof Error ? `, ${e.cause.message}` : ''}` : 'unknown'})`); throw e; }); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
+    file = await plan(file, { rules: __RULES__, now: Date.now(), redo, help, settled, write, writingAhead: 0, pen: back, meeting: async (s, now) => { const a = await meetFriend(ask, s, now); console.log(a ? `  ${clockOf(s.hours)} took in ${now.post === null ? 'what they said' : 'the letter'}: “${a.made}” (${a.felt}) … ${a.picture ?? ''} … ${a.ask ?? ''}` : `  ${clockOf(s.hours)} couldn’t say what he made of it`); return a; }, dreaming: async (s, d) => { const a = await dreamOf(ask, s, d); if (a) console.log(`  ${clockOf(s.hours)} woke up: “${a}”`); return a; }, talking: async (s, t) => { const from = Date.now(); const a = await talkWith(ask, s, t); console.log(a ? `  ${clockOf(s.hours)} talked with ${t.who} about ${t.about}: “${a.lines.join(' / ')}” (${a.left}: ${a.kept}) in ${Math.round((Date.now() - from) / 1000)} seconds` : `  ${clockOf(s.hours)} no words for a talk with ${t.who} about ${t.about}`); return a; }, reading: async (s, p) => { const from = Date.now(); const a = await readPage(ask, s, p); console.log(a ? `  ${clockOf(s.hours)} read ${p.book} ${p.part + 1}, “${a.name}”: “${a.made}” (${a.felt}${a.whole ? `, all of it: ${a.whole}` : ''}${a.belief ? `, believes: ${a.belief}` : ''}${a.then ? `, then ${a.then}` : ''}) in ${Math.round((Date.now() - from) / 1000)} seconds` : `  ${clockOf(s.hours)} made nothing of ${p.book} ${p.part + 1}`); return a; }, labelling: async (s, x) => { const a = await writeLabel(ask, s, x); console.log(a ? `  ${clockOf(s.hours)} labelled ${x.thing} (${a.fate}): “${a.words}”` : `  ${clockOf(s.hours)} no label for ${x.thing}`); return a; }, dwelling: async (s, m) => { const a = await dwellOn(ask, s, m); if (a) console.log(`  ${clockOf(s.hours)} about ${m.about}: “${a.words}” (${a.lean}${a.peace ? ', at peace' : ''})`); return a; }, visiting: async (s) => { const a = await newsFor(ask, s); if (a) console.log(`  ${clockOf(s.hours)} told Fergus “${a.join(' / ')}”`); return a; }, wishing: async (s, w) => { const a = await wish(ask, s, w); if (a) console.log(`  ${clockOf(s.hours)} wishes “${a}”`); return a; }, guess: async (s, p) => { const a = await guess(ask, s, p); if (a) console.log(`  ${clockOf(s.hours)} wonders ${a.key}, thinks ${a.yes ? 'yes' : 'no'} “${a.why}”`); return a; }, mull: async (s, c) => { const a = await mull(ask, s, c).catch((e: unknown) => { console.log(`his mind couldn’t be reached (${e instanceof Error ? `${e.message}${e.cause instanceof Error ? `, ${e.cause.message}` : ''}` : 'unknown'})`); throw e; }); if (a) { made++; const did = c.could.find((x) => x.key === a.key)!; if (did !== c.could[c.usual]) swayed++; console.log(`  ${clockOf(s.hours)} ${did.label}${did === c.could[c.usual] ? '' : ` (not ${c.could[c.usual]!.label})`} “${a.thought}”${a.musing ? ` … ${a.musing}` : ''}`); } return a; } });
     save(`Day ${day()}, thinking`);
     console.log(`his mind made ${made} choices, ${swayed} against the usual, in ${Math.round((Date.now() - from) / 1000)} seconds`);
     // Nothing to do, or nobody to ask. There is no use staying on without a mind.

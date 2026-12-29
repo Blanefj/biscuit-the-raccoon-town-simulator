@@ -12,6 +12,8 @@ import type { Sitting } from '../src/sim/books';
 import type { Labelled } from './labels';
 import type { Museum } from '../src/sim/museum';
 import type { Made } from './reading';
+import type { Met } from './friend';
+import type { Friend } from '../src/sim/friend';
 import type { Note } from '../src/sim/notes';
 import type { DiaryEntry, SimState } from '../src/sim/state';
 import { HOUR, TICK_MS, Timeline, type Gift, type LifeFile } from '../src/timeline';
@@ -69,26 +71,30 @@ export interface Plan {
   labelling?: (state: SimState, now: NonNullable<Museum['now']>) => Promise<Labelled | null>;
   /** Reads the page in front of him, and finds what he makes of it. */
   reading?: (state: SimState, page: Sitting) => Promise<Made | null>;
+  /** Takes in what somebody outside has written to him. */
+  meeting?: (state: SimState, now: NonNullable<Friend['now']>) => Promise<Met | null>;
   /** The wish that has been read and settled outside, if he still has it. */
   settled?: number;
   /** How far past his choices to look for nights to write about. */
   writingAhead?: number;
   /** How long to spend on choices this time. The next go carries on from there. */
   mulling?: number;
-  /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. */
-  words?: readonly { id: number; said: string }[];
+  /** What the owner has said to him since last time, oldest first, and somebody to ask what he would make of it. One with `lines` is a real letter, for his doorstep. */
+  words?: readonly { id: number; said: string; lines?: readonly string[] }[];
   hear?: (sim: Simulation, said: string) => Promise<unknown>;
 }
 /** The owner asked for this: Fergus dies, once, while he is out and about. Nobody in the town is told. */
 const FAREWELL = 'fergus';
 
 /** What his own mind settles. If the days turn out differently he is simply asked again when it comes up. */
-const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' || g.kind === 'wish' || g.kind === 'dream' || g.kind === 'news' || g.kind === 'story' || g.kind === 'talk' || g.kind === 'passage' || g.kind === 'label' || g.kind === 'settled';
+const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' || g.kind === 'wish' || g.kind === 'dream' || g.kind === 'news' || g.kind === 'story' || g.kind === 'talk' || g.kind === 'passage' || g.kind === 'label' || g.kind === 'friend' || g.kind === 'settled';
 /** Better words for something he has done already. They change nothing that comes after. */
 const onlyWords = (g: Gift): boolean => g.kind === 'page' || g.kind === 'note';
 
-/** The last letter he has heard or is about to hear. */
-export const lastLetter = (file: LifeFile): number => file.gifts.reduce((m, g) => (g.kind === 'heard' ? Math.max(m, g.args[0]) : m), file.state.growth?.letter ?? 0);
+/** Something the owner sent, said out loud or left on his step. */
+const sent = (g: Gift): g is Extract<Gift, { kind: 'heard' | 'post' }> => g.kind === 'heard' || g.kind === 'post';
+/** The last letter he has had or is about to have. */
+export const lastLetter = (file: LifeFile): number => file.gifts.reduce((m, g) => (sent(g) ? Math.max(m, g.args[0]) : m), file.state.growth?.letter ?? 0);
 
 const starting = (state: SimState, now: number, movedIn: boolean): LifeFile => ({ v: 3, rules: '', start: now, n: 0, state, gifts: [], movedIn });
 export const firstDay = (now: number): LifeFile => starting(new Simulation(undefined, randomInt(2 ** 31)).save(), now, false);
@@ -105,7 +111,7 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, visiting, dwelling, labelling, talking, reading, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, visiting, dwelling, labelling, talking, reading, meeting, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
   const due = file.gifts.filter((g) => g.n > file.n && !onlyWords(g)).sort((a, b) => a.n - b.n);
@@ -125,7 +131,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   const before = life.taken.length;
 
   // Usually new ideas wait their turn behind the ones on their way. When some were lost, there is a gap to fill now.
-  const last = file.gifts.reduce((m, g) => (!onlyWords(g) && !(ownMind(g) && gone.has(g)) && (redo.size === 0 || g.kind === 'heard') ? Math.max(m, g.n) : m), 0);
+  const last = file.gifts.reduce((m, g) => (!onlyWords(g) && !(ownMind(g) && gone.has(g)) && (redo.size === 0 || sent(g)) ? Math.max(m, g.n) : m), 0);
   // A life nobody has seen yet can take ideas from the start.
   const settled = Math.max(last, file.n === 0 && n === 0 ? 0 : n + LEAD);
   const fresh: Gift[] = [];
@@ -138,7 +144,7 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     return ok;
   };
   // Heard as soon as every page can be sure to know, in order, and with a moment between them.
-  const first = Math.max(n + WORD_LEAD, ...file.gifts.filter((g) => g.kind === 'heard').map((g) => g.n + HOUR / 30));
+  const first = Math.max(n + WORD_LEAD, ...file.gifts.filter(sent).map((g) => g.n + HOUR / 30));
   const heard = lastLetter(file);
   const post = words.filter((w) => w.id > heard).map((w, i) => ({ ...w, at: Math.ceil(first + (i * HOUR) / 30) }));
   const end = n + (mull ? MIND_AHEAD : AHEAD);
@@ -152,8 +158,9 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   let spoke = sim.state.growth.talks.now?.id;
   let opened = sim.state.growth.shelf.now?.id;
   let labelled = sim.state.growth.museum.now?.id;
+  let met = sim.state.growth.friend.now?.id;
   /** It was put into words on an earlier go, and he has just been given them. */
-  const worded = (kind: 'wish' | 'dream' | 'news' | 'talk' | 'passage' | 'label', id: number): boolean => life.taken.some((g) => g.kind === kind && g.args[0] === id);
+  const worded = (kind: 'wish' | 'dream' | 'news' | 'talk' | 'passage' | 'label' | 'friend', id: number): boolean => life.taken.some((g) => g.kind === kind && g.args[0] === id);
   /** The words he found for it before, if his day has moved about a little since. */
   const earlier = (kind: 'wish' | 'dream', id: number): string => String(file.gifts.filter((g) => g.kind === kind && g.args[0] === id).at(-1)?.args[1] ?? '');
   /** When he goes to bed on each of the days ahead. */
@@ -167,7 +174,8 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
     const newest = sim.state.growth.notes.at(-1);
     if (newest && !left.has(newest.hours)) left.set(newest.hours, life.n);
     if (post[0] && life.n >= post[0].at) {
-      const { id, said } = post.shift()!;
+      const { id, said, lines } = post.shift()!;
+      if (lines) { wrap('post', sim.offerPost)(id, [...lines]); continue; }
       const own = makeOfIt(said);
       const made = clock() > deadline ? null : ((await hear?.(sim, said)) ?? null);
       const offer = wrap('heard', sim.offerWord);
@@ -253,6 +261,19 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
           if (!worded('passage', page.id) && !(old && offer(page.id, page.book, page.part, old[3], old[4], old[5], old[6], old[7], old[8], old[9]))) {
             const a = await reading?.(sim.state, page);
             if (a) offer(page.id, page.book, page.part, a.name, a.made, a.felt, a.whole, a.about, a.belief, a.then);
+          }
+        } catch { mull = undefined; continue; }
+      }
+      const { now: from } = sim.state.growth.friend;
+      if (from && from.id !== met && life.n > n + LEAD) {
+        met = from.id;
+        try {
+          const offer = wrap('friend', sim.offerFriend);
+          // He has taken this very letter in already, if his day has only moved about a little since.
+          const old = file.gifts.filter((g) => g.kind === 'friend' && g.n > file.n && g.args[0] === from.id).at(-1)?.args;
+          if (!worded('friend', from.id) && !(old && offer(from.id, old[1], old[2], old[3], old[4]))) {
+            const a = await meeting?.(sim.state, from);
+            if (a) offer(from.id, a.made, a.felt, a.picture, a.ask);
           }
         } catch { mull = undefined; continue; }
       }

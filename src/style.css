@@ -87,9 +87,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outli
 /* A long name and its note don't fit on one line, so the note drops below. */
 #interests li, #skills li, #friends li, #favourites li, #dairy li { flex-wrap: wrap; row-gap: 0; }
 #interests small, #skills small, #friends small, #favourites small { margin-left: auto; }
-#wondering li, #story li, #talked li, #shelf li, #found li, #dreamt li, #notes li, #keeps li, #self li, #aim li, #known li, #rules li, #programs li, #facts li, #creations li, #pastimes li, #calling li, #riddles li, #bonsai li, #wish li, #pastry li, #hat li, #sourdough li, #kite li, #given li, #home li { display: block; }
+#wondering li, #story li, #friend li, #talked li, #shelf li, #found li, #dreamt li, #notes li, #keeps li, #self li, #aim li, #known li, #rules li, #programs li, #facts li, #creations li, #pastimes li, #calling li, #riddles li, #bonsai li, #wish li, #pastry li, #hat li, #sourdough li, #kite li, #given li, #home li { display: block; }
 #facts li { line-height: 1.3; padding: 5px 0; }
-#wondering small, #story small, #talked small, #shelf small, #found small, #dreamt small, #notes small, #keeps small, #self small, #aim small, #known small, #rules small, #programs small, #facts small, #creations small, #pastimes small, #calling small, #riddles small, #bonsai small, #wish small, #pastry small, #hat small, #sourdough small, #kite small, #given small, #home small { display: block; white-space: normal; }
+#wondering small, #story small, #friend small, #talked small, #shelf small, #found small, #dreamt small, #notes small, #keeps small, #self small, #aim small, #known small, #rules small, #programs small, #facts small, #creations small, #pastimes small, #calling small, #riddles small, #bonsai small, #wish small, #pastry small, #hat small, #sourdough small, #kite small, #given small, #home small { display: block; white-space: normal; }
 #card .hint { padding: 0; margin: 0 0 4px; }
 /* The museum. A gap is a hole in the shelf. */
 .cabinet { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin: 6px 0 4px; }
