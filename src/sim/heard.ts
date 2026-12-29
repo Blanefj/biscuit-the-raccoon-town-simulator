@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { plain } from './crafts';
 import { asTheme, SUBJECTS, take, themeOf, THEMES, tidyName, type Mark, type Theme } from './growth';
+import { keepVoice } from './murk';
 import type { Rng } from './rng';
 import { believe, checkNotice, WEIGHT, wonder, type Notice } from './self';
 import type { FoodId, SimState } from './state';
@@ -96,6 +97,7 @@ export function makeOfIt(said: string): Word {
 export function hear(s: SimState, r: Rng, w: Word, mark: Mark): void {
   const g = s.growth;
   const theme = w.topic?.theme ?? null;
+  keepVoice(s, { said: w.said, feeling: w.feeling, at: s.hours });
   g.told = { said: w.said, thought: w.thought, feeling: w.feeling, friend: w.friend, place: w.place, food: w.food, theme, at: s.hours, until: s.hours + LINGERS };
   s.spirits = clamp(s.spirits + w.feeling * 0.35, -1, 1);
   s.needs.social = clamp(s.needs.social + 0.08, 0, 1);

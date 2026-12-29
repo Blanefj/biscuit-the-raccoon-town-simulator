@@ -184,22 +184,31 @@ wish: what he would like to be able to make or do. One small, real thing that a 
   return rewordWish(copy, w.id, said) ? said : null;
 }
 
-/** What he dreamed about the well, told in the morning. It is made of what he noticed there, and settles nothing. */
+/** Where a dream about the voice goes. A small mind only ever has the one dream otherwise. */
+const VISITS: readonly string[] = [
+  'he gets a look at one small thing about them, such as a sleeve or a shadow, and it isn’t what he expected', 'they are somewhere ordinary in Mossbell, and quite the wrong size', 'he follows the voice, and it is coming out of something silly',
+  'they have been keeping something of his', 'the two of them do some everyday thing together, and one part of it is all wrong', 'he asks them something, and the answer comes out as something other than words', 'he has something to show them, and it won’t stay still',
+];
+/** What he dreamed, told in the morning. It is made of what he noticed or was told, and settles nothing. */
 export async function dreamOf(ask: ReturnType<typeof askLocal>, s: SimState, d: Murk): Promise<string | null> {
-  const r = (await ask({
-    system: mindOf(s), maxTokens: 130,
-    user: `<data>${JSON.stringify({ he_really_noticed_at_the_well: d.from, got_mixed_up_in_it: d.among, how_he_feels_about_the_well: d.drawn ? 'he wants to know more' : 'a bit uneasy' }).replaceAll('<', '\\u003c')}</data>
+  const before = s.growth.murks.past.filter((x) => x.of === 'voice' && x.id !== d.id).slice(-2).map((x) => x.said);
+  const user = d.of === 'voice' ? `<data>${JSON.stringify({ the_voice_once_said_to_him: d.from[0], got_mixed_up_in_it: d.among, how_he_feels_about_the_voice: d.drawn ? 'fond of it, and curious' : 'a bit hurt by it', earlier_dreams_about_it: before.length ? before : undefined }).replaceAll('<', '\\u003c')}</data>
+Now and then a voice from outside Mossbell talks to him. Whoever it is reads his thoughts and his notes, and he has never seen them. He has just woken up from a dream about them. It was made of what they said, muddled up with the other thing, the way dreams are. In it, ${VISITS[d.id % VISITS.length]!}. He never sees their face, and the dream doesn’t tell him who they are.
+dream: what happened in the dream, as he would tell it. One or two short sentences, first person, starting with "I dreamed". One odd, clear thing happens in it. They are “the voice”, “somebody” or “they”.${before.length ? ' It is a different dream from the earlier ones.' : ''} Under 170 characters.` : `<data>${JSON.stringify({ he_really_noticed_at_the_well: d.from, got_mixed_up_in_it: d.among, how_he_feels_about_the_well: d.drawn ? 'he wants to know more' : 'a bit uneasy' }).replaceAll('<', '\\u003c')}</data>
 He has just woken up from a dream about the well. It was made of what he noticed there, muddled up with the other thing, the way dreams are. Things can be the wrong size or in the wrong place, or do what they never do. Nobody knows what is down there, and the dream doesn’t tell him.
-dream: what happened in the dream, as he would tell it. One or two short sentences, first person, starting with "I dreamed". One odd, clear thing happens in it. Under 170 characters.`,
-    schema: { type: 'object', properties: { dream: { type: 'string', maxLength: 190 } }, required: ['dream'], additionalProperties: false },
-  })) as { dream?: unknown } | null;
-  if (typeof r?.dream !== 'string') return null;
-  const told = r.dream.replace(/\s+/g, ' ').trim();
-  // If he ran out of room, leave off the sentence he was in the middle of.
-  let said = /[.!?]$/.test(told) ? told : told.replace(/(?<=[.!?])[^.!?]*$/, '').replace(/([^.!?])$/, '$1.');
-  // Small minds stammer.
-  while (STUTTER.test(said)) said = said.replace(STUTTER, '');
-  return rewordDream(structuredClone(s), d.id, said) ? said : null;
+dream: what happened in the dream, as he would tell it. One or two short sentences, first person, starting with "I dreamed". One odd, clear thing happens in it. Under 170 characters.`;
+  // A dream that goes round in circles gets one more go.
+  for (let go = 0; go < 2; go++) {
+    const r = (await ask({ system: mindOf(s), maxTokens: 130, user, schema: { type: 'object', properties: { dream: { type: 'string', maxLength: 190 } }, required: ['dream'], additionalProperties: false } })) as { dream?: unknown } | null;
+    if (typeof r?.dream !== 'string') continue;
+    const told = r.dream.replace(/\s+/g, ' ').trim();
+    // If he ran out of room, leave off the sentence he was in the middle of.
+    let said = /[.!?]$/.test(told) ? told : told.replace(/(?<=[.!?])[^.!?]*$/, '').replace(/([^.!?])$/, '$1.');
+    // Small minds stammer.
+    while (STUTTER.test(said)) said = said.replace(STUTTER, '');
+    if (!before.some((x) => alike(x, said)) && rewordDream(structuredClone(s), d.id, said)) return said;
+  }
+  return null;
 }
 
 /** What he makes of the thing that matters most to him just now. It has to move on, or he would only ever go round and round. */

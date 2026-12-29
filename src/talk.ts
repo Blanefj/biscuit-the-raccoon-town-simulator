@@ -136,6 +136,13 @@ function reply(q: string, s: SimState, n: number): string {
   }
   const coded = s.growth.programs.find((p) => q.includes(` ${bare(p.name)} `));
   if (coded || !has(/\b(good|better|best|bad) at\b/) && has(/\b(cod(e|es|ing)|program\w*|bugs?|chalk|debug\w*|algorithms?)\b/)) return aboutCode(s, coded ?? null, q, n);
+  // ---- Whoever is asking could be the voice, as far as he knows.
+  if (has(/\bdream\w*\b/)) {
+    const ofYou = [...g.murks.past].reverse().find((d) => d.of === 'voice');
+    if (has(/\b(me|voice|reader)\b/)) return ofYou ? `If that’s you, yes. ${ofYou.said}` : 'I don’t think so. Not yet. What would you be doing in it?';
+    const d = g.murks.past.at(-1);
+    if (d && !has(/\bcheese\b/)) return d.said;
+  }
   // ---- The books, if Otto has lent him one.
   const { shelf } = g;
   const lately = shelf.past.at(-1);

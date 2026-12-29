@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { askLocal, dreamOf, mull, type LocalSend } from '../keeper/local';
 import { firstDay, LEAD, plan } from '../keeper/plan';
 import { lastTime, missing, notSeen, recalls } from '../keeper/recall';
-import { glimpses, lastNight, murky, rewordDream } from '../src/sim/murk';
+import { hear, makeOfIt } from '../src/sim/heard';
+import { glimpses, keepVoice, lastNight, murky, rewordDream } from '../src/sim/murk';
+import { Rng } from '../src/sim/rng';
 import { Simulation } from '../src/sim/simulation';
 import type { SimState } from '../src/sim/state';
 import { newBelow } from '../src/sim/well';
+import { answer, newChat } from '../src/talk';
 import { Timeline } from '../src/timeline';
 
 const quiet = (): void => {};
@@ -69,6 +72,11 @@ describe('his dreams about the well', () => {
     const busy = asleep();
     busy.growth.nights.tonight = { ways: [], won: [], n: 0, rng: 1 };
     expect(night(busy)).toBeNull();
+  });
+  it('go round in circles for nobody', () => {
+    const s = asleep();
+    night(s);
+    expect(rewordDream(s, lastNight(s)!.id, 'I dreamed about my supper. I dreamed I dreamed about my supper.')).toBe(false);
   });
   it('come out the same for anybody who picks him up in the middle of the night', () => {
     const a = asleep();
@@ -175,5 +183,75 @@ describe('what comes back to him', () => {
     expect(sent[0]).not.toHaveProperty('thinking_budget_tokens');
     expect(sent[1]).toMatchObject({ max_tokens: 560, thinking_budget_tokens: 300, chat_template_kwargs: { enable_thinking: true } });
     expect(JSON.stringify(sent[0])).toContain('went badly');
+  });
+});
+
+describe('his dreams about the voice', () => {
+  const SAID = 'I found your note on the hill. I do like your quiet thoughts.';
+  /** In bed, with nothing going on at the well, some hours after somebody spoke to him. */
+  const told = (ago = 10, feeling = 0.8): SimState => { const s = asleep(); s.below = null; keepVoice(s, { said: SAID, feeling, at: s.hours - ago }); return s; };
+  it('come the night after somebody speaks to him, and are made of what they said', () => {
+    const s = told();
+    murky(s, quiet);
+    expect(glimpses(s)).toContain('…they read it…');
+    s.needs.social = 0.5;
+    expect(night(s)).toMatch(/^I dreamed about the voice that talks to me\./);
+    expect(lastNight(s)).toMatchObject({ of: 'voice', from: [SAID], drawn: true });
+    expect(answer('Do you ever dream about me?', s, newChat())).toMatch(/^If that’s you, yes\. I dreamed/);
+    expect(answer('Do you ever dream about me?', asleep(), newChat())).toMatch(/Not yet/);
+    expect(s.needs.social).toBeGreaterThan(0.5);
+  });
+  it('come back now and then, and not every night', () => {
+    const s = told();
+    const nights: number[] = [];
+    for (let d = 0; d < 20; d++) { s.hours = BED + 24 * d; if (night(s)) nights.push(d); }
+    expect(nights[0]).toBe(0);
+    expect(nights.length).toBeGreaterThanOrEqual(3);
+    expect(nights.length).toBeLessThanOrEqual(4);
+  });
+  it('need somebody to have spoken to him, and leave the well its own nights', () => {
+    const s = asleep();
+    s.growth.told = null;
+    expect(night(s)).toMatch(/about the well/);
+    keepVoice(s, { said: SAID, feeling: 0.8, at: s.hours });
+    s.hours = BED + 24;
+    expect(night(s)).toMatch(/about the voice/);
+    s.below!.facts.push({ hours: s.hours, kind: 'light', text: 'There was a light down the well.' });
+    s.hours = BED + 48;
+    expect(night(s)).toMatch(/about the well/);
+  });
+  it('leave him uneasy if the voice was unkind', () => {
+    const s = told(10, -0.6);
+    s.needs.comfort = 0.5;
+    night(s);
+    expect(lastNight(s)!.drawn).toBe(false);
+    expect(s.needs.comfort).toBeLessThan(0.5);
+  });
+  it('are kept from what he hears, and from the last thing he heard before they were', () => {
+    const s = asleep();
+    hear(s, new Rng(1), makeOfIt('Thank you for your note.'), quiet);
+    expect(s.growth.murks.voices!.at(-1)!.said).toBe('Thank you for your note.');
+    const old = asleep();
+    old.below = null;
+    hear(old, new Rng(1), makeOfIt('Thank you for your note.'), quiet);
+    delete old.growth.murks.voices;
+    old.hours += 1;
+    expect(night(old)).toMatch(/about the voice/);
+  });
+  it('are worded from what was said, and never say who it is', async () => {
+    const s = told();
+    night(s);
+    const d = lastNight(s)!;
+    let user = '';
+    const ask = (dream: string) => (async (q: { user: string }) => { user = q.user; return { dream }; }) as unknown as ReturnType<typeof askLocal>;
+    const good = 'I dreamed the voice was coming out of a teapot, and it knew my name.';
+    expect(await dreamOf(ask(good), s, d)).toBe(good);
+    expect(user).toContain(SAID);
+    // Not the one he had last time.
+    s.growth.murks.past.unshift({ ...d, id: d.id - 1, said: 'I dreamed the voice was in a teapot and knew my name.' });
+    expect(await dreamOf(ask(good), s, d)).toBeNull();
+    s.growth.murks.past.shift();
+    expect(await dreamOf(ask('I dreamed the voice was an old man and he waved at me.'), s, d)).toBeNull();
+    expect(await dreamOf(ask('I dreamed the bakery was full of soup and I had no spoon.'), s, d)).toBeNull();
   });
 });
