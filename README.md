@@ -54,6 +54,16 @@ going → Enable workflow, or Run workflow. Don't delete the `life` branch. It i
 
 `npm run keep` makes or continues a life in `data/`, `npm run dev` shows it, `npm test` runs the tests.
 
+### The test bench
+
+`bench/` finds out whether a change to his mind is any good before he gets it. It takes 12 real saves from the `life` branch, lets the keeper live the next few hours of each, and keeps 43 moments when his mind would be asked something: choices, talks, diary pages, dreams and the rest. It never touches the town.
+
+- `npm run bench -- run NAME --url http://127.0.0.1:8081` asks a mind on this computer about all of them, and gives marks: whether he said something usable, got it right the first time, kept to his way of talking, made up a name or number, copied what he was given, or said the same thing twice. It takes up to an hour. If it is stopped, the same command carries on. `--only talk,page` asks about some of them, `--goes 2` asks more than once, and `--luck 2` throws the dice again, which shows how much two runs differ when nothing has changed
+- `npm run bench -- compare NAME NAME` sets two runs side by side, moment by moment, and says when the difference could just be luck. It also writes a blind sheet, so that somebody can say which sounds more like him without knowing which is which
+- Everything goes in `data/bench/`. When the town's rules change, the moments are found again, and earlier runs can't be compared with new ones
+
+On the laptop at home his own mind is on port 8080, and a run there would hold him up. Use another computer, or a second mind on another port while there is time to spare.
+
 ## How he works
 
 - `src/sim/` is the simulation: seeded, fixed timestep, no drawing (a test enforces this). The keeper and every page run the same code

@@ -24,6 +24,12 @@ const rules = (): string => {
   for (const f of ['src/config.ts', 'src/timeline.ts', ...readdirSync('src/sim').sort().map((f) => `src/sim/${f}`)]) hash.update(readFileSync(f));
   return hash.digest('hex').slice(0, 12);
 };
+/** Changes when the way his mind is asked things changes, so that the test bench never mixes two ways of asking. */
+const asks = (): string => {
+  const hash = createHash('sha256');
+  for (const f of readdirSync('keeper').sort()) hash.update(readFileSync(`keeper/${f}`));
+  return hash.digest('hex').slice(0, 12);
+};
 /** While developing, he is the one that `npm run keep` left in data/. */
 const local = (): Plugin => ({
   name: 'local-life',
@@ -35,4 +41,6 @@ const local = (): Plugin => ({
 export default defineConfig(({ mode }) => mode === 'keeper'
   // The keeper is bundled whole, so running it needs Node and nothing else.
   ? { define: { __RULES__: JSON.stringify(rules()) }, publicDir: false, build: { ssr: 'keeper/main.ts', outDir: 'dist-keeper', target: 'node22' }, ssr: { noExternal: true } }
+  : mode === 'bench'
+  ? { define: { __RULES__: JSON.stringify(rules()), __ASKS__: JSON.stringify(asks()) }, publicDir: false, build: { ssr: 'bench/main.ts', outDir: 'dist-bench', target: 'node22' }, ssr: { noExternal: true } }
   : { define: { __RULES__: JSON.stringify(rules()) }, base: './', plugins: [offline(), local()], build: { chunkSizeWarningLimit: 1200 } });

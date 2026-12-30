@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "keep": "vite build --mode keeper && node dist-keeper/main.js",
+    "bench": "vite build --mode bench --logLevel error && node dist-bench/main.js",
     "build": "tsc --noEmit && vite build && vite build --mode keeper",
     "test": "vitest run --testTimeout=60000"
   },
