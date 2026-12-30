@@ -18,6 +18,7 @@ import { calls, onToday } from '../sim/fair';
 import { keepsakes, keepsakeText, roomText, SLOTS } from '../sim/home';
 import { jarText, loafText } from '../sim/sourdough';
 import { called } from '../sim/friend';
+import { CAME as ROOTED, tieText, TIES } from '../sim/roots';
 import { hatText, LEFT, TURNED } from '../sim/hat';
 import { CAME, wheelText } from '../sim/pastry';
 import { onTrial, ruleSource, ruleText } from '../sim/rules';
@@ -177,7 +178,7 @@ export class Card {
     $('card-today').hidden = !on;
     if (on) $('card-today').textContent = `Today in Mossbell: ${calls(on)}.`;
     const now = doingNow(s);
-    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${townsfolk(s).map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.friend.post.map((p) => `${p.found}${p.times}`).join()}.${s.growth.friend.says.length}.${s.growth.friend.picture}.${s.growth.friend.ask}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${townsfolk(s).map((v) => bond(s.friends[v.id])).join()}`;
+    const key = `${s.calling?.facts.at(-1)?.hours}.${s.calling?.kept}|${now}|${s.body.mood}|${lately(s)}|${townsfolk(s).map((v) => `${bond(s.friends[v.id])}${!!riftWith(s, v.id)}`).join()}|${s.doing?.reason}|${s.memories.length}|${s.growth.will.made}|${front(s).map((m) => `${m.key}${m.said.at(-1)?.hours}${m.told.length}`).join()}|${Math.floor(s.hours / 24)}|${s.growth.rev}|${s.growth.roots.made}.${Math.round(s.growth.roots.reach * 50)}.${s.growth.roots.over}.${s.growth.roots.girth >= 1}.${s.growth.roots.naps}.${s.growth.roots.told.length}|${s.growth.friend.post.map((p) => `${p.found}${p.times}`).join()}.${s.growth.friend.says.length}.${s.growth.friend.picture}.${s.growth.friend.ask}|${s.growth.notes.map((n) => `${!!n.told}${!!n.reply}${lyingNote(s, n)}`).join()}|${s.growth.book.asking?.id}.${s.growth.book.asking?.trials.length}.${s.growth.book.found.length}.${s.growth.book.last}|${s.growth.nights.hunch?.at}.${s.growth.nights.past.length}|${s.growth.keeps.last}|${s.growth.code.rev}|${s.growth.dairy.count}.${s.growth.dairy.tries.length}.${!!s.growth.dairy.batch}|${s.growth.code.rules.map((r) => r.tries).join()}|${s.growth.doings.aim?.id}.${s.growth.doings.aim?.at}.${s.growth.doings.aim?.steps.length}.${s.growth.doings.bag.join()}.${s.growth.doings.known.length}|${s.growth.programs.map((p) => `${p.id}.${p.version}.${p.touched}`).join()}|${s.growth.self.map((b) => b.text + sureness(b)).join()}|${s.growth.pastimes.map((p) => `${p.id}.${p.times}`).join()}|${s.growth.interests.map((i) => `${i.name}${i.facts.length}${heat(i.heat)}`).join()}|${townsfolk(s).map((v) => bond(s.friends[v.id])).join()}`;
     if (key === this.key) return;
     this.key = key;
     $('card-now').textContent = `${cap(now)}.`;
@@ -315,6 +316,16 @@ export class Card {
       ...(crumb ? [item(`Last time he got ${loafText(crumb)}.`, `${bread.baked === 1 ? 'His first loaf' : `${bread.baked} loaves so far`}${bread.share ? '. He’s saving it for somebody' : ''}.`)] : []),
       ...(bread.fed.length ? [item(`Shared a loaf with ${bread.fed.map((w) => villager(w).name).join(', ')}`, '')] : []),
       ...bread.known.slice(-3).map((x) => item(`He’s found: ${x.text}`, '')),
+    );
+    const root = g.roots;
+    $('roots-part').hidden = !root.made;
+    $('roots').replaceChildren(
+      ...(root.slept !== null ? [item('Grown from a willow root, where the ferry used to cross.', `Finished since day ${Math.floor(root.slept / 24) + 1}. He has slept on it ${times(root.naps)}.`)]
+        : root.over ? [item('It has reached the other side.', root.girth < 1 ? 'It isn’t strong enough to lie on yet.' : 'It’s strong enough to lie on now.')]
+          : root.tied ? [item(`Tied on ${times(root.tied)} out of ${TIES}`, `${Math.round(root.reach * 100)}% of the way over the river.`)]
+            : root.goes.slice(-1).map((x) => item(`Last go: ${ROOTED[x.q]}.`, cap(tieText(x.c))))),
+      ...root.known.map((x) => item(`He’s found: ${x.text}`, '')),
+      ...(root.told.length ? [item(`Talked to him about it: ${root.told.map((w) => villager(w).name).join(', ')}`, '')] : []),
     );
     const hat = g.hat;
     $('hat-part').hidden = !hat.made;

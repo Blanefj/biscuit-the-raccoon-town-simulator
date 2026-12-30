@@ -6,6 +6,9 @@ import { DISH, HOME, type Tree } from '../sim/bonsai';
 import { SLATE } from '../sim/riddles';
 import { onStep, STEP } from '../sim/friend';
 import { PEG } from '../sim/hat';
+import { ACROSS, MOORING, type Roots } from '../sim/roots';
+import { seasonOf } from '../sim/calendar';
+import { RIVER_HALF, riverX, WILLOW } from '../sim/town';
 import { TABLE } from '../sim/pastry';
 import { CRATE, SILL } from '../sim/sourdough';
 import { C } from './palette';
@@ -34,6 +37,53 @@ function planted(p: Pen, l: Lying): void {
   for (const [x, h, c] of [[-9, 17, C.pink], [0, 23, C.cream], [9, 16, C.mustard]] as const) { p.curve([[x * 0.5, -2], [x, -h * 0.6], [x, -h]], 2, C.leafDark); for (let i = 0; i < 5; i++) p.oval(x + Math.cos(i * 1.257) * 3.6, -h + Math.sin(i * 1.257) * 3.6, 2.7, 2.7, c); p.oval(x, -h, 2, 2, C.mustardDark); }
 }
 
+/** The old willow. It leans out, because it has always wanted to. */
+function willow(p: Pen, season: string): void {
+  const bare = season === 'winter';
+  const [dark, mid, light] = season === 'autumn' ? [C.mustardDark, C.mustard, C.window] : [C.leafDark, C.leaf, C.leafLight];
+  p.oval(6, 2, 40, 11, C.ink, 0.16);
+  for (const [x, y] of [[-24, 7], [-9, 11], [17, 12]] as const) p.curve([[0, -6], [x * 0.5, 2], [x, y]], 7, C.timberDark);
+  p.poly([[-11, 3], [13, 3], [15, -34], [24, -66], [10, -72], [0, -38]], C.timberDark).poly([[-7, 1], [5, 1], [8, -34], [15, -66], [9, -70], [1, -38]], C.timber);
+  for (const [x, y] of [[-24, -98], [6, -112], [42, -102], [58, -82]] as const) p.curve([[14, -62], [x * 0.6 + 6, -84], [x, y]], 6, C.timberDark);
+  if (!bare) p.oval(12, -106, 54, 27, dark).oval(4, -112, 40, 19, mid).oval(-4, -118, 22, 9, light, 0.8);
+  for (let i = 0; i < 13; i++) {
+    const x = -44 + i * 9.4;
+    const top = -98 - 12 * Math.sin((i / 12) * Math.PI);
+    const drop = 42 + ((i * 7) % 5) * 8;
+    p.curve([[x, top], [x + 3, top + drop * 0.5], [x - 1, top + drop]], bare ? 1.3 : 5, bare ? C.timber : i % 3 ? mid : light, bare ? 0.8 : 0.95);
+  }
+}
+/** The root on its way over, and in the end a bridge. */
+function rootBridge(p: Pen, b: Roots, season: string): void {
+  const from = WILLOW.x + 6;
+  const far = riverX(ACROSS) + RIVER_HALF + 12;
+  // Before anybody helps it, it has got a little way by itself.
+  const to = 0.24 + 0.76 * b.reach;
+  const half = 5 + 9 * b.girth;
+  const at = (k: number, lane: number): [number, number] => [from + (far - from) * k, ACROSS + lane * half * Math.min(1, 0.25 + k * 5) + (k < 0.12 ? (k - 0.12) * 150 : 0) + 3 * Math.sin(k * 9 + lane * 2) - 7 * Math.sin(k * Math.PI)];
+  const lanes = b.tied || b.goes.length ? [-1, -0.35, 0.4, 1] : [0.2];
+  const run = (lane: number, end: number): [number, number][] => Array.from({ length: 11 }, (_, i) => at((i / 10) * end, lane));
+  for (const lane of lanes) p.curve(run(lane, to).map(([x, y]) => [x, y + 7]), 4 + b.girth * 5, C.ink, 0.13);
+  if (b.tied && b.girth < 1) {
+    // The hazel pole it is leaning on.
+    const k = Math.min(1, 0.24 + (0.76 * b.tied) / 4);
+    p.line([at(Math.max(0, k - 0.42), 0.1), at(k, 0.1)], 3.4, C.pathEdge);
+  }
+  lanes.forEach((lane, i) => {
+    const end = Math.max(0.12, to - (b.reach >= 1 ? 0 : i * 0.05));
+    const w = 2.6 + b.girth * 4.6;
+    p.curve(run(lane, end), w + 2, C.timberDark).curve(run(lane, end).map(([x, y]) => [x, y - 0.8]), w, C.timber);
+  });
+  if (b.girth > 0.15) for (let i = 1; i < 12; i++) { const k = i / 12; p.line([at(k, -1), at(k + (i % 2 ? 0.03 : -0.03), 1)], 1.6 + b.girth * 2.2, i % 3 ? C.timber : C.timberDark); }
+  if (b.girth >= 1 && season !== 'winter') for (const k of [0.16, 0.33, 0.58, 0.81]) { const [x, y] = at(k, k > 0.5 ? 1 : -1); p.oval(x, y - 3, 4.5, 2.2, C.leafLight, 1, -0.5).oval(x + 5, y - 5, 4, 2, C.leaf, 1, 0.4); }
+  for (let i = 1; i <= b.tied; i++) { const [x, y] = at(Math.min(0.97, 0.24 + (0.76 * (i - 0.5)) / 4), 0); p.line([[x, y - half], [x + 1, y + half]], 3, C.cream).oval(x + 1, y, 2.6, 2.2, C.pathEdge); }
+}
+/** Fergus's post, with his rope on it. */
+function mooring(p: Pen): void {
+  p.oval(1, 0, 11, 4, C.ink, 0.18).line([[0, 0], [1, -27]], 11, C.ink).line([[0, -1], [1, -26]], 8, C.timberDark).oval(1, -28, 4.2, 2.2, C.timber);
+  for (const y of [-19, -15.5, -12]) p.line([[-5, y], [6, y + 1]], 2.8, C.cream);
+  p.curve([[6, -12], [13, -4], [9, 2], [3, 3]], 2.4, C.cream).oval(5, -15, 2.8, 2.8, C.pathEdge);
+}
 const TAIL: Record<KiteShape['tail'], number> = { none: 0, short: 3, long: 6 };
 /** A kite, drawn round its middle. The tail streams behind it. */
 function kite(p: Pen, r: KiteShape, t = 0): void {
@@ -117,6 +167,9 @@ export class Litter {
   private peg = new Graphics();
   private pegged = '';
   private envelope = new Graphics();
+  private span = new Graphics();
+  private old = new Graphics();
+  private grown = '';
   private starter = new Graphics();
   private crate = new Graphics();
   private loaf = new Graphics();
@@ -124,7 +177,7 @@ export class Litter {
   private floured = '';
   private up = 0;
   constructor(private objects: Container) {
-    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.peg, this.envelope, this.potted, this.board, this.starter, this.crate, this.loaf);
+    objects.addChild(this.held, this.dairy, this.papers, this.flying, this.resting, this.floury, this.peg, this.envelope, this.span, this.old, this.potted, this.board, this.starter, this.crate, this.loaf);
     this.crate.position.set(CRATE.x, CRATE.y);
     this.crate.zIndex = CRATE.y;
     box(new Pen(this.crate));
@@ -134,6 +187,14 @@ export class Litter {
     this.floury.zIndex = TABLE.y;
     this.peg.position.set(PEG.x, PEG.y);
     this.peg.zIndex = PEG.y;
+    this.span.zIndex = ACROSS - 22;
+    this.old.position.set(WILLOW.x, WILLOW.y);
+    this.old.zIndex = WILLOW.y;
+    const post = new Graphics();
+    post.position.set(MOORING.x, MOORING.y);
+    post.zIndex = MOORING.y;
+    objects.addChild(post);
+    mooring(new Pen(post));
     this.envelope.position.set(STEP.x, STEP.y);
     this.envelope.zIndex = STEP.y;
     this.envelope.visible = false;
@@ -274,7 +335,17 @@ export class Litter {
     // Until he leans on it, somebody else's is still there.
     slate(new Pen(this.board.clear()), up ? up.chalk : 0.5, up ? 4 : found ? 0 : 3, answered);
   }
+  private roots(s: SimState): void {
+    const b = s.growth.roots;
+    const season = seasonOf(s) ?? 'summer';
+    const key = `${season}|${b.goes.length > 0}.${b.tied}.${Math.round(b.reach * 60)}.${Math.round(b.girth * 30)}`;
+    if (key === this.grown) return;
+    this.grown = key;
+    willow(new Pen(this.old.clear()), season);
+    rootBridge(new Pen(this.span.clear()), b, season);
+  }
   update(s: SimState, him: { x: number; y: number }, dt: number, time: number): void {
+    this.roots(s);
     this.table(s);
     this.post(s);
     this.tree(s, him);

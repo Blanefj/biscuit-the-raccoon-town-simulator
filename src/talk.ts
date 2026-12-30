@@ -13,6 +13,7 @@ import { calls, onToday } from './sim/fair';
 import { roomText } from './sim/home';
 import { thingOf } from './sim/things';
 import { hatText, TURNED } from './sim/hat';
+import { CAME as ROOTED } from './sim/roots';
 import { CAME, wheelText } from './sim/pastry';
 import { stageOf } from './sim/loss';
 import { actOf, SKILLS, type Creation, type Interest, type Skill } from './sim/growth';
@@ -134,6 +135,13 @@ function reply(q: string, s: SimState, n: number): string {
     if (b.share) return 'I’ve got a loaf! A good one. I’m going to take it to somebody. I’ve only had the end.';
     if (b.dough) return `There’s dough getting bigger on my table. I’m not looking at it. I’ve ${last ? `made ${b.baked === 1 ? 'one loaf' : `${b.baked} loaves`} before, and the last was ${loafText(last)}` : 'never done this before'}.`;
     return `My jar is called ${b.jar!.name}. It’s ${jarText(b.jar!)}. ${last ? `Last time I got ${loafText(last)}.` : 'We haven’t made any bread yet. We’re working up to it.'}`;
+  }
+  if (g.roots.found && has(/\b(roots?|bridges?|willow|knots?|ferry)\b/)) {
+    const b = g.roots;
+    if (b.known.length && has(/\b(learn\w*|found out|know|knots?)\b/)) return `I’ve found this out: ${b.known[n % b.known.length]!.text}`;
+    if (b.girth >= 1) return b.slept === null ? 'My root bridge is ready. I can tell. It’s stopped wobbling when I look at it.' : `I grew it out of a willow root, where the ferry used to cross. I’ve slept on it ${b.naps === 1 ? 'once' : `${b.naps} times`}.${b.told.length && n % 2 ? ` ${list(b.told.map((w) => villager(w).name))} had something to say about it.` : ''}`;
+    if (b.over) return b.wet ? 'It’s over the river, but it isn’t strong enough yet. Ask me how I know.' : 'It’s got to the other side! It’s only thin. I’m waiting for it to get fat.';
+    return b.tied ? `It’s ${b.reach > 0.7 ? 'most of the way' : b.reach > 0.4 ? 'about half the way' : 'a little way'} over the river. I used Fergus’s knot. Now I’m waiting, which is most of it.` : b.goes.length ? `I’m trying to help a willow root across the river. Last time, ${ROOTED[b.goes.at(-1)!.q]}.` : 'There’s a willow root going out over the river, where the ferry was. I think it wants to get across.';
   }
   if (g.hat.found && has(/\b(hats?|peg|sew\w*|stitch\w*)\b/)) {
     const h = g.hat;

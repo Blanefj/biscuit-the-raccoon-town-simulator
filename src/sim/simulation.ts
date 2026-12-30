@@ -26,6 +26,7 @@ import { byTheFire, stepCamp, WHO } from './newcomer';
 import { canHunt, decideOn, handOver, HUNTS, look, openRoom, putAway, sitOver } from './museum';
 import { bakeLoaf, breakBread, feed, fetchJar, knead, spotJar } from './sourdough';
 import { deliver, foldPost, meet, openPost, spotPost } from './friend';
+import { outOnIt, lieOut, seeRoots, sleptOut, speakOfRoots, spotRoot, tieOn, tryRoots } from './roots';
 import { hang, sew, speakOfHat, spotPeg, stepHat } from './hat';
 import { bake, handRound, makeWheel, spotTable } from './pastry';
 import { flyKite, leaveKite, makeKite, spotPapers } from './kite';
@@ -105,9 +106,10 @@ export class Simulation {
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       stirWell(s, this.rng, this.ways);
-      const paper = spotPost(s, this.mark) ?? spotPapers(s, this.mark) ?? spotPeg(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
+      const paper = spotPost(s, this.mark) ?? spotRoot(s, this.mark) ?? spotPapers(s, this.mark) ?? spotPeg(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       if (stepCamp(s, this.mark, (t) => this.think([t]))) this.folk = null;
+      seeRoots(s, this.mark, (t) => this.think([t]));
       stepHat(s, this.rng, this.mark, (t) => this.think([t]));
       mindFair(s, this.rng, this.mark, (t) => this.think([t]));
       const learnt = turnPages(s, this.mark);
@@ -314,6 +316,7 @@ export class Simulation {
     d.left -= this.dt;
     const act = actOf(s, d.id, d.thing);
     if (d.stage === 'perform') {
+      if (d.id === 'rootnap' && d.step === 1) lieOut(s, this.dt);
       this.give(act.gain, this.dt / act.steps.reduce((sum, st) => sum + (st.secs[0] + st.secs[1]) / 2, 0));
       const deepIn = speak(s, d.total - d.left, (line) => this.think([line]));
       if (!deepIn && this.ticks % (THINK_EVERY * 11) === 0) {
@@ -404,7 +407,9 @@ export class Simulation {
     const from = b.inside ? DOORS[b.inside] : b;
     const goal = into ? DOORS[into] : to;
     s.route = b.inside ? [{ ...from, inside: null }] : [];
-    s.route.push(...findPath(from, goal, this.things));
+    const off = outOnIt(from) ? SPOTS.willow : null;
+    if (off) s.route.push({ x: off.x, y: off.y });
+    s.route.push(...findPath(off ?? from, goal, this.things));
     if (into) s.route.push({ ...goal, inside: into }, { x: to.x, y: to.y });
   }
 
@@ -579,6 +584,9 @@ export class Simulation {
     else if (d.id === 'wheel') makeWheel(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'stitch') sew(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'mail') foldPost(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'guide') tieOn(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'tryroots') tryRoots(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'rootnap') sleptOut(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'hang') hang(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'pot') potUp(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'riddle') chalkUp(s, this.rng, this.mark, (t) => this.think([t]));
@@ -613,6 +621,7 @@ export class Simulation {
       // Before anything is said, since holding something out is easier than starting.
       if (d.id === 'chat' && d.who) handOver(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who) breakBread(s, d.who, this.mark, (t) => this.think([t]));
+      if (d.id === 'chat' && d.who && !s.me) speakOfRoots(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) speakOfHat(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
       if (d.id === 'chat' && d.who && d.who !== s.lost?.who && present(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;

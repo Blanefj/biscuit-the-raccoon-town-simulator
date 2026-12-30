@@ -52,6 +52,7 @@ export const SPOTS = {
   cabbages: { x: 604, y: 838, face: 2.8, place: 'garden' },
   dockEnd: { x: 520, y: 1271, face: Math.PI, place: 'pond' },
   dockSide: { x: 600, y: 1276, face: DOWN, place: 'pond' },
+  willow: { x: 1660, y: 1238, face: 0, place: null },
   bridge: { x: 1800, y: 892, face: DOWN, place: null },
   riverbank: { x: 1678, y: 965, face: 0.2, place: null },
   cafeBins: { x: 1692, y: 745, face: UP - 0.6, place: 'cafe' },

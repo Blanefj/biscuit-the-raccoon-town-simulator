@@ -107,6 +107,8 @@ export const TABLES: readonly Pt[] = [{ x: 1490, y: 832 }, { x: 1655, y: 800 }];
 export const BENCHES: readonly Pt[] = [{ x: 1345, y: 1330 }, { x: 800, y: 575 }];
 /** On the lane into the market, with room to get past between it and the stalls. */
 export const WELL: Pt = { x: 1120, y: 765 };
+/** An old willow, where the ferry used to cross. */
+export const WILLOW: Pt = { x: 1668, y: 1206 };
 export const TELESCOPE: Pt = { x: 2210, y: 590 };
 export const SCARECROW: Pt = { x: GARDEN.x + 140, y: GARDEN.y + 36 };
 /** The beds of vegetables, on either side of the garden path. */
@@ -170,6 +172,7 @@ export function isSolid(x: number, y: number): boolean {
   if (isWater(x, y, 12)) return true;
   if (SOLID_RECTS.some((r) => inside(p, r, 6))) return true;
   if (hypot(x - OAK.x, (y - OAK.y) * 1.8) < 60) return true;
+  if (hypot(x - WILLOW.x, (y - WILLOW.y) * 1.3) < 17) return true;
   if (LAMPS.some((l) => hypot(l.x - x, l.y - y) < 13)) return true;
   return PLANTS.some((t) => hypot(t.x - x, (t.y - y) * 1.3) < (t.kind === 'bush' ? 28 : 18) * t.size);
 }

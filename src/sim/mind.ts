@@ -13,6 +13,7 @@ import { canDonate, canHunt, gaps, hasGiftFor, HUNTS, sinceHunt } from './museum
 import { canFeed, canFetch, canKnead, canLoaf, hasLoafFor, peckish, stuck } from './sourdough';
 import { called, canOpen, canReread } from './friend';
 import { canHang, canSew } from './hat';
+import { canLie, canTie, canTry } from './roots';
 import { canBake, canCut, wantsHandle } from './pastry';
 import { leaning } from './well';
 import { fondness } from './keeps';
@@ -175,6 +176,9 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'tend') { score = (score + 0.05) * (droops(s) ? 5.5 : 3.6) * atEase(s); why.push([3, droops(s) ? 'his little tree is drooping' : 'he wants to see how his little tree is getting on']); }
   else if (act.id === 'stitch') { score = (score + 0.05) * (g.hat.made ? 7 : 6) * atEase(s); why.push([3, g.hat.made ? 'he has thought of another way to sew Fergus’s hat' : 'there’s an empty peg by the well, and he’d like to make Fergus a hat for it']); }
   else if (act.id === 'mail') { score = (score + 0.05) * (canOpen(s) ? 11 : isLow(s) ? 5 : 3.4) * atEase(s); why.push([3.6, canOpen(s) ? 'there’s a letter on his step with his name on it' : `he wants to read ${called(s)}’s letter again`]); }
+  else if (act.id === 'guide') { score = (score + 0.05) * 7 * atEase(s); why.push([3.1, g.roots.tied ? 'the willow root has got to the end of its pole' : 'there’s a willow root reaching out over the river, and he wants to help it across']); }
+  else if (act.id === 'tryroots') { score = (score + 0.05) * 6 * atEase(s); why.push([3, 'his root bridge has got to the other side, and he can’t wait']); }
+  else if (act.id === 'rootnap') { score = (score + 0.05) * (g.roots.naps ? 2.2 : 11) * atEase(s); why.push([3.2, g.roots.naps ? 'he likes lying on his bridge with the river going past' : 'his root bridge is strong enough to lie on']); }
   else if (act.id === 'hang') { score = (score + 0.05) * 9 * atEase(s); why.push([3.2, g.hat.ready ? 'he has finished the hat for Fergus' : 'the wind has had Fergus’s hat off its peg']); }
   else if (act.id === 'wheel') { score = (score + 0.05) * (g.pastry.made ? 4 : 4.5) * atEase(s); why.push([3, g.pastry.wheel ? 'he has thought of something to change about his pastry wheel' : 'he wishes he had a pastry wheel, and he has the bits']); }
   else if (act.id === 'pastry') { score = (score + 0.05) * (g.pastry.baked ? 2 + 2.5 * exp(-g.pastry.baked / 30) : 5.5) * atEase(s); why.push([3, 'he has a pastry wheel and it wants using']); }
@@ -298,6 +302,9 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'kite' && !canMake(s)) return false;
   if (act.id === 'mail' && !canOpen(s) && !canReread(s)) return false;
   if (act.id === 'stitch' && !canSew(s)) return false;
+  if (act.id === 'guide' && !canTie(s)) return false;
+  if (act.id === 'tryroots' && !canTry(s)) return false;
+  if (act.id === 'rootnap' && !canLie(s)) return false;
   if (act.id === 'hang' && !canHang(s)) return false;
   if (act.id === 'wheel' && !canCut(s)) return false;
   if (act.id === 'pastry' && !canBake(s)) return false;
