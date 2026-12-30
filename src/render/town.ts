@@ -67,7 +67,7 @@ export class TownView {
   private litPanes: { node: Graphics; lamp: boolean; at: Pt; id: PlaceId | null }[] = [];
   private chimneys: Pt[] = [];
   private lights = new Container();
-  private glows: { node: Sprite; power: number; lamp: boolean; at: Pt; id: PlaceId | null }[] = [];
+  readonly glows: { node: Sprite; power: number; lamp: boolean; at: Pt; id: PlaceId | null }[] = [];
   /** A little moonlight that keeps Biscuit readable on the darkest hill. */
   private moon = new Sprite();
   /** Daylight for the grass past the edge of the map, which the light map doesn't cover. */

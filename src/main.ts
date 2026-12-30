@@ -7,6 +7,7 @@ import '@fontsource/gochi-hand/latin-400.css';
 import './style.css';
 import { CONFIG } from './config';
 import { Air } from './render/air';
+import { Film } from './render/film';
 import { BiscuitView } from './render/biscuit';
 import { Camera } from './render/camera';
 import { CHALK } from './render/chalk';
@@ -50,7 +51,11 @@ async function start(): Promise<void> {
   town.objects.addChild(biscuit.root, ...neighbours.map((n) => n.root));
   const world = new Container();
   world.addChild(town.root, air.root);
-  app.stage.addChild(world);
+  const screen = new Container();
+  screen.addChild(world);
+  app.stage.addChild(screen);
+  // A trial look, for whoever asks for it.
+  const film = new URLSearchParams(location.search).has('film') ? new Film(screen, world, town, [biscuit.root, ...neighbours.map((n) => n.root)]) : null;
 
   // ---- Looking around
   const card = new Card((open) => {
@@ -196,6 +201,7 @@ async function start(): Promise<void> {
     camera.update(dt, { x, y });
     air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b, seasonOf(s));
     town.update(app, alive, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y }, s);
+    film?.update(app, time, hour, s.weather.kind, seasonOf(s) === 'winter', camera.view, camera.zoom, { x, y, inside: !!b.inside }, s.neighbours.map((n) => ({ x: n.x, y: n.y, hidden: !!(n.home || n.down) })));
     bubble.update(dt, s.thought, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     s.neighbours.forEach((n, i) => {
       // Nothing from anyone indoors and out of sight, or from someone who has died.
