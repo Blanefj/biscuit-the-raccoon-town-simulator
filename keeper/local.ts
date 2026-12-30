@@ -40,10 +40,39 @@ export const connectLocal = (url: string, ms = 240_000): LocalSend => async (bod
   if (!r.ok) throw new Error(`the small mind said ${r.status}`);
   return (await r.json()) as Awaited<ReturnType<LocalSend>>;
 };
+const isList = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+/** Only what is different, down to the one friend it is about. */
+const changed = (was: Record<string, unknown>, is: Record<string, unknown>): Record<string, unknown> => Object.fromEntries([...new Set([...Object.keys(is), ...Object.keys(was)])]
+  .filter((k) => JSON.stringify(is[k]) !== JSON.stringify(was[k])).map((k) => [k, isList(is[k]) && isList(was[k]) ? changed(was[k], is[k]) : is[k] ?? 'nothing any more']));
+const PAGE = /^([^]*?\n<data>)(\{.*\})(<\/data>\n[^]*)$/;
+/**
+ * Most of his time goes on reading, and if one word near the top has changed he has to read all of it again. So the page
+ * about him stays as he last read it, and whatever is different by now goes in front of the question instead. He is told
+ * exactly as much either way. Once those notes have cost him as much as the page would, he gets a new page.
+ */
+export function steady(): (q: { system: string; user: string }) => { system: string; user: string } {
+  let held: { system: string; page: RegExpExecArray; spent: number } | null = null;
+  return ({ system, user }) => {
+    const page = PAGE.exec(system);
+    // Something else altogether, which pushes the page out of his head.
+    if (!page) { held = null; return { system, user }; }
+    if (held?.system === system) return { system, user };
+    if (held && held.page[1] === page[1] && held.page[3] === page[3]) {
+      const [was, is] = [held.page[2]!, page[2]!].map((x) => JSON.parse(x) as Record<string, unknown>) as [Record<string, unknown>, Record<string, unknown>];
+      const newer = changed(was, is);
+      const note = `<data>${JSON.stringify(newer).replaceAll('<', '\\u003c')}</data>\nThat is newer than what it says about him above, and takes its place. It is only there so that he knows, and he needn’t bring it up.\n`;
+      held.spent += note.length;
+      if (held.spent < held.system.length) return { system: held.system, user: note + user };
+    }
+    held = { system, page, spent: 0 };
+    return { system, user };
+  };
+}
 /** `think` is how many tokens he may spend turning it over before he answers. None, unless it is asked for. */
-export const askLocal = (send: LocalSend, think = 0) => async (q: Pick<Question, 'system' | 'user' | 'schema' | 'maxTokens'>): Promise<unknown> => {
+export const askLocal = (send: LocalSend, think = 0, settle = steady()) => async (q: Pick<Question, 'system' | 'user' | 'schema' | 'maxTokens'>): Promise<unknown> => {
+  const { system, user } = settle(q);
   const r = await send({
-    messages: [{ role: 'system', content: q.system }, { role: 'user', content: q.user }], max_tokens: q.maxTokens + think, ...(think ? { thinking_budget_tokens: think } : {}), temperature: 0.7, top_p: 0.8,
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: q.maxTokens + think, ...(think ? { thinking_budget_tokens: think } : {}), temperature: 0.7, top_p: 0.8,
     chat_template_kwargs: { enable_thinking: think > 0 }, response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema: q.schema } },
   });
   const c = r.choices?.[0];
@@ -140,7 +169,9 @@ export async function mull(ask: ReturnType<typeof askLocal>, s: SimState, c: Cho
   const grieving = [musing, ...s.memories.slice(-5).map((m) => m.text)].join(' ');
   const worn = enough(s);
   const absent = notSeen(s);
-  const back = { it_reminds_him_of: recalls(s, mind), he_remembers_in_his_own_words: missing(s, grieving), he_read_in_a_library_book: learned(s, musing, c.id), not_seen_lately: absent.length ? absent : undefined, dreamed_last_night: dreamed(s) };
+  // It is only told once, so not if it is still among what happened lately.
+  const dream = dreamed(s);
+  const back = { it_reminds_him_of: recalls(s, mind), he_remembers_in_his_own_words: missing(s, grieving), he_read_in_a_library_book: learned(s, musing, c.id), not_seen_lately: absent.length ? absent : undefined, dreamed_last_night: dream && !s.memories.slice(-5).some((m) => m.text.includes(dream)) ? dream : undefined };
   const now = { time: clockOf(s.hours), weather: s.weather.kind, mood: s.body.mood, he_feels: feels(s), ...carrying(s), his_plan: s.growth.doings.aim?.name, hunch_from_a_dream: s.growth.nights.hunch ? `for his next cheese: ${hunchText(s.growth.nights.hunch)}` : undefined, his_notebook: s.growth.book.asking ? wonderingText(s.growth.book.asking) : undefined, just_did: w.did.slice(0, -1).slice(-4), lately: s.memories.slice(-5).map((m) => m.text), noticed_at_the_well: strange(s, 4).length ? strange(s, 4) : undefined, what_he_knows_about_the_well: wellFacts(s).length ? wellFacts(s) : undefined, today_is_day: strange(s, 1).length ? Math.floor(s.hours / 24) + 1 : undefined, turning_over: musingNow(s) || undefined, finished_with: open && w.mused.length ? w.mused.slice(-4) : undefined, [knows(s) ? 'his_friend_outside_said_to_him' : 'a_kind_voice_said_to_him']: voice?.said, ...back };
   const went = (o: Choice['could'][number]): string => { const t = lastTime(s, o); return t && ` Last time, ${t}`; };
   const question = {

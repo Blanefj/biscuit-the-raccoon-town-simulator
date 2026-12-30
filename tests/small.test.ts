@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { Question } from '../keeper/brain';
 import { HttpError, inTurn } from '../keeper/gemini';
 import { Ledger, NO_LIMIT } from '../keeper/ledger';
-import { askLocal, astray, connectLocal, mindOf, mull, page, standIn, subjectFor, type LocalSend } from '../keeper/local';
+import { askLocal, astray, connectLocal, mindOf, mull, page, standIn, steady, subjectFor, type LocalSend } from '../keeper/local';
 import { enough, learned, missing } from '../keeper/recall';
 import { firstDay, plan } from '../keeper/plan';
 import { Simulation } from '../src/sim/simulation';
@@ -72,6 +72,33 @@ describe('what a small mind is told', () => {
     s.hours += 1;
     s.growth.will.mused = ['Will my pastry rise?', 'I hope the pastry is not burnt.'];
     expect(mindOf(s)).toBe(before);
+  });
+  it('stays as he last read it, with what is new told beside it, until that costs as much as a new page', () => {
+    const page = (o: object): { system: string; user: string } => ({ system: `He is a raccoon.\nThis is data:\n<data>${JSON.stringify(o)}</data>\nPlain words.${' '.repeat(400)}`, user: 'What next?' });
+    const settle = steady();
+    const old = page({ friends: { Wren: 'very close', Otto: 'friends' }, plan: 'a perch', book: 'Plato' });
+    expect(settle(old)).toEqual(old);
+    expect(settle(old)).toEqual(old);
+    const now = page({ friends: { Wren: 'awkward <', Otto: 'friends' }, plan: 'a perch', diary: 'It rained.' });
+    const told = settle(now);
+    expect(told.system).toBe(old.system);
+    expect(told.user.endsWith('What next?')).toBe(true);
+    const newer = JSON.parse(/<data>(.*)<\/data>/.exec(told.user)![1]!);
+    // Only what is different, and nothing left out.
+    expect(newer).toEqual({ friends: { Wren: 'awkward <' }, book: 'nothing any more', diary: 'It rained.' });
+    expect(told.user).not.toContain('awkward <');
+    // Back as it was, there is nothing to say.
+    expect(settle(old)).toEqual(old);
+    let goes = 0;
+    while (settle(now).system === old.system) expect(++goes).toBeLessThan(20);
+    expect(goes).toBeGreaterThan(0);
+    expect(settle(now)).toEqual(now);
+    // Another sort of question pushes the page out, so he may as well have a new one.
+    expect(settle({ system: 'You look things up.', user: 'Bees?' })).toEqual({ system: 'You look things up.', user: 'Bees?' });
+    expect(settle(old)).toEqual(old);
+    // If who he is has changed, it isn't the same page.
+    const other = { ...now, system: now.system.replace('a raccoon', 'an old raccoon') };
+    expect(settle(other)).toEqual(other);
   });
 });
 
