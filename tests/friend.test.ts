@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { meetFriend, writeBack } from '../keeper/friend';
+import { handsBack, meetFriend, writeBack } from '../keeper/friend';
 import { askLocal, mindOf, mull, recites, whole, type LocalSend } from '../keeper/local';
 import { firstDay, lastLetter, plan } from '../keeper/plan';
 import { answer, newChat } from '../src/talk';
@@ -198,6 +198,18 @@ describe('his mind, and the letter', () => {
     expect(await meetFriend(askLocal(say({ made: 'She is nice.', felt: 'glad' })), s, now)).toBeNull();
     expect(await meetFriend(askLocal(say({ ...good, picture: 'He is tall.', ask: 'I wonder.' })), s, now)).toMatchObject({ picture: null, ask: null });
   });
+  it('asks something of his own, and never hands back what they asked him', async () => {
+    const theirs = ['What was the best part of yours?', 'And did the buns ever come?', 'How are you?'];
+    for (const q of ['What was the best part of your day today, and did the buns ever come?', 'Did the buns come?', 'How are you?']) expect(handsBack(q, theirs)).toBe(true);
+    for (const q of ['What does your wife like to eat?', 'Do you ever get buns where you live?', 'What can you see from your desk?']) expect(handsBack(q, theirs)).toBe(false);
+    const s = new Simulation(undefined, 4).state;
+    const said = { ...now, said: `${now.said} What was the best part of your day? Did the buns ever come?` };
+    const back = { ...good, ask: 'What was the best part of your day, and did the buns ever come?' };
+    expect((await meetFriend(askLocal(say(back, good)), s, said))?.ask).toBe(good.ask);
+    expect(await meetFriend(askLocal(say(back, back)), s, said)).toMatchObject({ felt: good.felt, ask: null });
+    // A second try that comes to nothing doesn't lose what he made of the letter.
+    expect(await meetFriend(askLocal(say(back, { made: '' })), s, said)).toMatchObject({ felt: good.felt, ask: null });
+  });
   it('writes back', async () => {
     const s = friends().state;
     const n = { hours: 1, spot: 'hilltop' as const, to: null, about: '', why: '', own: 'x', friend: { name: 'Robin', said: 'I like buns.', ask: '' } };
@@ -205,6 +217,11 @@ describe('his mind, and the letter', () => {
     expect(await writeBack(askLocal(say({ words })), s, n)).toBe(words);
     expect(await writeBack(askLocal(say({ words: 'Dear Robin. He likes buns as well, and he had one. From Biscuit.' })), s, n)).toBeNull();
     expect(await writeBack(askLocal(say({ words })), s, { ...n, friend: undefined })).toBeNull();
+    // Their own question isn't an answer.
+    const m = { ...n, friend: { ...n.friend, said: 'And did the buns ever come?' } };
+    const back = 'Dear Robin. The wind took my hat today. Did the buns ever come? From Biscuit.';
+    expect(await writeBack(askLocal(say({ words: back }, { words })), s, m)).toBe(words);
+    expect(await writeBack(askLocal(say({ words: back })), s, m)).toBeNull();
   });
   it('goes through the post, onto the step and into his life, the same everywhere', async () => {
     const file = firstDay(NOON);
