@@ -57,7 +57,8 @@ export function compare(a: Run, b: Run): string {
       const down = pairs.filter(([x, y]) => of(ma, x)[t] && !of(mb, y)[t]).length;
       return row(NAMES[t], per(pairs.filter(([x]) => of(ma, x)[t]).length, pairs.length), per(pairs.filter(([, y]) => of(mb, y)[t]).length, pairs.length), up, down, verdict(up, down));
     }),
-    row('Seconds, in the middle', middle(pairs.map(([x]) => x.ms / 1000)).toFixed(0), middle(pairs.map(([, y]) => y.ms / 1000)).toFixed(0), quick, slow, verdict(quick, slow)), '',
+    row('Seconds, in the middle', middle(pairs.map(([x]) => x.ms / 1000)).toFixed(0), middle(pairs.map(([, y]) => y.ms / 1000)).toFixed(0), quick, slow, 'see below'), '',
+    'The same mind can be a fifth quicker or slower from one run to the next, because the computer is. Only a bigger difference than that says anything.', '',
     'These marks only catch broken rules, made-up names and repeats. Which of them sounds more like him is for the blind sheet to say.', '',
   ].join('\n');
 }
