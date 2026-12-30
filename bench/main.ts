@@ -77,8 +77,9 @@ switch (what) {
       for (const a of old.answers) done.add(`${a.id}#${a.go}`);
     } else writeFileSync(path, `${JSON.stringify(head)}\n`);
     const send = connectLocal(url);
-    // The first answer reads the model in from the disk, so it doesn’t count.
-    if (all[0]) await answer(send, all[0]);
+    // The first answer reads the model in from the disk, so it doesn’t count. It is about
+    // the last moment, or the first would already have been read when its turn came.
+    if (all.length) await answer(send, all.at(-1)!);
     const todo = Array.from({ length: goes }, (_, go) => all.filter((m) => !only || only.includes(m.kind)).map((m) => ({ m, go }))).flat().filter(({ m, go }) => !done.has(`${m.id}#${go}`));
     for (const [i, { m, go }] of todo.entries()) {
       const a = await answer(send, m, go, luck);

@@ -10,13 +10,15 @@ const NUMBER = /\b(?:\d+|three|four|five|six|seven|eight|nine|ten|eleven|twelve|
 const AMERICAN = /\b(?:color|favorite|gray|neighbor|cookies?|realiz\w+|recogniz\w+|center|fall leaves|mom|gotten)\b/i;
 const POETIC = /\b(?:whisper\w*|tapestry|dances?|dancing|shimmer\w*|gentl[ey]|a sense of|heart (?:sings|soars|aches)|embrac\w+|bittersweet|echoes)\b/i;
 /** “Like a” anything, except when he would like one. */
-const SIMILE = /(?<!\b(?:would|I|I’d|I'd|you|they|don’t|didn’t|might|to|do|you’d|they’d|really|we|we’d) )\blike (?:a|an|the)\b|\bas if\b|\bas \w+ as (?:a|an|the)\b/i;
+const SIMILE = /(?<!\b(?:sounds?|looks?|feels?|seems?) )(?<!\b(?:would|I|I’d|I'd|you|they|don’t|didn’t|might|to|do|you’d|they’d|really|we|we’d) )\blike (?:a|an|the)\b|\bas if\b|\bas \w+ as (?:a|an|the)\b/i;
 const sentences = (t: string): string[] => t.split(/(?<=[.!?…]["”’']?)\s+/).filter(Boolean);
+const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const bare = (t: string): string[] => t.toLowerCase().replace(/[’']/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /** Names and numbers that were nowhere in what he was told. The first word of a sentence has a capital anyway, so it doesn’t count. */
 export function invented(line: string, told: string): string[] {
-  const known = new Set(bare(told));
+  // “9” and “nine” are the same thing.
+  const known = new Set(bare(told).flatMap((w) => [w, WORDS[Number(w)] ?? w, String(WORDS.indexOf(w))]));
   const names = sentences(line).flatMap((x) => x.replace(/^[“"‘]/, '').split(/\s+/).slice(1)).map((w) => w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').replace(/[’']s$/, '')).filter((w) => /^\p{Lu}\p{Ll}/u.test(w) && !/^I[’']/.test(w));
   return [...new Set([...names, ...(line.match(NUMBER) ?? [])])].filter((w) => !bare(w).every((x) => known.has(x)));
 }
@@ -66,7 +68,8 @@ export const NAMES: Record<Exclude<keyof Marks, 'seconds'>, string> = {
 export function mark(a: Answer, before: readonly string[]): Marks {
   const told = a.calls.map((c) => c.told).join('\n');
   const all = a.words.flatMap((w) => faults(w, told));
-  const start = (t: string): string => bare(t).slice(0, 4).join(' ');
+  // “I know.” is something anybody says twice.
+  const start = (t: string): string => { const w = bare(t); return w.length < 6 ? t : w.slice(0, 4).join(' '); };
   // Every wish has to start the same way, and so does every dream and every note.
   const set = a.kind === 'wish' || a.kind === 'dream' || a.kind === 'note';
   // Saying nothing breaks no rules, so it gets no marks for that either.

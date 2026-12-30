@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { ofThatDay } from '../keeper/brain';
 import { plan } from '../keeper/plan';
 import { TICK_MS, type Gift, type LifeFile } from '../src/timeline';
 import type { DiaryEntry, SimState } from '../src/sim/state';
@@ -48,7 +49,8 @@ export async function momentsIn(file: LifeFile, name: string): Promise<Moment[]>
     dwelling: async (s, m) => keep('story', s, m, `${m.key}.${m.said.length}`), visiting: async (s) => keep('news', s, null, s.lost!.visit!.id), reading: async (s, p) => keep('passage', s, p, p.id),
     labelling: async (s, x) => keep('label', s, x, x.id), meeting: async (s, f) => keep('friend', s, f, f.id), guess: async (s, p) => keep('guess', s, p, p.id), wishing: async (s, w) => keep('wish', s, w, w.id),
     pen: async (s, n) => (n.friend ? keep('note', s, n, n.hours.toFixed(1)) : null),
-    write: async (s, days) => { const p = days[0]; if (p) keep('page', s, p, p.day); return new Map(); },
+    // A day he can hardly remember never gets as far as his mind. Something is handed back, or the keeper would stop at the first few.
+    write: async (s, days) => new Map(days.map((p) => { if (ofThatDay(s, p.day).length > 1) keep('page', s, p, p.day); return [p.day, p.text]; })),
   });
   return found;
 }

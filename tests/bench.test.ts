@@ -15,6 +15,7 @@ describe('the marks', () => {
   it('spots a name or a number that nobody told him', () => {
     expect(invented('I saw Otto and Gerald.', told)).toEqual(['Gerald']);
     expect(invented('Perhaps I had seven buns.', told)).toEqual(['seven']);
+    expect(invented('It was nine days.', '9 days ago')).toEqual([]);
     expect(invented('I’m glad. Tomorrow I’ll see Otto’s bun, and I’d like one.', told)).toEqual([]);
   });
   it('knows his own words from somebody else’s', () => {
@@ -26,6 +27,7 @@ describe('the marks', () => {
   it('minds how he talks, and lets him like a bun', () => {
     expect(faults('I would like a bun.', told)).toEqual([]);
     expect(faults('The moon is like a bun.', told)).toEqual(['simile']);
+    expect(faults('That sounds like a job.', told)).toEqual([]);
     expect(faults('My favorite bun.', told)).toEqual(['American']);
     expect(faults('Otto lost his bun.', told)).toEqual(['he or she']);
   });
@@ -36,7 +38,7 @@ describe('the marks', () => {
     expect(slip(said('1', ['x'], { calls: [call(), call()] }))).toBe('turned down');
   });
   it('notices when he says the same thing again, but not on another go', () => {
-    const m = markAll([said('1', ['I want a bun now.']), said('2', ['I want a bun now, please.']), said('1', ['I want a bun now.'], { go: 1 })]);
+    const m = markAll([said('1', ['I want a warm bun now.']), said('2', ['I want a warm bun before tea.']), said('1', ['I want a warm bun now.'], { go: 1 })]);
     expect([...m.values()].map((x) => x.fresh)).toEqual([true, false, true]);
   });
   it('gives no marks for saying nothing', () => {
