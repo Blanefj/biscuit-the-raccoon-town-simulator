@@ -114,6 +114,6 @@ something up, designing something to build and inventing something new to do. He
 - **Visitors.** They can ask him questions, and `src/talk.ts` answers on the page from what is really in his head, with no AI. A question isn't sent or kept, and he never knows he was asked. The page sends nothing anywhere. Only people who can write to this repository can run the workflow
 - **The owner's words.** `keeper/inbox.ts` reads issues called "To Biscuit" and checks the account number GitHub puts on them. The words are filtered, given to the model only as marked data, and `src/sim/heard.ts` limits what they can do to him
 
-Adding `?film` to the page's address shows a trial look: long shadows, glowing lamps and a soft blur, drawn by `src/render/film.ts`. It only changes how the town is drawn. It does less by itself on a device that can't keep up.
+The town has long shadows, glowing lamps and a soft blur, drawn by `src/render/film.ts`. Adding `?plain` to the page's address leaves them out. It only changes how the town is drawn. It does less by itself on a device that can't keep up.
 
 `keeper/claude.ts` and `keeper/gemini.ts` hold the models and their prices. If prices change, change them there.
