@@ -168,7 +168,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }
   else if (act.id === 'taste') { score = (score + 0.05) * 3; why.push([3, 'his cheese should be ready']); }
   else if (act.id === 'pot') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a tiny tree by the garden gate that nobody is looking after']); }
-  else if (BOT_ACTS.has(act.id)) { const { by, why: because } = botPull(s, act.id); score = (score + 0.05) * by * atEase(s); why.push([3, because]); }
+  else if (BOT_ACTS.has(act.id)) { const { by, why: because } = botPull(s, act.id); const easy = atEase(s); score = (score + 0.05) * by * easy * easy * easy; why.push([3, because]); }
   else if (act.id === 'jar') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a jar outside the bakery with something alive in it, and nobody seems to want it']); }
   else if (act.id === 'feed') { score = (score + 0.05) * (peckish(s) ? 5.2 : 3) * atEase(s); why.push([3, `${g.sourdough.jar!.name}, his sourdough starter, ${peckish(s) ? 'is hungry' : 'might like some company'}`]); }
   else if (act.id === 'knead') { score = (score + 0.05) * 4.8 * atEase(s); why.push([3, g.sourdough.baked ? 'his jar is bubbling, and he wants to have another go at bread' : 'his jar is bubbling, and he thinks he could make bread']); }
