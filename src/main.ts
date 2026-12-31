@@ -106,7 +106,7 @@ async function start(): Promise<void> {
     if (character) { card.toggle(false); book.toggle(false); sound.toggle(false); talk.toggle(false); }
     pressed($('view-town'), !character);
     pressed($('view-sheet'), character);
-    world.visible = !character;
+    screen.visible = !character;
     sheet.visible = character;
   };
   $('view-town').addEventListener('click', () => show(false));
