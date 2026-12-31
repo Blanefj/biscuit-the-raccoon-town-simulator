@@ -13,7 +13,7 @@ import type { SimState } from './state';
 import { VILLAGERS } from './villagers';
 import { alike } from './will';
 
-export interface Book { id: string; title: string; /** A few words on what sort of book it is. */ of: string; /** What people call it when they ask. */ also: RegExp }
+export interface Book { id: string; title: string; /** A few words on what sort of book it is. */ of: string; /** What people call it when they ask. */ also: RegExp; /** The one that has to come first. */ after?: string }
 export const BOOKS = [
   { id: 'aesop', title: 'Aesop’s Fables', of: 'very old, very short stories, mostly about animals', also: /\b(aesop\w*|fables?)\b/ },
   { id: 'epictetus', title: 'Epictetus’s Handbook', of: 'about what is up to you and what isn’t, by somebody who had been a slave', also: /\b(epictetus\w*|enchiridion|handbook|stoic\w*)\b/ },
@@ -25,6 +25,9 @@ export const BOOKS = [
   { id: 'descartes', title: 'Descartes’s Meditations', of: 'about what you can really be sure of', also: /\bdescartes\w*\b/ },
   { id: 'thoreau', title: 'Walden', of: 'by somebody who went to live in a hut by a pond', also: /\b(walden|thoreau\w*)\b/ },
   { id: 'camus', title: 'The Myth of Sisyphus', of: 'about somebody who has to push a stone up a hill for ever', also: /\b(camus|sisyphus)\b/ },
+  { id: 'bible1', title: 'The Bible, Part One', of: 'about how everything began, a flood, and a long walk to a new home', also: /\b(bible|genesis|exodus|noah\w*|moses|abraham|old testament)\b/ },
+  { id: 'bible2', title: 'The Bible, Part Two', of: 'about a shepherd who became king, sad songs, and somebody who asked why', also: /\b(bible|psalms?|book of job|king david|ecclesiastes|jonah)\b/, after: 'bible1' },
+  { id: 'bible3', title: 'The Bible, Part Three', of: 'about Jesus, the stories he told, and what his friends did next', also: /\b(bible|jesus|gospels?|new testament|good samaritan)\b/, after: 'bible2' },
 ] as const satisfies readonly Book[];
 export type BookId = (typeof BOOKS)[number]['id'];
 export const bookOf = (id: BookId): (typeof BOOKS)[number] => BOOKS.find((b) => b.id === id)!;
@@ -67,7 +70,7 @@ const OFFERS = 3;
 
 /** The ones he has read least, a few at a time, and not always the same few. */
 function offers(l: Shelf, now: BookId, turn: number): BookId[] {
-  const rest = BOOKS.map((b) => b.id).filter((b) => b !== now);
+  const rest = BOOKS.filter((b: Book) => b.id !== now && (!b.after || l.wholes.some((w) => w.book === b.after) || b.after === now)).map((b) => b.id);
   const least = Math.min(...rest.map((b) => timesRead(l, b)));
   const all = rest.filter((b) => timesRead(l, b) === least);
   return all.map((_, i) => all[(i + turn) % all.length]!).slice(0, OFFERS);

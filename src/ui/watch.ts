@@ -286,7 +286,7 @@ export class Card {
       const part = shelf.at[b.id] ?? 0;
       $('shelf').replaceChildren(
         item(b.title, `${cap(b.of)}. ${part ? `Part ${part + 1} of ${SITTINGS} is next.` : 'Otto has it ready for him.'}`),
-        ...shelf.past.slice(-2).reverse().map((p) => item(`“${p.made}”`, `On “${p.name}”, from ${p.book === 'tao' || p.book === 'camus' ? bookOf(p.book).title.replace(/^The/, 'the') : bookOf(p.book).title}. ${when(s, p.hours)}`)),
+        ...shelf.past.slice(-2).reverse().map((p) => item(`“${p.made}”`, `On “${p.name}”, from ${bookOf(p.book).title.replace(/^The/, 'the')}. ${when(s, p.hours)}`)),
         ...[...shelf.wholes].reverse().slice(0, 10).map((x) => item(`${bookOf(x.book).title}: “${x.text}”`, `Read to the end${x.times > 1 ? ` ${times(x.times)}` : ''}`)));
     }
     $('keeps-part').hidden = g.keeps.stories.length === 0;
