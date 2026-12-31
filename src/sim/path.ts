@@ -18,6 +18,23 @@ const costAt = (c: number, r: number): number =>
   c < 0 || r < 0 || c >= COLS || r >= ROWS ? 0 : COST[r * COLS + c]!;
 export const walkable = (p: Pt): boolean => costAt(Math.floor(p.x / CELL), Math.floor(p.y / CELL)) > 0;
 
+/** The eight cells round each one, row by row, or -1 where nobody can go. The town never moves, so this is worked out once. */
+const ROUND = new Int32Array(COLS * ROWS * 8).fill(-1);
+for (let r = 0; r < ROWS; r++)
+  for (let c = 0; c < COLS; c++) {
+    let k = (r * COLS + c) * 8;
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dc === 0 && dr === 0) continue;
+        const open = costAt(c + dc, r + dr) > 0 && !(dc !== 0 && dr !== 0 && (costAt(c + dc, r) === 0 || costAt(c, r + dr) === 0));
+        ROUND[k++] = open ? (r + dr) * COLS + c + dc : -1;
+      }
+  }
+/** Scratch paper for each search, used again and again. */
+const BEST = new Float32Array(COLS * ROWS);
+const CAME = new Int32Array(COLS * ROWS);
+const DONE = new Uint8Array(COLS * ROWS);
+
 function nearestOpen(p: Pt): number {
   const c0 = Math.floor(p.x / CELL);
   const r0 = Math.floor(p.y / CELL);
@@ -125,9 +142,9 @@ function search(from: Pt, to: Pt): Pt[] {
   if (start < 0 || goal < 0) return [];
   const gc = goal % COLS;
   const gr = Math.floor(goal / COLS);
-  const g = new Float32Array(COLS * ROWS).fill(Infinity);
-  const came = new Int32Array(COLS * ROWS).fill(-1);
-  const done = new Uint8Array(COLS * ROWS);
+  const g = BEST.fill(Infinity);
+  const came = CAME.fill(-1);
+  const done = DONE.fill(0);
   const open = new Heap();
   g[start] = 0;
   open.push(start, 0);
@@ -137,24 +154,25 @@ function search(from: Pt, to: Pt): Pt[] {
     if (cur === goal) break;
     if (done[cur]) continue;
     done[cur] = 1;
-    const c = cur % COLS;
-    const r = Math.floor(cur / COLS);
-    for (let dr = -1; dr <= 1; dr++)
-      for (let dc = -1; dc <= 1; dc++) {
-        const cost = costAt(c + dc, r + dr);
-        if ((dc === 0 && dr === 0) || cost === 0) continue;
-        if (dc !== 0 && dr !== 0 && (costAt(c + dc, r) === 0 || costAt(c, r + dr) === 0)) continue;
-        const next = (r + dr) * COLS + c + dc;
+    const on = g[cur]!;
+    for (let k = 0; k < 8; k++) {
+      const next = ROUND[cur * 8 + k]!;
+      if (next < 0) continue;
+      const slant = k === 0 || k === 2 || k === 5 || k === 7;
+      let score: number;
+      if (clutter.size === 0) score = on + COST[next]! * (slant ? Math.SQRT2 : 1);
+      else {
         // Whoever is using something got there from the front, and goes back the same way.
-        const behind = (dr > 0 && clutter.has(next) && !clutter.has(cur)) || (dr < 0 && clutter.has(cur) && !clutter.has(next)) ? THROUGH : 0;
-        const score = g[cur]! + dear(next, cost) * (dc !== 0 && dr !== 0 ? Math.SQRT2 : 1) + behind;
-        if (score >= g[next]!) continue;
-        g[next] = score;
-        came[next] = cur;
-        const hx = Math.abs(c + dc - gc);
-        const hy = Math.abs(r + dr - gr);
-        open.push(next, score + Math.max(hx, hy) + (Math.SQRT2 - 1) * Math.min(hx, hy));
+        const behind = (k > 4 && clutter.has(next) && !clutter.has(cur)) || (k < 3 && clutter.has(cur) && !clutter.has(next)) ? THROUGH : 0;
+        score = on + dear(next, COST[next]!) * (slant ? Math.SQRT2 : 1) + behind;
       }
+      if (score >= g[next]!) continue;
+      g[next] = score;
+      came[next] = cur;
+      const hx = Math.abs((next % COLS) - gc);
+      const hy = Math.abs(Math.floor(next / COLS) - gr);
+      open.push(next, score + Math.max(hx, hy) + (Math.SQRT2 - 1) * Math.min(hx, hy));
+    }
   }
   if (start !== goal && came[goal] === -1) return [];
 
