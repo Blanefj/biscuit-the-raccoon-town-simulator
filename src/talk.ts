@@ -185,7 +185,9 @@ function reply(q: string, s: SimState, n: number): string {
   // ---- The books, if Otto has lent him one.
   const { shelf } = g;
   const lately = shelf.past.at(-1);
-  const titled = BOOKS.find((b) => has(b.also));
+  // The Bible comes in volumes. Asked about all of it, he goes by the one he has read last.
+  const meant = BOOKS.filter((b) => has(b.also));
+  const titled = meant.find((b) => has(new RegExp(b.title.toLowerCase().replace(/^the /, '').replace(',', ',?')))) ?? (meant.length > 1 ? meant.find((b) => b.id === lately?.book) ?? [...shelf.wholes].reverse().map((w) => meant.find((b) => b.id === w.book)).find((b) => b) : undefined) ?? meant[0];
   if (shelf.book && lately && (titled || has(/\b(books?|philosoph\w*|novels?)\b/) || has(/\byou (reading|read)\b/) && !has(/\bread (about|minds?|my)\b/))) {
     const b = bookOf(shelf.book);
     const whole = shelf.wholes.find((x) => x.book === titled?.id) ?? (titled ? undefined : shelf.wholes[n % (shelf.wholes.length || 1)]);

@@ -123,6 +123,21 @@ describe('his books', () => {
     const all = sat((s) => { at('camus', 2)(s); s.growth.shelf.wholes = BOOKS.filter((b) => b.id !== 'camus').map((b) => ({ book: b.id, text: WHOLE, hours: 1, times: 1 })); });
     expect(shelf(all).now!.could).toHaveLength(3);
   });
+  it('come in order, if they are volumes of the same one', () => {
+    const read = (...ids: BookId[]) => ids.map((book) => ({ book, text: WHOLE, hours: 1, times: 1 }));
+    const others = BOOKS.map((b) => b.id).filter((b) => !b.startsWith('bible'));
+    const next = (book: BookId, ...ids: BookId[]) => shelf(sat((s) => { at(book, 2)(s); s.growth.shelf.wholes = read(...ids); })).now!.could;
+    expect(next('aesop', ...others)).toEqual(['bible1']);
+    expect(next('bible1', ...others)).toEqual(['bible2']);
+    expect(next('bible2', ...others, 'bible1')).toEqual(['bible3']);
+    // Asked about all of it, he goes by the last one he read.
+    const s = sat(at('aesop', 1)).state;
+    s.growth.shelf.wholes = [...read('bible1'), { book: 'bible2', text: 'I think Job was right to ask.', hours: 2, times: 1 }];
+    s.growth.shelf.past = [{ id: 1, book: 'aesop', part: 0, name: 'The fox and the grapes', made: MADE, felt: 'glad', hours: 3 }];
+    expect(answer('What did you think of the Bible?', s, newChat())).toContain('Job was right to ask');
+    expect(answer('What did you think of The Bible, Part One?', s, newChat())).toContain(WHOLE);
+    expect(answer('What about The Bible, Part Three?', s, newChat())).toContain('haven’t got to that one');
+  });
   it('turns away words that won’t do', () => {
     const sim = sat();
     expect(offer(sim, 'He should have eaten it.')).toBe(false);
