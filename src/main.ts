@@ -1,7 +1,7 @@
 // Lets Pixi run on hosts whose security policy forbids building functions from strings.
 import { entranced, speaking } from './sim/calling';
 import 'pixi.js/unsafe-eval';
-import { Application, Container } from 'pixi.js';
+import { Application, Container, RendererType } from 'pixi.js';
 import '@fontsource-variable/grandstander';
 import '@fontsource/gochi-hand/latin-400.css';
 import './style.css';
@@ -54,8 +54,8 @@ async function start(): Promise<void> {
   const screen = new Container();
   screen.addChild(world);
   app.stage.addChild(screen);
-  // A trial look, for whoever asks for it.
-  const film = new URLSearchParams(location.search).has('film') ? new Film(screen, world, town, [biscuit.root, ...neighbours.map((n) => n.root)]) : null;
+  // The light and the blur. With ?plain on the address, or on a device that can't draw them, the town is left flat.
+  const film = app.renderer.type === RendererType.WEBGL && !new URLSearchParams(location.search).has('plain') ? new Film(screen, world, town, [biscuit.root, ...neighbours.map((n) => n.root)]) : null;
 
   // ---- Looking around
   const card = new Card((open) => {
@@ -108,7 +108,7 @@ async function start(): Promise<void> {
     if (character) { card.toggle(false); book.toggle(false); sound.toggle(false); talk.toggle(false); }
     pressed($('view-town'), !character);
     pressed($('view-sheet'), character);
-    world.visible = !character;
+    screen.visible = !character;
     sheet.visible = character;
   };
   $('view-town').addEventListener('click', () => show(false));

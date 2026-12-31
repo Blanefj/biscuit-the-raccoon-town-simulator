@@ -4,7 +4,7 @@ import type { WeatherKind } from '../sim/weather';
 import type { TownView } from './town';
 
 /**
- * A trial look, only there with ?film on the end of the address. The same town, lit like a little model: long shadows,
+ * How the town is lit, unless ?plain is on the end of the address. The same town, like a little model: long shadows,
  * glowing lamps, sunbeams, specks in the air, and a blur near the top and bottom. It changes nothing about him.
  */
 const { sin, cos, min, max, hypot, exp } = Math;
