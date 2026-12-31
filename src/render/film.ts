@@ -138,7 +138,7 @@ export class Film {
     this.cast = this.town.objects.children.length;
   }
 
-  update(app: Application, time: number, hour: number, weather: WeatherKind, cold: boolean, view: { x: number; y: number; w: number; h: number }, zoom: number, him: Pt & { inside: boolean }, folk: readonly (Pt & { hidden: boolean })[]): void {
+  update(app: Application, time: number, hour: number, weather: WeatherKind, cold: boolean, view: { x: number; y: number; w: number; h: number }, zoom: number, him: Pt & { inside: boolean }, folk: readonly (Pt & { size?: number; hidden: boolean })[]): void {
     const { width, height } = app.screen;
     // If the picture can't keep up, do less.
     this.slow = max(0, this.slow + (app.ticker.elapsedMS > 24 && app.ticker.elapsedMS < 200 ? 1 : -2));
@@ -173,11 +173,12 @@ export class Film {
     const night = 1 - up;
     for (const p of [{ ...him, hidden: him.inside }, ...folk]) {
       if (p.hidden) continue;
+      const size = 'size' in p && p.size || 1;
       const lamp = LAMPS.reduce((a, b) => (hypot(b.x - p.x, b.y - p.y) < hypot(a.x - p.x, a.y - p.y) ? b : a));
       const d = max(1, hypot(lamp.x - p.x, lamp.y - p.y));
       const strong = night * max(0, 1 - d / 260);
-      if (dark > 0.02) body(g, p, lean * 62, -flat * 62, 0.36 * dark);
-      if (strong > 0.02) body(g, p, ((p.x - lamp.x) / d) * (34 + d * 0.3), ((p.y - lamp.y) / d) * (22 + d * 0.18), 0.4 * strong);
+      if (dark > 0.02) body(g, p, lean * 62 * size, -flat * 62 * size, 0.36 * dark);
+      if (strong > 0.02) body(g, p, ((p.x - lamp.x) / d) * (34 + d * 0.3) * size, ((p.y - lamp.y) / d) * (22 + d * 0.18) * size, 0.4 * strong);
     }
 
     // Lamps and windows shine into the air as well as onto the ground.

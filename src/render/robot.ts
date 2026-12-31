@@ -43,6 +43,8 @@ export class RobotView {
     this.glow.circle(0, 0, 70).fill({ color: C.window, alpha: 0.12 }).circle(0, 0, 38).fill({ color: C.window, alpha: 0.16 });
     objects.addChild(this.glow, this.node);
   }
+  /** What moves about, so that no shadow is left standing where it was. */
+  get moving(): Container[] { return [this.glow, this.node]; }
   /** Where it is on the screen just now, for anybody tapping on it. */
   get spot(): { x: number; y: number } { return this.at ?? DOORSTEP; }
   update(s: SimState, dt: number, time: number): void {

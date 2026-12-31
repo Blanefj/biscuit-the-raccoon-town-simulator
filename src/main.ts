@@ -55,7 +55,7 @@ async function start(): Promise<void> {
   screen.addChild(world);
   app.stage.addChild(screen);
   // The light and the blur. With ?plain on the address, or on a device that can't draw them, the town is left flat.
-  const film = app.renderer.type === RendererType.WEBGL && !new URLSearchParams(location.search).has('plain') ? new Film(screen, world, town, [biscuit.root, ...neighbours.map((n) => n.root)]) : null;
+  const film = app.renderer.type === RendererType.WEBGL && !new URLSearchParams(location.search).has('plain') ? new Film(screen, world, town, [biscuit.root, ...town.robot.moving, ...neighbours.map((n) => n.root)]) : null;
 
   // ---- Looking around
   const card = new Card((open) => {
@@ -203,7 +203,7 @@ async function start(): Promise<void> {
     camera.update(dt, { x, y });
     air.update(alive, time, s.weather.kind, hour, camera.view, s.butterfly, b, seasonOf(s));
     town.update(app, alive, time, hour, air.tint, b.inside, b.pose === 'sleep', { x, y }, s);
-    film?.update(app, time, hour, s.weather.kind, seasonOf(s) === 'winter', camera.view, camera.zoom, { x, y, inside: !!b.inside }, s.neighbours.map((n) => ({ x: n.x, y: n.y, hidden: !!(n.home || n.down) })));
+    film?.update(app, time, hour, s.weather.kind, seasonOf(s) === 'winter', camera.view, camera.zoom, { x, y, inside: !!b.inside }, [{ ...town.robot.spot, hidden: s.growth.robot.mended === null, size: 0.6 }, ...s.neighbours.map((n) => ({ x: n.x, y: n.y, hidden: !!(n.home || n.down) }))]);
     bubble.update(dt, s.thought, world.x + x * camera.zoom, world.y + (y - lift - (b.pose === 'sleep' ? 44 : 74)) * camera.zoom - 14);
     s.neighbours.forEach((n, i) => {
       // Nothing from anyone indoors and out of sight, or from someone who has died.

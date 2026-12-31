@@ -28,8 +28,8 @@ const LINE = `^(${[
 ].join('|')})$`;
 const WORDS = `go PLACE. leave PLACE (goes there and puts down what it holds). PLACE is one of ${BOT_PLACES.join(', ')}.
 find THING (goes where they are, and picks one up if it is lucky). THING is one of ${BOT_THINGS.join(', ')}.
-give WHO (goes to them and hands it over). follow WHO MINUTES. WHO is one of ${WHOM.join(', ')}.
-walk STEPS. turn DEGREES. wait MINUTES. dance MINUTES. say ${SOUNDS.join(' or ')}. light on. light off. feed jar.
+give WHO (goes to them and hands it over). follow WHO MINUTES (goes to them, wherever they are, and stays beside them). WHO is one of ${WHOM.join(', ')}. anyone is whoever is nearest.
+walk STEPS (straight on, whichever way it is facing, until something is in its way). turn DEGREES (to face another way). wait MINUTES. dance MINUTES. say ${SOUNDS.join(' or ')}. light on. light off. feed jar.
 set BOX NUMBER. add BOX NUMBER. BOX is red, blue or green. They start at 0, and each remembers one number for as long as it needs.
 do NAME (does another part, and then carries on).
 if TEST … else … end. TEST is one of ${SO.join(', ')}, near WHO, or a box such as red > 3. maybe is true half the time.

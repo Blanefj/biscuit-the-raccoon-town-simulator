@@ -211,6 +211,8 @@ function past(lines: readonly BotLine[], i: number, orElse: boolean): number {
   }
   return lines.length;
 }
+/** The nearest paving slab. Ways round are kept by where they start and end, so this lets it use the same ones again. */
+const slab = (p: Pt): Pt => ({ x: Math.round(p.x / 16) * 16, y: Math.round(p.y / 16) * 16 });
 /** Off somewhere. True once it is there, or as near as it can get. */
 function toward(b: Works, at: Pt, w: World, near: number): boolean {
   // A copy, or it would be holding on to somebody who is still walking about.
@@ -218,7 +220,7 @@ function toward(b: Works, at: Pt, w: World, near: number): boolean {
   if (far(b, to) <= near) { b.route = []; return true; }
   const { task } = b;
   // Somebody who has moved on is worth a new way round, but not every minute.
-  if (!b.route.length || (task?.to && far(task.to, to) > 70)) { b.route = findPath(b, to, w.things).map(({ x, y }) => ({ x, y })); if (task) task.to = to; }
+  if (!b.route.length || (task?.to && far(task.to, to) > 70)) { b.route = findPath(slab(b), slab(to), w.things); if (task) task.to = to; }
   if (!b.route.length) return true;
   for (let left = PACE; left > 0 && b.route.length;) {
     const next = b.route[0]!;
