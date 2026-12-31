@@ -72,6 +72,8 @@ export class Film {
   private area = new Rectangle();
   private casters = new Container();
   private cast = 0;
+  /** The drawings the shadows share. One that has been thrown away can't be drawn again. */
+  private shared: Graphics['context'][] = [];
   private when = -1;
   private shadows = RenderTexture.create({ width: WORLD.w / SHRINK, height: WORLD.h / SHRINK, antialias: true });
   private ground = new Sprite(this.shadows);
@@ -112,9 +114,11 @@ export class Film {
   /** The shape of everything that stands up, sharing its drawing, so that a tree that turns has a shadow that turns. */
   private gather(): void {
     for (const c of this.casters.removeChildren()) c.destroy({ children: true });
+    this.shared = [];
     const copy = (from: Container): Container | null => {
       if (!from.visible || from.alpha < 0.02) return null;
       const to = from instanceof Graphics ? new Graphics(from.context) : new Container();
+      if (from instanceof Graphics) this.shared.push(from.context);
       to.position.copyFrom(from.position); to.scale.copyFrom(from.scale); to.rotation = from.rotation;
       if (!(from instanceof Graphics)) for (const c of from.children) { const k = copy(c as Container); if (k) to.addChild(k); }
       return to;
@@ -159,7 +163,7 @@ export class Film {
     this.ground.visible = dark > 0.02;
     this.ground.alpha = 0.42 * dark;
     if (this.ground.visible && (Math.abs(hour - this.when) > 0.02 || this.cast !== this.town.objects.children.length)) {
-      if (this.cast !== this.town.objects.children.length || this.when < 0 || Math.abs(hour - this.when) > 0.5) this.gather();
+      if (this.cast !== this.town.objects.children.length || this.when < 0 || this.shared.some((c) => !c.instructions) || Math.abs(hour - this.when) > 0.5) this.gather();
       this.when = hour;
       const m = new Matrix();
       for (const c of this.casters.children) { const foot = Number(c.label); c.setFromMatrix(m.set(1, 0, -lean, flat, foot * lean, foot * (1 - flat))); }
