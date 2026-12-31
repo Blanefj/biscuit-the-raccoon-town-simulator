@@ -120,6 +120,8 @@ describe('a proper talk', () => {
   it('goes the same way for everyone who watches', async () => {
     const start = Date.UTC(2027, 0, 5, 12);
     const { state } = sat((s) => { s.growth.talks = { ...newTalks(), last: s.hours, tried: s.hours - 9 }; });
+    // With nothing left on his step to keep him from it.
+    Object.assign(state.growth.robot, { found: true, mended: 0, name: 'Clank' });
     state.growth.talks.last = state.hours - 6;
     const file: LifeFile = { v: 3, rules: 'r', start, n: 0, state, gifts: [], movedIn: false };
     const got = await plan(JSON.parse(JSON.stringify(file)) as LifeFile, {
