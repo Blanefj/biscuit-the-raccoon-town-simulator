@@ -231,9 +231,13 @@ export function taughtBot(s: SimState, r: Rng, mark: Mark, think: Think): void {
   else if (b.todo.length) mark('aimed', `I’ve written another bit of ${it}, called “${want.name}”. ${b.says}`, `He wrote the “${want.name}” part of ${it}, his robot. ${want.does}`, 0.25);
   if (b.todo.length) return;
   // All there. Off it goes.
-  b.works.wound = 1;
-  b.wound++;
+  turnKey(b);
   if (old < 0) mark('aimed', `${it} is finished! I turned the key, and stood back, and it WENT. ${b.wants}`, `He finished writing ${it}, his robot, wound it up, and it set off.`, 0.8);
+}
+function turnKey(b: Robot): void {
+  b.works!.wound = 1;
+  b.works!.events.push('wound');
+  b.wound++;
 }
 export function mendBot(s: SimState, mark: Mark, think: Think): void {
   const b = s.growth.robot;
@@ -251,8 +255,7 @@ export function mendBot(s: SimState, mark: Mark, think: Think): void {
 export function windBot(s: SimState, mark: Mark, think: Think): void {
   const b = s.growth.robot;
   if (!b.works || !b.parts.length) return;
-  b.works.wound = 1;
-  b.wound++;
+  turnKey(b);
   b.bond = clamp(b.bond + 0.02);
   think('Click click click click. There you are.');
   const away = hypot(b.works.x - DOORSTEP.x, b.works.y - DOORSTEP.y) > 500;

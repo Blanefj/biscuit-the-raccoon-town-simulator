@@ -210,6 +210,7 @@ describe('Biscuit and his robot', () => {
     expect(isDown(rest)).toBe(true);
     windBot(rest, say, say);
     expect(rest.growth.robot.works!.wound).toBe(1);
+    expect(rest.growth.robot.works!.events).toContain('wound');
     patBot(rest, say, say);
     expect(rest.growth.robot.works!.events).toContain('petted');
   });
