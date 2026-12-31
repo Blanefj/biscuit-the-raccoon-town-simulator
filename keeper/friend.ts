@@ -72,18 +72,28 @@ In all of these they are “they”, never “he” or “she”. He doesn’t c
   return first;
 }
 
+/** Everything they have written or said since his last note to them, oldest first. The note itself only holds one line of it. */
+export function sinceLastNote(s: SimState, n: Note): { letter: string; asked: string[] } {
+  const last = Math.max(-Infinity, ...s.growth.notes.filter((x) => x.friend && x.hours < n.hours).map((x) => x.hours));
+  const fresh = (at: number | null): at is number => at !== null && at > last && at <= n.hours;
+  const letters = s.growth.friend.post.filter((p) => fresh(p.read)).sort((a, b) => a.read! - b.read!).map((p) => p.lines.join(' '));
+  const aloud = (s.growth.murks.voices ?? []).filter((v) => fresh(v.at)).map((v) => v.said);
+  return { letter: letters.at(-1) ?? '', asked: [...new Set([...letters, ...aloud, n.friend?.said ?? ''].flatMap(questions))].slice(-6) };
+}
 /** A note back to them, in his own words. */
 export async function writeBack(ask: ReturnType<typeof askLocal>, s: SimState, n: Note): Promise<string | null> {
   if (!n.friend) return null;
   const { name, said, ask: wants } = n.friend;
   const f = s.growth.friend;
-  const asked = theirs(s, said);
-  const toAnswer = questions(said);
+  const { letter, asked: toAnswer } = sinceLastNote(s, n);
+  const asked = [...new Set([...theirs(s, said), ...toAnswer])];
   const q = {
     system: mindOf(s), maxTokens: 160,
-    user: `${data({ his_friend_said: said || undefined, they_asked_him: toAnswer.length ? toAnswer : undefined, he_wants_to_ask_them: wants || undefined, how_he_pictures_them: f.picture || undefined, what_has_happened_lately: s.memories.filter((m) => m.hours <= n.hours && n.hours - m.hours < 60 && !/heard .*say:|letter/.test(m.text)).slice(-7).map((m) => m.text), earlier_notes: s.growth.notes.filter((x) => x.hours < n.hours && x.friend).slice(-2).map(wordsOf) })}
+    user: `${data({ their_letter: letter || undefined, his_friend_said: letter ? undefined : said || undefined, they_asked_him: toAnswer.length ? toAnswer : undefined, he_wants_to_ask_them: wants || undefined, how_he_pictures_them: f.picture || undefined, what_has_happened_lately: toAnswer.length ? undefined : s.memories.filter((m) => m.hours <= n.hours && n.hours - m.hours < 60 && !/heard .*say:|letter/.test(m.text)).slice(-7).map((m) => m.text), earlier_notes: s.growth.notes.filter((x) => x.hours < n.hours && x.friend).slice(-2).map(wordsOf) })}
 Biscuit is on top of the hill, leaving a note for his friend outside Mossbell${name === 'the voice' ? ', the one whose voice he hears' : `, who is called ${name}`}. They will be able to read it.
-words: the whole note, starting “Dear ${name}”. First he answers what they really said.${toAnswer.length ? ' If they asked him something, he tells them his answer, and never asks it back.' : ''} Then he tells them one real thing from "what_has_happened_lately"${wants ? ', and asks what he wants to ask' : ''}. 3 or 4 short plain sentences, first person, under 220 characters altogether, ending “From Biscuit”. He adds nothing that hasn’t happened, and doesn’t say an earlier note again.`,
+words: the whole note, starting “Dear ${name}”. ${toAnswer.length
+    ? `The note is his answer to "they_asked_him"${letter ? `, which is in "their_letter". In the letter “I” and “me” are ${name === 'the voice' ? 'his friend' : name}, and “you” is Biscuit` : ''}. If they asked a few things, he answers the last one, and the rest only if there is room. It is a real answer: what he honestly thinks or would do, and his own reason. If it is a pretend story, he says what he would do in it. He never asks their question back.${wants ? ' He ends with what he wants to ask.' : ''}`
+    : `First he answers what they really said. Then he tells them one real thing from "what_has_happened_lately"${wants ? ', and asks what he wants to ask' : ''}.`} 3 or 4 short plain sentences, first person, under 220 characters altogether, ending “From Biscuit”. He adds nothing that hasn’t happened, and doesn’t say an earlier note again.`,
     schema: { type: 'object', properties: { words: { type: 'string', maxLength: 255 } }, required: ['words'], additionalProperties: false },
   };
   for (let go = 0; go < 2; go++) {

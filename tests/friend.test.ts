@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handsBack, meetFriend, writeBack } from '../keeper/friend';
+import { handsBack, meetFriend, sinceLastNote, writeBack } from '../keeper/friend';
 import { askLocal, mindOf, mull, recites, whole, type LocalSend } from '../keeper/local';
 import { firstDay, lastLetter, plan } from '../keeper/plan';
 import { answer, newChat } from '../src/talk';
@@ -222,6 +222,30 @@ describe('his mind, and the letter', () => {
     const back = 'Dear Robin. The wind took my hat today. Did the buns ever come? From Biscuit.';
     expect(await writeBack(askLocal(say({ words: back }, { words })), s, m)).toBe(words);
     expect(await writeBack(askLocal(say({ words: back })), s, m)).toBeNull();
+  });
+  it('is shown what they asked in a letter, even one that says nothing about themselves', async () => {
+    const sim = friends();
+    const s = sim.state;
+    const note = (hours: number) => ({ hours, spot: 'hilltop' as const, to: null, about: '', why: '', own: 'x', friend: { name: 'Robin', said: 'I like how you see things.', ask: '' } });
+    s.growth.notes.push(note(s.hours + 1));
+    s.hours += 5;
+    const pretend = 'Dear Biscuit, here is a pretend story. What if a runaway cart was rolling towards Otto, and you could pull a rope to turn it? Would you pull the rope? And why?';
+    expect(sim.offerPost(10, leaves(pretend)!)).toBe(true);
+    openPost(s);
+    foldPost(s, nothing, nothing);
+    const n = note(s.hours + 1);
+    s.growth.notes.push(n);
+    expect(sinceLastNote(s, n)).toEqual({ letter: pretend, asked: ['What if a runaway cart was rolling towards Otto, and you could pull a rope to turn it?', 'Would you pull the rope?', 'And why?'] });
+    let shown = '';
+    const words = 'Dear Robin. I would pull the rope, because Otto is my friend. From Biscuit.';
+    const send: LocalSend = async (b) => { shown = JSON.stringify(b); return say({ words })(b); };
+    expect(await writeBack(askLocal(send), s, n)).toBe(words);
+    expect(shown).toContain('runaway cart');
+    // Once he has written back, it isn't put to him again.
+    expect(sinceLastNote(s, note(n.hours + 5))).toEqual({ letter: '', asked: [] });
+    // Something said out loud since then still is.
+    s.growth.murks.voices!.push({ said: 'Did you sleep well?', feeling: 0.5, at: n.hours + 2 });
+    expect(sinceLastNote(s, note(n.hours + 5)).asked).toEqual(['Did you sleep well?']);
   });
   it('goes through the post, onto the step and into his life, the same everywhere', async () => {
     const file = firstDay(NOON);
