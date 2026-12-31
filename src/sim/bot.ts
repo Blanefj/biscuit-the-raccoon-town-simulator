@@ -171,7 +171,7 @@ export interface World {
 /** How far it gets in a minute of town time, which is a second. */
 export const PACE = 34;
 /** How many hours it goes for on one winding. */
-export const WINDING = 16;
+export const WINDING = 40;
 const STRIDE = 20;
 const SEES = 120;
 const NEAR = 60;

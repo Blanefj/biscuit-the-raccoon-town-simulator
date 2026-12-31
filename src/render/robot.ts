@@ -63,6 +63,9 @@ export class RobotView {
     this.node.zIndex = this.at.y;
     const p = new Pen(this.node.clear());
     this.glow.visible = !!w?.light && w.wound > 0;
+    // Hardly to be seen by day.
+    const hour = s.hours % 24;
+    this.glow.alpha = Math.max(0.15, Math.min(1, Math.abs(hour - 12.5) / 2 - 2.5));
     this.glow.position.set(this.at.x, this.at.y - 30);
     this.glow.zIndex = this.at.y + 0.1;
     if (b.mended === null) broken(p, b.work);

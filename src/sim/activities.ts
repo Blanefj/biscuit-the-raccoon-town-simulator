@@ -318,7 +318,7 @@ export const ACTIVITIES: readonly Activity[] = [
     steps: [{ at: 'bot', pose: 'dig', secs: [7, 11], think: ['Not too tight. Not too loose.', 'Click. Click. Click. Click.'] }], gain: { fun: 0.14, comfort: 0.08, curiosity: 0.06 }, outcomes: [ok('peer', 0.12, 'Off you go, then.')] },
   { id: 'watchbot', label: 'watching his robot', idea: ['I want to see what it does when it thinks I’m not looking. It doesn’t think. But still.', 'It’s got a paper tape of everything it’s done. I’m going to read it.'], hours: [6.5, 20.5], rest: 7,
     steps: [{ at: 'bot', pose: 'peer', secs: [14, 20], think: ['It’s all on the tape. In order.', 'Is that what I told it to do? It’s what I WROTE.'] }], gain: { curiosity: 0.26, fun: 0.18 }, outcomes: [ok('peer', 0.15, 'Hm.')] },
-  { id: 'patbot', label: 'patting his robot', idea: ['I’ll just say hello to it.', 'It can’t tell if I pat it. I can.'], hours: [6.5, 21.5], rest: 9,
+  { id: 'patbot', label: 'patting his robot', idea: ['I’ll just say hello to it.', 'It can’t tell if I pat it. I can.'], hours: [6.5, 21.5], rest: 36,
     steps: [{ at: 'bot', pose: 'sniff', secs: [5, 9], think: ['It smells of pennies.', 'Pat. Pat.'] }], gain: { comfort: 0.14, fun: 0.14, social: 0.12 }, outcomes: [ok('peer', 0.14, 'Good robot.')] },
   { id: 'jar', label: 'fetching a jar that goes “blip”', idea: ['Somebody ought to look after that jar. It’s breathing.', 'I could just ask it if it wants to come home.'], hours: [7, 18], rest: 3,
     steps: [{ at: 'crate', pose: 'sniff', secs: [10, 16], think: ['It smells like apples and socks.', 'Blip. It said blip. To me.'] }, { at: 'jar', pose: 'dig', secs: [14, 20], think: ['Mind the step. Not you. Me.', 'There. You can see the lane from here.'] }],

@@ -68,7 +68,7 @@ const undecided = (b: Robot): boolean => b.mended !== null && (!b.name || b.reth
 export const canTeach = (s: SimState): boolean => { const b = s.growth.robot; return b.mended !== null && !asleep(s) && (undecided(b) || b.todo.length > 0) && s.hours - b.touched > 0.5; };
 export const isDown = (s: SimState): boolean => { const b = s.growth.robot; return !!b.works && b.parts.length > 0 && !b.todo.length && !undecided(b) && !asleep(s) && b.works.wound < 0.12; };
 /** Long enough for it to have done something worth looking at, and a little longer each time that nothing was wrong. */
-export const canWatchBot = (s: SimState): boolean => { const b = s.growth.robot; return b.parts.length > 0 && !b.todo.length && !undecided(b) && !asleep(s) && b.ran > 6 + Math.min(4, b.watched) * 12; };
+export const canWatchBot = (s: SimState): boolean => { const b = s.growth.robot; return b.parts.length > 0 && !b.todo.length && !undecided(b) && !asleep(s) && b.ran > 6 + Math.min(4, b.watched) * 24; };
 export const canPat = (s: SimState): boolean => { const b = s.growth.robot; return b.parts.length > 0 && !undecided(b) && !b.todo.length && !asleep(s) && b.works!.wound > 0; };
 export const botCan: Record<string, (s: SimState) => boolean> = { mendbot: canMendBot, teachbot: canTeach, windbot: isDown, watchbot: canWatchBot, patbot: canPat };
 /** How hard each of them pulls, and why. */
@@ -77,9 +77,9 @@ export function botPull(s: SimState, id: string): { by: number; why: string } {
   const it = botName(s);
   if (id === 'mendbot') return { by: 13, why: b.work > 0 ? 'the tin robot is in bits on his step and he wants to know if it goes' : 'there’s a broken tin robot right outside his door' };
   if (id === 'teachbot') return { by: undecided(b) ? 14 : 10, why: undecided(b) ? 'he wants to decide what his robot is for' : `he hasn’t finished telling ${it} what to do` };
-  if (id === 'windbot') return { by: 9 + b.bond * 3, why: `${it} has run down and wants winding up` };
+  if (id === 'windbot') return { by: 6 + b.bond * 3, why: `${it} has run down and wants winding up` };
   if (id === 'watchbot') return { by: 8, why: `he wants to see whether ${it} does what he told it` };
-  return { by: 3 + b.bond * 3, why: b.bond > 0.5 ? `he’s very fond of ${it}` : `he wants to say hello to ${it}` };
+  return { by: 1.6 + b.bond * 1.6, why: b.bond > 0.5 ? `he’s very fond of ${it}` : `he wants to say hello to ${it}` };
 }
 export function botAct(s: SimState, base: Activity): Activity {
   const b = s.growth.robot;
@@ -348,7 +348,8 @@ function worldOf(s: SimState): World {
       j.food = Math.min(1.3, j.food + 0.7);
       note(b, s, over ? `fed ${j.name}, his jar, when it wasn’t hungry` : `fed ${j.name}, his jar`);
     },
-    along: (who) => { if (who === 'biscuit' && s.body.pose !== 'sleep') { s.needs.social = clamp(s.needs.social + 0.0007); b.bond = clamp(b.bond + 0.0001); } },
+    // A little company. A robot is not a neighbour, and he still wants his neighbours.
+    along: (who) => { if (who === 'biscuit' && s.body.pose !== 'sleep') { s.needs.social = clamp(s.needs.social + 0.00012); b.bond = clamp(b.bond + 0.0001); } },
     sound: (what) => heardBot(s, what),
     tape: (what) => note(b, s, what),
   };
@@ -370,15 +371,15 @@ function heardBot(s: SimState, what: BotSound): void {
   const b = s.growth.robot;
   const at = b.works!;
   if (s.body.inside || s.body.pose === 'sleep' || hypot(at.x - s.body.x, at.y - s.body.y) > 160) return;
-  if (what === 'tune') s.needs.fun = clamp(s.needs.fun + 0.01);
-  if (what === 'alarm') s.needs.comfort = clamp(s.needs.comfort - 0.01);
+  if (what === 'tune') s.needs.fun = clamp(s.needs.fun + 0.002);
+  if (what === 'alarm') s.needs.comfort = clamp(s.needs.comfort - 0.002);
 }
 /** Once a second, whether he is there or not. */
 export function runBot(s: SimState, mark: Mark, think: Think): void {
   const b = s.growth.robot;
   if (s.me || !b.works) return;
   const d = s.doing;
-  if (b.rest !== null && s.hours >= b.rest) { b.rest = null; b.works.wound = 0; b.ran = 7; }
+  if (b.rest !== null && s.hours >= b.rest) { b.rest = null; b.works.wound = 0; b.ran = 7; b.watched = 0; }
   // He has come to see to it.
   const held = !!d && BOT_ACTS.has(d.id) && (d.stage === 'perform' || (d.stage !== 'decide' && hypot(s.body.x - b.works.x, s.body.y - b.works.y) < 220));
   if (!held && !undecided(b) && !b.todo.length && !asleep(s) && b.works.wound > 0) {

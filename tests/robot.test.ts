@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { once, spareEnds, teachRobot } from '../keeper/robot';
 import { plan } from '../keeper/plan';
 import { mindOf } from '../keeper/local';
-import { ALL_WHENS, BOT_PLACES, BOT_THINGS, newWorks, PLACES_IT_KNOWS, partText, readLine, readLines, step, THINGS, type BotLine, type Part, type When, type World } from '../src/sim/bot';
+import { ALL_WHENS, BOT_PLACES, BOT_THINGS, newWorks, PLACES_IT_KNOWS, partText, readLine, readLines, step, THINGS, type BotLine, type Part, type When, type World, WINDING } from '../src/sim/bot';
 import { walkable } from '../src/sim/path';
 import { checkAnswer, DOORSTEP, isDown, leftAt, mendBot, patBot, runBot, settleBot, sitWithBot, speakOfBot, spotRobot, tapeText, taughtBot, watchedBot, windBot, type Reply } from '../src/sim/robot';
 import { Rng } from '../src/sim/rng';
@@ -101,7 +101,7 @@ describe('what it does with them', () => {
   });
   it('bumps into things, and runs down', () => {
     const w = world();
-    const b = run([part('march', 'always', 'walk 20'), part('ouch', 'bumped', 'say alarm', 'turn 180')], w, 16 * 60 + 5);
+    const b = run([part('march', 'always', 'walk 20'), part('ouch', 'bumped', 'say alarm', 'turn 180')], w, WINDING * 60 + 5);
     expect(w.did).toContain('bumped into something');
     expect(w.did).toContain('say alarm');
     expect(w.did.at(-1)).toBe('ran down');
