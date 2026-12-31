@@ -112,7 +112,7 @@ const noteWhere = (s: SimState, n: Note): string => `${n.to ? `To ${villager(n.t
 
 /** A label for something in the town, when you tap it. */
 /** One part of what his robot does, in the words he wrote for it. */
-const WHEN: Record<string, string> = { always: 'Most of the time', wound: 'When it’s wound up', petted: 'When he pats it', bumped: 'When it bumps into something', morning: 'In the morning', evening: 'In the evening', rain: 'When it rains', low: 'When it’s running down', asked: 'When another part asks for it' };
+const WHEN: Record<string, string> = { always: 'Most of the time', wound: 'When it’s wound up', petted: 'When he pats it', bumped: 'When it bumps into something', morning: 'In the morning', evening: 'In the evening', rain: 'When it rains', 'running down': 'When it’s running down', asked: 'When another part asks for it' };
 const opened = new Set<string>();
 function robotPart(p: Part): HTMLLIElement {
   const li = item(`${cap(p.name)}: ${p.does}`, `${WHEN[p.when] ?? `When it sees ${p.when === 'sees anyone' ? 'anybody' : cap(p.when.slice(5))}`}.`);

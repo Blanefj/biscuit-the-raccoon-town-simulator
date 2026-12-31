@@ -15,7 +15,7 @@ const CAN: readonly string[] = [
 /** In a different order each time, and all as plainly as each other, so that he isn't nudged towards any one of them. */
 const able = (id: number): string => { const k = (id * 4) % CAN.length; return `It is as high as his knee, with one claw. It can ${[...CAN.slice(k), ...CAN.slice(0, k)].join('; ')}. It can tell who is near it, day from night, rain from dry, whether its claw is full, whether that jar needs flour, and whether it is running down. It can’t talk, hear words, open doors, build things, clean, cook or think.`; };
 const WHEN_FOR: Record<string, string> = {
-  always: 'what it does the rest of the time', wound: 'just after he winds it up', petted: 'when he pats it', bumped: 'when it walks into something', morning: 'when it gets light', evening: 'when it gets dark', rain: 'when it starts to rain', low: 'when it is running down', asked: 'only when another part does it by name', 'sees anyone': 'when it comes across somebody', 'sees biscuit': 'when it comes across him',
+  always: 'what it does the rest of the time', wound: 'just after he winds it up', petted: 'when he pats it', bumped: 'when it walks into something', morning: 'when it gets light', evening: 'when it gets dark', rain: 'when it starts to rain', 'running down': 'when its own spring has nearly run down', asked: 'only when another part does it by name', 'sees anyone': 'when it comes across somebody', 'sees biscuit': 'when it comes across him',
 };
 /** One that is only for when it is asked is no use until there is something to ask it. */
 const whensFor = (some: readonly string[]): string => Object.entries(WHEN_FOR).filter(([k]) => some.includes(k)).map(([k, v]) => `${k} (${v})`).join(', ');
@@ -38,6 +38,12 @@ const EXAMPLE = '["if holding", "give anyone", "add red 1", "else", "find feathe
 
 const piecesFor = (some: readonly When[]): Record<string, unknown> => ({ type: 'object', properties: { name: { type: 'string', pattern: '^[a-z]{3,10}$' }, when: { type: 'string', enum: some }, does: { type: 'string', maxLength: 150 } }, required: ['name', 'when', 'does'], additionalProperties: false });
 
+/** The same few lines written out again and again, in a part that starts again by itself, only need writing once. */
+export function once(lines: unknown): unknown {
+  if (!Array.isArray(lines)) return lines;
+  for (let k = 1; k <= lines.length / 2; k++) if (lines.length % k === 0 && lines.every((l, i) => l === lines[i % k])) return lines.slice(0, k);
+  return lines;
+}
 /** He decides what his robot is for, writes a part of it, or looks at how it is getting on. It is his to decide, so nothing here says what would be best. */
 export async function teachRobot(ask: ReturnType<typeof askLocal>, s: SimState, now: Asking, log: (why: string) => void = () => {}): Promise<Reply | null> {
   const b = s.growth.robot;
@@ -89,7 +95,7 @@ ${able(now.id)}`;
     if (!r) { wrong = 'it was too long'; log(wrong); continue; }
     const piece = (x: unknown): unknown => (typeof x === 'object' && x !== null ? { ...x, does: tidy((x as Record<string, unknown>).does, 150) } : x);
     const reply = now.is === 'purpose' ? { is: now.is, name: r.name, wants: tidy(r.wants, 165), why: tidy(r.why, 165), pieces: Array.isArray(r.pieces) ? r.pieces.map(piece) : r.pieces }
-      : now.is === 'piece' ? { is: now.is, name: now.piece!.name, does: now.piece!.does, lines: r.lines, says: tidy(r.says, 165) } : { is: now.is, verdict: r.verdict, says: tidy(r.says, 165), piece: r.verdict === 'fix' ? piece(r.piece) : null };
+      : now.is === 'piece' ? { is: now.is, name: now.piece!.name, does: now.piece!.does, lines: now.piece!.when === 'always' ? once(r.lines) : r.lines, says: tidy(r.says, 165) } : { is: now.is, verdict: r.verdict, says: tidy(r.says, 165), piece: r.verdict === 'fix' ? piece(r.piece) : null };
     const ok = checkAnswer(reply, b);
     if (typeof ok !== 'string') return reply as Reply;
     wrong = ok;

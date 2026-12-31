@@ -44,7 +44,7 @@ describe('listening to the town', () => {
         const hour = s.hours % 24;
         if (h.cue === 'bird' && (hour < 5 || hour >= 19.5 || s.weather.kind === 'rain')) wrong.push('bird');
         if (h.cue === 'snore' && s.body.pose !== 'sleep') wrong.push('snore');
-        if (h.cue === 'tap' && !['build', 'mend'].includes(s.doing?.id ?? '')) wrong.push('tap');
+        if (h.cue === 'tap' && !['build', 'mend', 'mendbot'].includes(s.doing?.id ?? '')) wrong.push('tap');
         if (h.cue === 'wetstep' && s.weather.kind !== 'rain') wrong.push('wetstep');
       }
     }

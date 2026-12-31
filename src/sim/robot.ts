@@ -184,12 +184,12 @@ export function settleBot(s: SimState, id: unknown, raw: unknown): boolean {
 /** With nobody to ask, he falls back on what most people would do with a robot. */
 const PLAIN: Omit<Purpose, 'is' | 'name'> & { lines: Record<string, string[]> } = {
   wants: 'It walks about with me, so that there’s two of us.', why: 'I’ve never had anybody shorter than me to look after.',
-  pieces: [{ name: 'along', when: 'always', does: 'It comes along with me for a while, and then has a rest.' }, { name: 'hello', when: 'petted', does: 'It says hello and does a dance when I pat it.' }, { name: 'homeward', when: 'low', does: 'It goes home before it runs down.' }],
+  pieces: [{ name: 'along', when: 'always', does: 'It comes along with me for a while, and then has a rest.' }, { name: 'hello', when: 'petted', does: 'It says hello and does a dance when I pat it.' }, { name: 'homeward', when: 'running down', does: 'It goes home before it runs down.' }],
   lines: { along: ['follow biscuit 40', 'wait 10'], hello: ['say hello', 'dance 3'], homeward: ['say sad', 'go home', 'wait 20'] },
 };
 const NAMES = ['Sprocket', 'Clank', 'Tin Tin', 'Rivet', 'Bolt'] as const;
 /** Simple things that any part could do, by when it is for. */
-const SIMPLY = (when: When): string[] => (when === 'always' ? ['follow biscuit 30', 'wait 15'] : when === 'low' ? ['go home', 'wait 20'] : when === 'evening' ? ['light on', 'go home'] : when === 'morning' ? ['light off', 'say hello'] : when.startsWith('sees') ? ['say hello', 'wait 2'] : ['say beep', 'dance 2']);
+const SIMPLY = (when: When): string[] => (when === 'always' ? ['follow biscuit 30', 'wait 15'] : when === 'running down' ? ['go home', 'wait 20'] : when === 'evening' ? ['light on', 'go home'] : when === 'morning' ? ['light off', 'say hello'] : when.startsWith('sees') ? ['say hello', 'wait 2'] : ['say beep', 'dance 2']);
 
 function begin(s: SimState, a: Purpose, mark: Mark, think: Think): void {
   const b = s.growth.robot;

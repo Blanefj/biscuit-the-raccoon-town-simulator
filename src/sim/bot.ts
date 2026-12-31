@@ -23,9 +23,9 @@ export type BotSound = (typeof SOUNDS)[number];
 export const BOXES = ['red', 'blue', 'green'] as const;
 export type Box = (typeof BOXES)[number];
 /** Things that are so, or aren't. */
-export const SO = ['holding', 'empty', 'night', 'day', 'rain', 'dry', 'low', 'home', 'maybe', 'hungry jar'] as const;
+export const SO = ['holding', 'empty', 'night', 'day', 'rain', 'dry', 'running down', 'home', 'maybe', 'hungry jar'] as const;
 /** When a part is for. `asked` is only when another part does it by name. */
-export const WHENS = ['always', 'wound', 'petted', 'bumped', 'morning', 'evening', 'rain', 'low', 'asked'] as const;
+export const WHENS = ['always', 'wound', 'petted', 'bumped', 'morning', 'evening', 'rain', 'running down', 'asked'] as const;
 export type When = (typeof WHENS)[number] | `sees ${Whom}`;
 export const ALL_WHENS: readonly When[] = [...WHENS, ...WHOM.map((w) => `sees ${w}` as const)];
 
@@ -195,7 +195,7 @@ function holds(c: Cond, b: Works, w: World, r: Rng): boolean {
     case 'day': return !w.night;
     case 'rain': return w.rain;
     case 'dry': return !w.rain;
-    case 'low': return b.wound < LOW;
+    case 'running down': return b.wound < LOW;
     case 'home': return far(b, SPOTS.porch) < NEAR;
     case 'maybe': return r.next() < 0.5;
     case 'hungry jar': return w.jar === 'hungry';
@@ -308,7 +308,7 @@ export function step(b: Works, parts: readonly Part[], w: World): void {
   const low = b.wound < LOW;
   if (w.night !== b.was.night) b.events.push(w.night ? 'evening' : 'morning');
   if (w.rain && !b.was.rain) b.events.push('rain');
-  if (low && !b.was.low) b.events.push('low');
+  if (low && !b.was.low) b.events.push('running down');
   b.was = { night: w.night, rain: w.rain, low };
   for (const who of EACH) {
     const at = w.where(who);

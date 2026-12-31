@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teachRobot } from '../keeper/robot';
+import { once, teachRobot } from '../keeper/robot';
 import { plan } from '../keeper/plan';
 import { mindOf } from '../keeper/local';
 import { ALL_WHENS, BOT_PLACES, BOT_THINGS, newWorks, PLACES_IT_KNOWS, partText, readLine, readLines, step, THINGS, type BotLine, type Part, type When, type World } from '../src/sim/bot';
@@ -232,6 +232,8 @@ describe('his mind and his robot', () => {
     const a = await teachRobot(async (q) => { asked.push(q.user); return asked.length < 2 ? { plan: 'x', lines: ['if rain', 'go home'], says: 'It is short.' } : { plan: 'x', lines: ['find stone', 'wait 5'], says: 'It is short' }; }, s, s.growth.robot.asking!);
     expect(a).toEqual({ is: 'piece', name: 'fetch', does: 'It finds a stone.', lines: ['find stone', 'wait 5'], says: 'It is short.' });
     expect(asked[1]).toMatch(/no end for/);
+    expect(once(['go home', 'wait 6', 'go home', 'wait 6'])).toEqual(['go home', 'wait 6']);
+    expect(once(['go home', 'wait 6', 'go home'])).toHaveLength(3);
     expect(asked[0]!.length).toBeLessThan(5000);
     expect(mindOf(s)).toMatch(/Clank/);
   });
