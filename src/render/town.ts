@@ -5,6 +5,7 @@ import { gloom, lampsOut, shut } from '../sim/calling';
 import { Litter } from './litter';
 import { windAt } from '../sim/weather';
 import { ChalkView } from './chalk';
+import { RobotView } from './robot';
 import { Creations } from './creations';
 import { Container, Graphics, RenderTexture, Sprite, Texture, type Application } from 'pixi.js';
 import { CONFIG } from '../config';
@@ -63,6 +64,7 @@ export class TownView {
   private smoke = new Graphics();
   private chalk = new ChalkView();
   private litter = new Litter(this.objects);
+  readonly robot = new RobotView(this.objects);
   private swaying: { node: Container; phase: number; amount: number }[] = [];
   private litPanes: { node: Graphics; lamp: boolean; at: Pt; id: PlaceId | null }[] = [];
   private chimneys: Pt[] = [];
@@ -303,6 +305,7 @@ export class TownView {
     this.below.update(s);
     this.calling.update(s, dt, time);
     this.litter.update(s, him, dt, time);
+    this.robot.update(s, dt, time);
     // The trees show what sort of day it is for a kite.
     const gust = 0.5 + windAt(s) * 1.4;
     this.made.update(s, dt, time, lampsOn(hour));

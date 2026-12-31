@@ -20,7 +20,7 @@ const NATURE: Record<string, Temperament> = {
   tam: { curious: 0.7, lazy: 0.35, social: 0.75, foodie: 0.55, tidy: 0.3 },
 };
 /** Inventing, building and programming still belong to Biscuit alone. */
-const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly', 'wheel', 'pastry', 'stitch', 'hang', 'mail', 'guide', 'tryroots', 'rootnap', 'pot', 'tend', 'riddle', 'guesses', 'jar', 'feed', 'knead', 'loaf', 'snowman', 'bugs', 'comb', 'fossick', 'donate', 'furnish', 'arrange', 'campfire']);
+const NOT_YET: ReadonlySet<string> = new Set(['gather', 'plan', 'build', 'study', 'code', 'ponder', 'own', 'use', 'mend', 'scheme', 'aim', 'tinker', 'dairy', 'taste', 'kite', 'fly', 'wheel', 'pastry', 'stitch', 'hang', 'mail', 'guide', 'tryroots', 'rootnap', 'pot', 'tend', 'riddle', 'guesses', 'mendbot', 'teachbot', 'windbot', 'watchbot', 'patbot', 'jar', 'feed', 'knead', 'loaf', 'snowman', 'bugs', 'comb', 'fossick', 'donate', 'furnish', 'arrange', 'campfire']);
 /** Ticks between turns when standing still. Divides a second exactly. */
 const STRIDE = 10;
 const AT_HOME: ReadonlySet<string> = new Set(['bed', 'pantry', 'homeWindow']);

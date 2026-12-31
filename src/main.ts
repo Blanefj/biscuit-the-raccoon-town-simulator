@@ -85,7 +85,9 @@ async function start(): Promise<void> {
     }
     if (Math.abs(p.x - b.x) < 42 && p.y > b.y - 82 && p.y < b.y + 16) return card.toggle(true);
     const c = s.growth.creations.find((o) => Math.abs(p.x - o.x) < 55 && p.y > o.y - 115 && p.y < o.y + 14);
-    if (c) label.show(c, s);
+    const tin = town.robot.spot;
+    if (s.growth.robot.name && Math.abs(p.x - tin.x) < 24 && p.y > tin.y - 58 && p.y < tin.y + 10) { card.toggle(true); card.update(s); ($('robot-part').parentElement as HTMLDetailsElement).open = true; $('robot-part').scrollIntoView(); }
+    else if (c) label.show(c, s);
     else if (s.growth.programs.length && Math.abs(p.x - CHALK.x) < 66 && Math.abs(p.y - CHALK.y) < 40) { card.toggle(true); card.update(s); $('programs-part').scrollIntoView(); }
     // The front of a building opens, to see in. He takes no notice.
     else { const at = PLACES.find((o) => ['house', 'library', 'cafe'].includes(o.id) && Math.abs(p.x - o.x) < 108 && p.y > o.y - 130 && p.y < o.y); if (at && !(b.inside && placeOf(b.inside) === at.id)) town.peek(at.id, s.growth.museum.since !== null); }

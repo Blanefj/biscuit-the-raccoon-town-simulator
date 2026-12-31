@@ -12,6 +12,7 @@ import type { Sitting } from '../src/sim/books';
 import type { Labelled } from './labels';
 import type { Museum } from '../src/sim/museum';
 import type { Made } from './reading';
+import type { Asking, Reply } from '../src/sim/robot';
 import type { Met } from './friend';
 import type { Friend } from '../src/sim/friend';
 import type { Note } from '../src/sim/notes';
@@ -73,6 +74,8 @@ export interface Plan {
   reading?: (state: SimState, page: Sitting) => Promise<Made | null>;
   /** Takes in what somebody outside has written to him. */
   meeting?: (state: SimState, now: NonNullable<Friend['now']>) => Promise<Met | null>;
+  /** Decides what his robot is for, writes a part of it, or looks at how it is doing. */
+  teaching?: (state: SimState, asking: Asking) => Promise<Reply | null>;
   /** The wish that has been read and settled outside, if he still has it. */
   settled?: number;
   /** How far past his choices to look for nights to write about. */
@@ -87,7 +90,7 @@ export interface Plan {
 const FAREWELL = 'fergus';
 
 /** What his own mind settles. If the days turn out differently he is simply asked again when it comes up. */
-const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' || g.kind === 'wish' || g.kind === 'dream' || g.kind === 'news' || g.kind === 'story' || g.kind === 'talk' || g.kind === 'passage' || g.kind === 'label' || g.kind === 'friend' || g.kind === 'settled';
+const ownMind = (g: Gift): boolean => g.kind === 'choice' || g.kind === 'guess' || g.kind === 'wish' || g.kind === 'dream' || g.kind === 'news' || g.kind === 'story' || g.kind === 'talk' || g.kind === 'passage' || g.kind === 'label' || g.kind === 'friend' || g.kind === 'robot' || g.kind === 'settled';
 /** Better words for something he has done already. They change nothing that comes after. */
 const onlyWords = (g: Gift): boolean => g.kind === 'page' || g.kind === 'note';
 
@@ -111,7 +114,7 @@ export function movedIn(kept: { state: SimState; at: number }, now: number): Lif
  * wants an idea, time stands still until the answer comes. The answer is written down with its tick, so that every
  * page can hand it to him at that same instant.
  */
-export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, visiting, dwelling, labelling, talking, reading, meeting, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
+export async function plan(file: LifeFile, { rules, now, help, clock = Date.now, words = [], hear, redo = new Set(), write, pen, mull, guess, wishing, dreaming, visiting, dwelling, labelling, talking, reading, meeting, teaching, settled: over, mulling = 3 * 60_000, writingAhead = PAGES_AHEAD }: Plan): Promise<LifeFile> {
   const life = new Timeline(file);
   // Ideas were thought of for a future that new rules, or something said to him, can change. Find the ones that no longer fit.
   const due = file.gifts.filter((g) => g.n > file.n && !onlyWords(g)).sort((a, b) => a.n - b.n);
@@ -159,8 +162,9 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
   let opened = sim.state.growth.shelf.now?.id;
   let labelled = sim.state.growth.museum.now?.id;
   let met = sim.state.growth.friend.now?.id;
+  let taught = sim.state.growth.robot.asking?.id;
   /** It was put into words on an earlier go, and he has just been given them. */
-  const worded = (kind: 'wish' | 'dream' | 'news' | 'talk' | 'passage' | 'label' | 'friend', id: number): boolean => life.taken.some((g) => g.kind === kind && g.args[0] === id);
+  const worded = (kind: 'wish' | 'dream' | 'news' | 'talk' | 'passage' | 'label' | 'friend' | 'robot', id: number): boolean => life.taken.some((g) => g.kind === kind && g.args[0] === id);
   /** The words he found for it before, if his day has moved about a little since. */
   const earlier = (kind: 'wish' | 'dream', id: number): string => String(file.gifts.filter((g) => g.kind === kind && g.args[0] === id).at(-1)?.args[1] ?? '');
   /** When he goes to bed on each of the days ahead. */
@@ -274,6 +278,20 @@ export async function plan(file: LifeFile, { rules, now, help, clock = Date.now,
           if (!worded('friend', from.id) && !(old && offer(from.id, old[1], old[2], old[3], old[4]))) {
             const a = await meeting?.(sim.state, from);
             if (a) offer(from.id, a.made, a.felt, a.picture, a.ask);
+          }
+        } catch { mull = undefined; continue; }
+      }
+      const { asking } = sim.state.growth.robot;
+      if (asking && asking.id !== taught && life.n > n + LEAD) {
+        taught = asking.id;
+        try {
+          const offer = wrap('robot', sim.offerRobot);
+          // He has settled this very thing already, if his day has only moved about a little since. Not how it is getting on, which will have changed.
+          const old = file.gifts.filter((g) => g.kind === 'robot' && g.n > file.n && g.args[0] === asking.id).at(-1)?.args[1] as Reply | undefined;
+          const same = old && old.is === asking.is && old.is !== 'review' && (old.is !== 'piece' || (old.name === asking.piece?.name && old.does === asking.piece.does));
+          if (!worded('robot', asking.id) && !(same && offer(asking.id, old))) {
+            const a = await teaching?.(sim.state, asking);
+            if (a) offer(asking.id, a);
           }
         } catch { mull = undefined; continue; }
       }

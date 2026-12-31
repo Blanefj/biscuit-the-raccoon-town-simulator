@@ -9,8 +9,8 @@ type Trait = keyof typeof CONFIG.animal.personality;
 type Range = readonly [number, number];
 
 export interface Step {
-  /** A named spot, or: `who` beside the villager, `woods` a random edge of the forest, `near` a short dash away, `here` on the spot, `thing` one of his own creations, `site` whatever he is building. */
-  at: SpotId | 'who' | 'woods' | 'near' | 'here' | 'thing' | 'site';
+  /** A named spot, or: `who` beside the villager, `woods` a random edge of the forest, `near` a short dash away, `here` on the spot, `thing` one of his own creations, `bot` wherever his robot has got to, `site` whatever he is building. */
+  at: SpotId | 'who' | 'woods' | 'near' | 'here' | 'thing' | 'site' | 'bot';
   pose: Pose;
   /** Real seconds at 1x. A minute is one in-game hour. */
   secs: Range;
@@ -308,6 +308,18 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'tend', label: 'looking after his little tree', idea: ['I should see how the tree is.', 'It might have done something. It might have grown.'], hours: [6.5, 20], rest: 15, traits: { curious: 0.4 },
     steps: [{ at: 'bonsai', pose: 'peer', secs: [8, 14], think: ['Hello, tree.', 'Is that leaf new? I don’t know that leaf.'] }, { at: 'bonsai', pose: 'dig', secs: [12, 20], think: ['Hold still. You’re very good at that.', 'Which bit doesn’t belong?', 'Small. Smaller. Careful.'] }],
     gain: { comfort: 0.22, curiosity: 0.2, fun: 0.12 }, outcomes: [ok('peer', 0.12, 'No hurry.')] },
+  { id: 'mendbot', label: 'mending a tin robot', idea: ['It’s only bent. I’ve been bent.', 'What does this bit do? What does THAT bit do?'], hours: [6.5, 20], rest: 3,
+    steps: [{ at: 'bot', pose: 'peer', secs: [8, 12], think: ['It’s got a spring in it. And a leaf. I don’t think the leaf’s important.', 'There’s a key in its back. It won’t turn. Yet.'] }, { at: 'here', pose: 'dig', secs: [18, 26], think: ['Hold still. You ARE holding still. Good.', 'Leg. Pin. Leg. Pin. Where’s the pin?', 'I’ve got one bit left over. I’ll put it back in.'] }],
+    gain: { curiosity: 0.32, fun: 0.24 }, outcomes: [ok('peer', 0.2, 'I’ll have another look.')] },
+  { id: 'teachbot', label: 'writing on his robot’s paper roll', idea: ['I’ve thought of something for it to do.', 'It only does what you write. I’ve got to write it properly.'], hours: [6.5, 20.5], rest: 1.2,
+    steps: [{ at: 'bot', pose: 'peer', secs: [10, 16], think: ['What do I want you to DO?', 'First this. Then that. Then the other.'] }, { at: 'here', pose: 'dig', secs: [22, 32], think: ['If you’re near me, and it isn’t raining… no. If it isn’t raining, and you’re near me.', 'It does EXACTLY what it says. That’s the trouble with it.', 'I need an “end” here. Or it’ll never stop.'] }],
+    gain: { curiosity: 0.3, fun: 0.28 }, outcomes: [ok('peer', 0.2, 'I’ve read it over twice.')] },
+  { id: 'windbot', label: 'winding his robot up', idea: ['It’s gone quiet. I know that sort of quiet.', 'It’ll want winding.'], hours: [6, 21.5], rest: 1,
+    steps: [{ at: 'bot', pose: 'dig', secs: [7, 11], think: ['Not too tight. Not too loose.', 'Click. Click. Click. Click.'] }], gain: { fun: 0.14, comfort: 0.08, curiosity: 0.06 }, outcomes: [ok('peer', 0.12, 'Off you go, then.')] },
+  { id: 'watchbot', label: 'watching his robot', idea: ['I want to see what it does when it thinks I’m not looking. It doesn’t think. But still.', 'It’s got a paper tape of everything it’s done. I’m going to read it.'], hours: [6.5, 20.5], rest: 7,
+    steps: [{ at: 'bot', pose: 'peer', secs: [14, 20], think: ['It’s all on the tape. In order.', 'Is that what I told it to do? It’s what I WROTE.'] }], gain: { curiosity: 0.26, fun: 0.18 }, outcomes: [ok('peer', 0.15, 'Hm.')] },
+  { id: 'patbot', label: 'patting his robot', idea: ['I’ll just say hello to it.', 'It can’t tell if I pat it. I can.'], hours: [6.5, 21.5], rest: 9,
+    steps: [{ at: 'bot', pose: 'sniff', secs: [5, 9], think: ['It smells of pennies.', 'Pat. Pat.'] }], gain: { comfort: 0.14, fun: 0.14, social: 0.12 }, outcomes: [ok('peer', 0.14, 'Good robot.')] },
   { id: 'jar', label: 'fetching a jar that goes “blip”', idea: ['Somebody ought to look after that jar. It’s breathing.', 'I could just ask it if it wants to come home.'], hours: [7, 18], rest: 3,
     steps: [{ at: 'crate', pose: 'sniff', secs: [10, 16], think: ['It smells like apples and socks.', 'Blip. It said blip. To me.'] }, { at: 'jar', pose: 'dig', secs: [14, 20], think: ['Mind the step. Not you. Me.', 'There. You can see the lane from here.'] }],
     gain: { curiosity: 0.3, fun: 0.2, comfort: 0.1 }, outcomes: [ok('peer', 0.25, 'Blip.')] },

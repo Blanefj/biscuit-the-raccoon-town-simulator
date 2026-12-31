@@ -10,6 +10,7 @@ import { calls, canGo, GOES, onNow } from './fair';
 import { canVisit, unmet } from './newcomer';
 import { canArrange, canFurnish } from './home';
 import { canDonate, canHunt, gaps, hasGiftFor, HUNTS, sinceHunt } from './museum';
+import { BOT_ACTS, botCan, botPull } from './robot';
 import { canFeed, canFetch, canKnead, canLoaf, hasLoafFor, peckish, stuck } from './sourdough';
 import { called, canOpen, canReread } from './friend';
 import { canHang, canSew } from './hat';
@@ -167,6 +168,7 @@ export function weigh(s: SimState, act: Activity, who: VillagerId | null, thing:
   else if (act.id === 'dairy') { score = (score + 0.05) * 1.3 * atEase(s); why.push([3, 'he still hasn’t got cheese worked out']); }
   else if (act.id === 'taste') { score = (score + 0.05) * 3; why.push([3, 'his cheese should be ready']); }
   else if (act.id === 'pot') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a tiny tree by the garden gate that nobody is looking after']); }
+  else if (BOT_ACTS.has(act.id)) { const { by, why: because } = botPull(s, act.id); score = (score + 0.05) * by * atEase(s); why.push([3, because]); }
   else if (act.id === 'jar') { score = (score + 0.05) * 5 * atEase(s); why.push([3, 'there’s a jar outside the bakery with something alive in it, and nobody seems to want it']); }
   else if (act.id === 'feed') { score = (score + 0.05) * (peckish(s) ? 5.2 : 3) * atEase(s); why.push([3, `${g.sourdough.jar!.name}, his sourdough starter, ${peckish(s) ? 'is hungry' : 'might like some company'}`]); }
   else if (act.id === 'knead') { score = (score + 0.05) * 4.8 * atEase(s); why.push([3, g.sourdough.baked ? 'his jar is bubbling, and he wants to have another go at bread' : 'his jar is bubbling, and he thinks he could make bread']); }
@@ -312,6 +314,7 @@ function suits(s: SimState, act: Activity): boolean {
   if (act.id === 'tend' && !canTend(s)) return false;
   if (act.id === 'riddle' && !canAsk(s)) return false;
   if (act.id === 'jar' && !canFetch(s)) return false;
+  if (BOT_ACTS.has(act.id) && !botCan[act.id]!(s)) return false;
   if (act.season) { const now = seasonOf(s); if (now ? !act.season.includes(now) : !act.undated) return false; }
   if (act.id === 'snowman' && !canRoll(s)) return false;
   if (act.id === 'campfire' && !canVisit(s)) return false;
@@ -366,7 +369,7 @@ export function decide(s: SimState, rng: Rng, me: Temperament = BISCUIT, never: 
   for (const act of ACTIVITIES) {
     const possible = !never.has(act.id) && available(s, act);
     const occurs = !act.rare || rng.next() < act.rare;
-    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' || act.id === 'code' || act.id === 'kite' || act.id === 'fly' ? actOf(s, act.id, null) : act, null, null, me));
+    if (possible && occurs) options.push(weigh(s, act.id === 'study' || act.id === 'build' || act.id === 'code' || act.id === 'kite' || act.id === 'fly' || BOT_ACTS.has(act.id) ? actOf(s, act.id, null) : act, null, null, me));
   }
   if (!never.has('aim') && aimReady(s)) {
     const act = actOf(s, 'aim', null);

@@ -1,3 +1,5 @@
+import { partText } from './sim/bot';
+import { botDoing, tapeText } from './sim/robot';
 import { seasonOf } from './sim/calendar';
 import { BOOKS, bookOf } from './sim/books';
 import { called as nameOf, knows } from './sim/friend';
@@ -174,6 +176,8 @@ function reply(q: string, s: SimState, n: number): string {
     return r ? `${n % 3 === 2 && k.changes.length ? 'Last thing I changed: ' + k.changes.at(-1)!.text.replace(/^He /, 'I ').replace(/\bhis\b/g, 'my').replace(/\bhimself\b/g, 'myself') : `One of mine says: “${ruleText(r)}” ${onTrial(r) ? 'I’m still testing it. I toss a coin.' : r.worth > 0.015 ? 'It’s a good one.' : 'I’ve got my doubts.'}`}` : 'I haven’t written any yet. I’m watching how things go first.';
   }
   const coded = s.growth.programs.find((p) => q.includes(` ${bare(p.name)} `));
+  const tin = s.growth.robot;
+  if (tin.found && (has(/\b(robots?|tin|clockwork)\b/) || (tin.name && q.includes(` ${bare(tin.name)} `)))) return aboutRobot(s, q, n);
   if (coded || !has(/\b(good|better|best|bad) at\b/) && has(/\b(cod(e|es|ing)|program\w*|bugs?|chalk|debug\w*|algorithms?)\b/)) return aboutCode(s, coded ?? null, q, n);
   // ---- Whoever is asking could be the voice, as far as he knows.
   if (has(/\bdream\w*\b/)) {
@@ -344,6 +348,18 @@ function tastes(s: SimState, id: VillagerId): string {
   const yes = KINDS.filter((k) => (t[`${id}:${k}`] ?? 0) > 0.25).map(itemName);
   const no = KINDS.filter((k) => (t[`${id}:${k}`] ?? 0) < 0).map(itemName);
   return yes.length ? ` You can’t go wrong with ${yes[0]}. I found that out myself.` : no.length ? ` Don’t bring ${no[0]}. Trust me.` : '';
+}
+function aboutRobot(s: SimState, q: string, n: number): string {
+  const b = s.growth.robot;
+  if (/\b(where did|came? from|who (made|left|gave)|whose)\b/.test(q)) return 'It was outside my door one morning, on its side. Nobody’s said a word about it. I’ve stopped looking up the lane. Mostly.';
+  if (b.mended === null) return b.work ? 'I’m mending a robot. It was outside my door. I’ve got one bit left over and I don’t know what of.' : 'There’s a broken robot outside my front door. It’s looking at me. I might see if I can mend it.';
+  if (!b.name) return 'It’s mended! It does what you write on the paper in its chest. I’m deciding what I want. It’s harder than you’d think.';
+  if (/\bwhy\b/.test(q)) return b.why;
+  if (/\b(show|read|lines?|cod(e|es|ing)|programs?|wrote|written)\b/.test(q) && b.parts.length) { const p = b.parts[n % b.parts.length]!; return `Here’s the bit called “${p.name}”: ${partText(p).map((l) => l.trim()).join(', ')}. ${p.does}`; }
+  if (/\bwhere\b/.test(q)) return `${b.name}? It’s ${botDoing(s)}. That’s all I can tell from here.`;
+  if (b.todo.length) return `${b.name} isn’t finished. ${b.wants} I’ve still got to write the bit called “${b.todo[0]!.name}”.`;
+  const did = b.tape.at(-1);
+  return n % 2 && did ? `It’s got a paper tape of everything it does. The last thing on it says: ${tapeText(did).replace(/\bhim\b/, 'me').replace(/\bhis\b/, 'my')}. ${b.says}` : `${b.name}’s my robot. ${b.wants} ${b.says === b.why ? '' : b.says}`.trim();
 }
 function aboutCode(s: SimState, asked: ReturnType<typeof onSlate>, q: string, n: number): string {
   const p = asked ?? onSlate(s.growth);
@@ -539,6 +555,6 @@ export function suggestions(s: SimState, asked: ReadonlySet<string>): string[] {
   return [
     'What are you doing?', ...(g.doings.aim ? ['What’s your plan?'] : []), ...(mattering(s).length ? ['What matters to you just now?'] : []), ...(act && !act.reflex ? ['Why that?'] : []), g.project ? `How is ${g.project.design.name} going?` : 'What have you made?', 'What are you thinking about?',
     ...(keen ? [`What do you know about ${keen.name}?`] : []), ...[...g.pastimes].reverse().slice(0, 1).map((p) => `What is ${p.name}?`),
-    ...(g.self.length ? ['What do you think you are?'] : []), ...(g.programs.length ? ['What have you programmed?', 'Show me your code'] : []), ...(g.talks.past.length ? [`What did you and ${villager(g.talks.past.at(-1)!.who).name} talk about?`] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
+    ...(g.self.length ? ['What do you think you are?'] : []), ...(g.programs.length ? ['What have you programmed?', 'Show me your code'] : []), ...(g.robot.name ? [`What does ${g.robot.name} do?`] : []), ...(g.talks.past.length ? [`What did you and ${villager(g.talks.past.at(-1)!.who).name} talk about?`] : []), 'What did you do yesterday?', 'Who’s your best friend?', 'What will you do next?', 'What’s your favourite food?', 'What are you good at?', 'How do you feel?',
   ].filter((t) => !asked.has(t)).slice(0, 3);
 }

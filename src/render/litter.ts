@@ -15,7 +15,7 @@ import { C } from './palette';
 import { Pen } from './pen';
 
 /** A small thing, drawn standing on its underside. */
-function thing(p: Pen, k: Kind): void {
+export function thing(p: Pen, k: Kind): void {
   if (k === 'bun') p.oval(0, -5, 9, 6, C.mustardDark).oval(0, -6.5, 8, 4.5, C.mustard).line([[-4, -8], [-1, -5.5]], 1.4, C.cream).line([[1, -9], [4, -6.5]], 1.4, C.cream);
   else if (k === 'cheese') p.poly([[-9, 0], [9, 0], [9, -6], [-4, -11], [-9, -5]], C.mustard).poly([[-9, -5], [9, -6], [-4, -11]], C.window).oval(-3, -2.5, 1.6, 1.3, C.mustardDark).oval(4, -3, 1.3, 1, C.mustardDark);
   else if (k === 'berries') p.oval(-3.5, -3, 3.4, 3.4, C.red).oval(3.5, -3, 3.4, 3.4, C.redDark).oval(0, -7.5, 3.4, 3.4, C.red).oval(1, -12, 4, 1.8, C.leafDark, 1, -0.4);

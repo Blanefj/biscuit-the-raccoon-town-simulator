@@ -2,12 +2,13 @@ import { seasonOf } from '../sim/calendar';
 import type { Pose } from '../sim/poses';
 import { gloom, speaking } from '../sim/calling';
 import type { SimState } from '../sim/state';
+import type { BotSound } from '../sim/bot';
 import { BRIDGE, DOCK, POND, WELL, riverX, RIVER_HALF, type Pt, type Rect } from '../sim/town';
 
 /** Small sounds that happen at a place, as opposed to the ones that are always there. */
 export const CUES = [
   'step', 'woodstep', 'wetstep', 'munch', 'sip', 'dig', 'tap', 'reel', 'plop', 'page', 'snore', 'sniff', 'chirrup', 'hello', 'mumble',
-  'door', 'shopbell', 'splash', 'made', 'chimes', 'bird', 'owl', 'frog', 'swish', 'whisper',
+  'door', 'shopbell', 'splash', 'made', 'chimes', 'bird', 'owl', 'frog', 'swish', 'whisper', 'botstep', 'bothello', 'botbeep', 'bottune', 'botalarm', 'botsad', 'winding',
 ] as const;
 export type Cue = (typeof CUES)[number];
 export interface Heard { cue: Cue; at: Pt; /** Moves the pitch, so that neighbours don't share a voice. */ pitch?: number }
@@ -19,6 +20,8 @@ const POSE: Partial<Record<Pose, readonly [Cue, number, number]>> = {
 };
 /** Marnie is bright, Otto is deep, and Biscuit is somewhere in the middle. */
 export const VOICES: Record<string, number> = { marnie: 1.25, otto: 0.62, wren: 1.45, fergus: 0.78, tam: 0.92, biscuit: 1 };
+/** What his robot can say. */
+const BLEEPS: Record<BotSound, Cue> = { hello: 'bothello', beep: 'botbeep', tune: 'bottune', alarm: 'botalarm', sad: 'botsad' };
 /** How far he walks between one paw and the next. */
 export const STRIDE = Math.PI / 0.17;
 
@@ -26,7 +29,7 @@ const on = (p: Pt, r: Rect): boolean => p.x > r.x && p.x < r.x + r.w && p.y > r.
 
 /** Listens to the town. It only ever looks at how things are, and never changes them. */
 export class Listener {
-  private was: { inside: string | null; pose: Pose; feet: number; made: number; walking: number[]; hours: number; said: string | null } | null = null;
+  private was: { inside: string | null; pose: Pose; feet: number; made: number; walking: number[]; hours: number; said: string | null; tin: number; bleep: number } | null = null;
   private wait = 0;
   private bird = 2;
   private night = 6;
@@ -42,7 +45,9 @@ export class Listener {
     const between = (a: number, z: number): number => a + this.random() * (z - a);
     const was = this.was;
     const wet = s.weather.kind === 'rain';
+    const tin = g.robot.works;
     const now = {
+      tin: Math.floor((tin?.travelled ?? 0) / 34), bleep: tin?.said?.at ?? 0,
       inside: b.inside, pose: b.pose, feet: Math.floor(b.travelled / STRIDE), hours: s.hours, said: speaking(s),
       made: g.creations.reduce((n, c) => Math.max(n, c.made), -1), walking: s.neighbours.map((n) => Math.floor(n.travelled / STRIDE)),
     };
@@ -54,6 +59,8 @@ export class Listener {
     if (now.feet !== was.feet) out.push({ cue: under(b, !!b.inside), at: b });
     s.neighbours.forEach((n, i) => { if (n.walking && !n.home && now.walking[i] !== was.walking[i]) out.push({ cue: under(n, false), at: n, pitch: VOICES[n.id] }); });
     if (now.inside !== was.inside) out.push({ cue: (now.inside ?? was.inside) === 'house' ? 'door' : 'shopbell', at: b });
+    if (tin && now.tin !== was.tin) out.push({ cue: 'botstep', at: tin });
+    if (tin?.said && now.bleep !== was.bleep) out.push({ cue: BLEEPS[tin.said.sound], at: tin });
     if (now.said && now.said !== was.said) out.push({ cue: 'whisper', at: WELL });
     if (now.made > was.made) out.push({ cue: 'made', at: b });
 
@@ -62,10 +69,11 @@ export class Listener {
     const kind = POSE[b.pose];
     if (kind && this.wait <= 0) {
       this.wait = between(kind[1], kind[2]);
-      const working = b.pose === 'dig' && (d?.id === 'build' || d?.id === 'mend');
+      const working = b.pose === 'dig' && (d?.id === 'build' || d?.id === 'mend' || d?.id === 'mendbot');
+      const winding = b.pose === 'dig' && d?.id === 'windbot';
       const splashing = d?.id === 'puddles' && d.stage === 'perform';
       const talk = b.pose === 'chat' && d?.who && this.random() < 0.55 ? s.neighbours.find((n) => n.id === d.who) : null;
-      out.push({ cue: working ? 'tap' : splashing ? 'splash' : kind[0], at: talk ?? b, pitch: talk ? VOICES[talk.id] : VOICES.biscuit });
+      out.push({ cue: winding ? 'winding' : working ? 'tap' : splashing ? 'splash' : kind[0], at: talk ?? b, pitch: talk ? VOICES[talk.id] : VOICES.biscuit });
     }
 
     // Creatures you hear and never see, scattered about wherever the viewer is looking.

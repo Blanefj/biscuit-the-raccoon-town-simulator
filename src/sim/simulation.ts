@@ -45,6 +45,7 @@ import { makeFolk } from './folk';
 import { findPath, taken, walkable, type Thing } from './path';
 import { GAITS, MOOD_PACE, type Pose } from './poses';
 import { Rng } from './rng';
+import { botAt, BOT_ACTS, mendBot, patBot, runBot, settleBot, sitWithBot, speakOfBot, spotRobot, taughtBot, watchedBot, windBot } from './robot';
 import { believe, checkNotice, muse, sleepOnIt, WEIGHT } from './self';
 import { DOORS, DRY, SPOTS, WOODS, type SpotId } from './spots';
 import { NEEDS, type Doing, type LifeEvent, type Needs, type SimState } from './state';
@@ -106,8 +107,9 @@ export class Simulation {
       const seen = below(s, this.mark, (sign) => strike(s, { of: 'well', sign }));
       if (seen) { this.think([seen]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
       stirWell(s, this.rng, this.ways);
-      const paper = spotPost(s, this.mark) ?? spotRoot(s, this.mark) ?? spotPapers(s, this.mark) ?? spotPeg(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
+      const paper = spotPost(s, this.mark) ?? spotRobot(s, this.mark) ?? spotRoot(s, this.mark) ?? spotPapers(s, this.mark) ?? spotPeg(s, this.mark) ?? spotTable(s, this.mark) ?? spotDish(s, this.mark) ?? spotSlate(s, this.mark) ?? spotJar(s, this.mark) ?? noticeYear(s, this.mark) ?? passBy(s, this.rng, this.mark);
       if (paper) { this.think([paper]); if (!s.aside && s.doing?.stage === 'walk') s.aside = { pose: 'peer', left: 4 }; }
+      runBot(s, this.mark, (t) => this.think([t]));
       if (stepCamp(s, this.mark, (t) => this.think([t]))) this.folk = null;
       seeRoots(s, this.mark, (t) => this.think([t]));
       stepHat(s, this.rng, this.mark, (t) => this.think([t]));
@@ -375,6 +377,9 @@ export class Simulation {
       if (!at) return this.choose();
       to = step.at === 'site' ? { x: at.x - 30, y: at.y + 14 } : beside(at, step.pose);
       if (!walkable(to)) to = { x: at.x, y: at.y + 14 };
+    } else if (step.at === 'bot') {
+      const at = botAt(s);
+      to = [26, -26].map((k) => ({ x: at.x + k, y: at.y + 4 })).find((p) => walkable(p) && !taken(p, this.things)) ?? { x: at.x, y: at.y + 18 };
     } else if (d.id === 'lookin') {
       const at = s.lost?.grave ?? s.lost;
       if (!at) return this.choose();
@@ -457,6 +462,14 @@ export class Simulation {
         return this.setOff(d, actOf(s, d.id, d.thing));
       }
     }
+    // It has walked off while he was on his way.
+    if (actOf(s, d.id, d.thing).steps[d.step]?.at === 'bot' && away(botAt(s), b) > 70) {
+      if (d.chased++ < 6) return this.setOff(d, actOf(s, d.id, d.thing));
+      s.lastDone[d.id] = s.hours - 1;
+      this.choose();
+      this.think(['It’s quicker than me. I MADE it quicker than me.']);
+      return;
+    }
     this.arrive(d, 1.1);
     d.left -= budget / pace;
   }
@@ -467,6 +480,7 @@ export class Simulation {
     d.stage = 'arrive';
     d.left = d.total = pause;
     if (d.spot) b.heading = SPOTS[d.spot].face;
+    else if (BOT_ACTS.has(d.id)) { const at = botAt(this.state); b.heading = atan2(at.y - b.y, at.x - b.x); }
     else if (d.thing || d.id === 'build') {
       const pose = actOf(this.state, d.id, d.thing).steps[0]!.pose;
       b.heading = pose === 'sit' || pose === 'cheer' || pose === 'stargaze' || d.id === 'shelter' ? Math.PI / 2 : -Math.PI / 2 + 0.6;
@@ -493,6 +507,7 @@ export class Simulation {
     if (d.id === 'read') openBook(this.state);
     if (d.id === 'mail' && d.step === 1) openPost(this.state);
     if (d.id === 'donate') sitOver(this.state);
+    if ((d.id === 'teachbot' || d.id === 'watchbot') && d.step === 0) sitWithBot(this.state, d.id);
     if (d.id === 'sleep' && d.step === 0) this.writeUp();
   }
   /** Last thing before lights out. */
@@ -592,6 +607,11 @@ export class Simulation {
     else if (d.id === 'riddle') chalkUp(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'guesses') lookAt(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'jar') fetchJar(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'mendbot') mendBot(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'teachbot') taughtBot(s, this.rng, this.mark, (t) => this.think([t]));
+    else if (d.id === 'windbot') windBot(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'watchbot') watchedBot(s, this.mark, (t) => this.think([t]));
+    else if (d.id === 'patbot') patBot(s, this.mark, (t) => this.think([t]));
     else if (d.id === 'snowman') rollSnowman(s, this.rng, this.mark, (t) => this.think([t]));
     else if (d.id === 'campfire') byTheFire(s, this.mark, (t) => this.think([t]));
     else if (GOES[d.id]) {
@@ -621,6 +641,7 @@ export class Simulation {
       // Before anything is said, since holding something out is easier than starting.
       if (d.id === 'chat' && d.who) handOver(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who) breakBread(s, d.who, this.mark, (t) => this.think([t]));
+      if (d.id === 'chat' && d.who && !s.me) speakOfBot(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) speakOfRoots(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && !s.me) speakOfHat(s, d.who, this.mark, (t) => this.think([t]));
       if (d.id === 'chat' && d.who && talked(s, this.rng, d.who, this.mark, (t) => this.think([t]))) return;
@@ -740,6 +761,8 @@ export class Simulation {
   }
   /** What becomes of the thing he has found, and what he writes on the label. */
   offerLabel(id: number, thing: string, fate: unknown, words: unknown): boolean { return decideOn(this.state, id, thing, fate, words); }
+  /** What his robot is for, what one part of it does, or what he makes of how it is getting on. */
+  offerRobot(id: number, answer: unknown): boolean { return settleBot(this.state, id, answer); }
   /** What he says to Fergus, sitting by him. */
   offerNews(id: number, lines: unknown): boolean { return tellHim(this.state, id, lines); }
   offerWishOver(id: number): boolean { return letGo(this.state, id); }

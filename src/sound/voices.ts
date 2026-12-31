@@ -151,6 +151,13 @@ const VOICE: Record<Cue, Maker> = {
   },
   owl: (c, to, t) => { for (const [d, l] of [[0, 0.32], [0.75, 0.12], [0.98, 0.12], [1.24, 0.6]] as const) tone(c, to, t + d, 372, 340, l, 0.05, 'sine', 0.07); },
   frog: (c, to, t) => { for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) tone(c, to, t + k * 0.42 + i * 0.032, 330 + i * 14, 250, 0.024, 0.05, 'triangle', 0.004); },
+  botstep: (c, to, t) => { for (let i = 0; i < 3; i++) tone(c, to, t + i * 0.22, 1500, 900, 0.03, 0.03, 'triangle', 0.003); },
+  bothello: (c, to, t) => { tone(c, to, t, 620, 640, 0.12, 0.05, 'square', 0.01); tone(c, to, t + 0.14, 930, 950, 0.16, 0.05, 'square', 0.01); },
+  botbeep: (c, to, t) => { tone(c, to, t, 880, 880, 0.12, 0.05, 'square', 0.01); },
+  bottune: (c, to, t) => { [523, 659, 784, 659, 1047].forEach((f, i) => tone(c, to, t + i * 0.17, f, f, 0.15, 0.045, 'square', 0.01)); },
+  botalarm: (c, to, t) => { for (let i = 0; i < 4; i++) tone(c, to, t + i * 0.2, i % 2 ? 700 : 1050, i % 2 ? 700 : 1050, 0.16, 0.05, 'square', 0.01); },
+  botsad: (c, to, t) => { tone(c, to, t, 520, 470, 0.25, 0.05, 'square', 0.02); tone(c, to, t + 0.28, 390, 300, 0.45, 0.05, 'square', 0.02); },
+  winding: (c, to, t) => { for (let i = 0; i < 5; i++) tone(c, to, t + i * 0.09, 2100, 1300, 0.025, 0.05, 'triangle', 0.002); },
   swish: (c, to, t) => { hiss(c, to, t, 'bandpass', 900, 1500, 0.5, 1.1, 1.8, 0.035); },
 };
 export const sound = (ctx: BaseAudioContext, to: AudioNode, cue: Cue, at: number, pitch = 1): void => VOICE[cue](ctx, to, at, pitch);

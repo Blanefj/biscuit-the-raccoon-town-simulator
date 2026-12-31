@@ -16,6 +16,8 @@ import { alive, thingOf } from '../sim/things';
 import { Shelf } from './shelf';
 import { calls, onToday } from '../sim/fair';
 import { keepsakes, keepsakeText, roomText, SLOTS } from '../sim/home';
+import { asleep, botDoing, tapeText } from '../sim/robot';
+import { partText, type Part } from '../sim/bot';
 import { jarText, loafText } from '../sim/sourdough';
 import { called } from '../sim/friend';
 import { CAME as ROOTED, tieText, TIES } from '../sim/roots';
@@ -109,6 +111,22 @@ function program(p: Program): HTMLLIElement {
 const noteWhere = (s: SimState, n: Note): string => `${n.to ? `To ${villager(n.to).name}, ` : n.friend ? 'For his friend outside, ' : 'Left '}${placeName(n.spot)}. ${when(s, n.hours)}.${lyingNote(s, n) ? ' It’s still there.' : ''}`;
 
 /** A label for something in the town, when you tap it. */
+/** One part of what his robot does, in the words he wrote for it. */
+const WHEN: Record<string, string> = { always: 'Most of the time', wound: 'When it’s wound up', petted: 'When he pats it', bumped: 'When it bumps into something', morning: 'In the morning', evening: 'In the evening', rain: 'When it rains', low: 'When it’s running down', asked: 'When another part asks for it' };
+const opened = new Set<string>();
+function robotPart(p: Part): HTMLLIElement {
+  const li = item(`${cap(p.name)}: ${p.does}`, `${WHEN[p.when] ?? `When it sees ${p.when === 'sees anyone' ? 'anybody' : cap(p.when.slice(5))}`}.`);
+  const d = document.createElement('details');
+  const head = document.createElement('summary');
+  head.textContent = 'Read what he wrote';
+  const pre = document.createElement('pre');
+  pre.textContent = partText(p).join('\n');
+  d.append(head, pre);
+  d.open = opened.has(p.name);
+  d.addEventListener('toggle', () => { if (d.isConnected) { if (d.open) opened.add(p.name); else opened.delete(p.name); } });
+  li.append(d);
+  return li;
+}
 export class Label {
   private el = $('note');
   private at: { x: number; y: number } | null = null;
@@ -369,6 +387,16 @@ export class Card {
       ...(g.project ? [item(g.project.design.name, begun(g.project) ? 'Still building it' : 'Not started yet')] : []),
       ...(made.length ? made.slice(0, 6).map((c) => item(c.design.name, `${used(c)} ${state(c)}`)) : g.project ? [] : [item('Nothing yet. He’s thinking.', '')]));
     $('pastimes').replaceChildren(...(g.pastimes.length ? [...g.pastimes].reverse().map((p) => item(p.name, `${cap(p.doing)}. ${p.times === 0 ? 'Not tried yet.' : `Done ${p.times === 1 ? 'once' : p.times === 2 ? 'twice' : `${p.times} times`}.`}`)) : [item('Nothing yet', '')]));
+    const tin = g.robot;
+    $('robot-part').hidden = !tin.found;
+    $('robot-name').textContent = tin.name ? `${tin.name}, his robot` : 'A tin robot';
+    $('robot').replaceChildren(
+      ...(tin.name ? [item(tin.wants, `“${tin.why}”`)] : [item(tin.mended === null ? 'He found it outside his front door, broken. Nobody has said where it came from.' : 'It does what he writes on the roll of paper in its chest.', tin.mended === null ? `${tin.work ? 'He has made a start on mending it' : 'He wonders if he could mend it'}.` : 'He’s deciding what it’s for.')]),
+      ...(tin.name ? [item(`It’s ${botDoing(s)}.`, tin.todo.length ? `Still to write: ${tin.todo.map((p) => p.name).join(', ')}.` : asleep(s) || !tin.works!.wound ? '' : `Wound up for about ${Math.max(1, Math.round(tin.works!.wound * 16))} more hour${Math.round(tin.works!.wound * 16) > 1 ? 's' : ''}.`)] : []),
+      ...(tin.tape.length ? [item('What it has done since he last changed it', `${tin.tape.slice(-6).map((d) => cap(tapeText(d))).join('. ')}.`)] : []),
+      ...(tin.name && tin.version && tin.says !== tin.why ? [item(`“${tin.says}”`, 'What he said about it last')] : []),
+      ...tin.parts.map(robotPart),
+      ...(tin.before.length ? [item(`Before that, it was for something else: ${tin.before.at(-1)!.wants}`, '')] : []));
     $('programs-part').hidden = g.programs.length === 0;
     $('programs').replaceChildren(...[...g.programs].sort((a, b) => b.touched - a.touched).map(program));
     const best = SKILLS.map((k) => ({ k, v: g.skills[k] })).sort((a, b) => b.v - a.v).slice(0, 3);
@@ -385,7 +413,7 @@ export class Card {
     line('friends', gone.length ? `${gone.join(' and ')} ${gone.length > 1 ? 'are' : 'is'} ${s.calling?.drowned === null ? 'missing' : 'gone'}` : `${closest ? `Closest to ${closest.name}` : ''}${closest && awkward.length ? ', ' : ''}${awkward.length ? `${closest ? 'awkward' : 'Awkward'} with ${awkward.join(' and ')}` : ''}`);
     if (deep) line('calling', deep.drowned !== null ? 'It came up, and stayed up' : deep.solved === null ? 'Something is wrong with it' : `${deep.wake < 0.05 ? 'Asleep' : 'Stirring'}, ${deep.kept} night${deep.kept === 1 ? '' : 's'} kept`);
     line('makes', g.project ? `${begun(g.project) ? 'Building' : 'Wants to build'} ${g.project.design.name}` : made[0]?.design.name ?? 'Nothing yet');
-    const counts = [[g.pastimes.length, 'game'], [g.riddles.made, 'riddle'], [g.programs.length, 'program']] as const;
+    const counts = [[g.pastimes.length, 'game'], [g.riddles.made, 'riddle'], [g.programs.length, 'program'], [g.robot.name ? 1 : 0, 'robot']] as const;
     line('plays', counts.filter(([n]) => n).map(([n, word]) => `${n} ${word}${n === 1 ? '' : 's'}`).join(', ') || 'Nothing yet');
     line('thinks', q ? `Wondering: ${questionText(q.matter)}?` : [...g.self].sort((a, b) => b.since - a.since)[0]?.text ?? 'He hasn’t wondered yet');
     line('past', recent[0]?.text ?? 'Nothing remarkable yet');
