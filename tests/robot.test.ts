@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { once, teachRobot } from '../keeper/robot';
+import { once, spareEnds, teachRobot } from '../keeper/robot';
 import { plan } from '../keeper/plan';
 import { mindOf } from '../keeper/local';
 import { ALL_WHENS, BOT_PLACES, BOT_THINGS, newWorks, PLACES_IT_KNOWS, partText, readLine, readLines, step, THINGS, type BotLine, type Part, type When, type World } from '../src/sim/bot';
@@ -235,6 +235,7 @@ describe('his mind and his robot', () => {
     expect(asked[1]).toMatch(/no end for/);
     expect(once(['go home', 'wait 6', 'go home', 'wait 6'])).toEqual(['go home', 'wait 6']);
     expect(once(['go home', 'wait 6', 'go home'])).toHaveLength(3);
+    expect(spareEnds(['if rain', 'go home', 'end', 'end'])).toEqual(['if rain', 'go home', 'end']);
     expect(asked[0]!.length).toBeLessThan(5000);
     expect(mindOf(s)).toMatch(/Clank/);
   });

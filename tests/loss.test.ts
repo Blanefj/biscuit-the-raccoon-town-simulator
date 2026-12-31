@@ -24,10 +24,13 @@ describe('losing a neighbour', () => {
     let lay = true;
     let nearest = 0;
     let visited = 0;
+    let sat: { x: number; y: number } | null = null;
     for (let i = 0; i < DAY * 14; i++) {
       sim.step();
-      if (s.doing?.id === 'lookin' && s.doing.stage === 'perform') {
-        const at = s.lost!.grave ?? s.lost!;
+      if (s.doing?.id !== 'lookin' || s.doing.stage !== 'perform') sat = null;
+      else {
+        // Where Fergus was when he sat down. The others may carry Fergus away while he is still sitting there.
+        const at = sat ??= { ...(s.lost!.grave ?? s.lost!) };
         nearest = Math.max(nearest, Math.hypot(s.body.x - at.x, s.body.y - at.y));
         visited++;
       }

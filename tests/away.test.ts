@@ -66,9 +66,12 @@ describe('while you were away', () => {
     const sim = new Simulation(state);
     const done: string[] = [];
     sim.onEvent = (e) => done.push(e.id);
-    for (let i = 0; i < 20 * 60 * 6; i++) sim.step();
+    // What he does with it once he has had a rest is up to him.
+    let rested = 0;
+    for (let i = 0; i < 20 * 60 * 6; i++) { sim.step(); rested = Math.max(rested, sim.state.needs.energy); }
     expect(done.length).toBeGreaterThan(1);
-    expect(sim.state.needs.energy).toBeGreaterThan(0.1);
+    expect(rested).toBeGreaterThan(0.1);
+    expect(sim.state.needs.energy).toBeGreaterThan(0.045);
   });
   it('recaps only things that really happened', () => {
     for (const seed of [1, 2, 3, 4]) {

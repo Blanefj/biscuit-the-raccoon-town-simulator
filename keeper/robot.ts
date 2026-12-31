@@ -38,6 +38,12 @@ const EXAMPLE = '["if holding", "give anyone", "add red 1", "else", "find feathe
 
 const piecesFor = (some: readonly When[]): Record<string, unknown> => ({ type: 'object', properties: { name: { type: 'string', pattern: '^[a-z]{3,10}$' }, when: { type: 'string', enum: some }, does: { type: 'string', maxLength: 150 } }, required: ['name', 'when', 'does'], additionalProperties: false });
 
+/** One “end” too many is only a slip of the pen, and changes nothing. */
+export function spareEnds(lines: unknown): unknown {
+  if (!Array.isArray(lines)) return lines;
+  let open = 0;
+  return lines.filter((l) => { if (l === 'end') return open > 0 && open-- > 0; if (/^(if|repeat) /.test(String(l))) open++; return true; });
+}
 /** The same few lines written out again and again, in a part that starts again by itself, only need writing once. */
 export function once(lines: unknown): unknown {
   if (!Array.isArray(lines)) return lines;
@@ -95,7 +101,7 @@ ${able(now.id)}`;
     if (!r) { wrong = 'it was too long'; log(wrong); continue; }
     const piece = (x: unknown): unknown => (typeof x === 'object' && x !== null ? { ...x, does: tidy((x as Record<string, unknown>).does, 150) } : x);
     const reply = now.is === 'purpose' ? { is: now.is, name: r.name, wants: tidy(r.wants, 165), why: tidy(r.why, 165), pieces: Array.isArray(r.pieces) ? r.pieces.map(piece) : r.pieces }
-      : now.is === 'piece' ? { is: now.is, name: now.piece!.name, does: now.piece!.does, lines: now.piece!.when === 'always' ? once(r.lines) : r.lines, says: tidy(r.says, 165) } : { is: now.is, verdict: r.verdict, says: tidy(r.says, 165), piece: r.verdict === 'fix' ? piece(r.piece) : null };
+      : now.is === 'piece' ? { is: now.is, name: now.piece!.name, does: now.piece!.does, lines: now.piece!.when === 'always' ? once(spareEnds(r.lines)) : spareEnds(r.lines), says: tidy(r.says, 165) } : { is: now.is, verdict: r.verdict, says: tidy(r.says, 165), piece: r.verdict === 'fix' ? piece(r.piece) : null };
     const ok = checkAnswer(reply, b);
     if (typeof ok !== 'string') return reply as Reply;
     wrong = ok;

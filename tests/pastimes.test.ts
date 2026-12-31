@@ -66,6 +66,8 @@ describe('inventing something to do', () => {
   });
   const act = (idea: unknown): { life: Simulation; events: LifeEvent[] } => {
     const life = sim();
+    // With nothing left on his step to take him away from it.
+    Object.assign(life.state.growth.robot, { found: true, mended: 0, name: 'Clank' });
     life.state.growth.pastimes.push({ ...checkNotion(idea, life.state)!, id: 77, made: 9, times: 0 });
     const events: LifeEvent[] = [];
     life.onEvent = (e) => events.push(e);
