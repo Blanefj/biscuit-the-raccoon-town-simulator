@@ -4,7 +4,7 @@
  * is ever run as code by the page or the keeper: a word that isn't here is turned away before the robot sees it.
  */
 import { atan2, cos, hypot, sin } from './exact';
-import { findPath, walkable, type Thing } from './path';
+import { findPath, straight, walkable, type Thing } from './path';
 import { Rng } from './rng';
 import { SPOTS, type SpotId } from './spots';
 import type { Pt } from './town';
@@ -211,16 +211,17 @@ function past(lines: readonly BotLine[], i: number, orElse: boolean): number {
   }
   return lines.length;
 }
-/** The nearest paving slab. Ways round are kept by where they start and end, so this lets it use the same ones again. */
-const slab = (p: Pt): Pt => ({ x: Math.round(p.x / 16) * 16, y: Math.round(p.y / 16) * 16 });
+/** Where it sets off from, near enough: a place it knows, or the nearest paving slab. Ways round are kept by where they start and end, so this lets it use the same ones again. */
+const KNOWS: readonly Pt[] = [...new Set([...Object.values(PLACES_IT_KNOWS), ...Object.values(THINGS), 'jar' as const])].map((x) => SPOTS[x]);
+const slab = (p: Pt): Pt => KNOWS.find((k) => far(k, p) < 26) ?? ({ x: Math.round(p.x / 16) * 16, y: Math.round(p.y / 16) * 16 });
 /** Off somewhere. True once it is there, or as near as it can get. */
 function toward(b: Works, at: Pt, w: World, near: number): boolean {
   // A copy, or it would be holding on to somebody who is still walking about.
   const to = { x: at.x, y: at.y };
   if (far(b, to) <= near) { b.route = []; return true; }
   const { task } = b;
-  // Somebody who has moved on is worth a new way round, but not every minute.
-  if (!b.route.length || (task?.to && far(task.to, to) > 70)) { b.route = findPath(slab(b), slab(to), w.things); if (task) task.to = to; }
+  // Somebody who has moved on is worth a new way round, but not every minute. A long way off, the old way is still about right.
+  if (!b.route.length || (task?.to && far(task.to, to) > Math.max(70, far(b, to) * 0.6))) { b.route = straight(b, to, w.things) ? [to] : findPath(slab(b), KNOWS.includes(at) ? to : slab(to), w.things); if (task) task.to = to; }
   if (!b.route.length) return true;
   for (let left = PACE; left > 0 && b.route.length;) {
     const next = b.route[0]!;

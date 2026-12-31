@@ -114,6 +114,13 @@ function clearLine(a: Pt, b: Pt, maxCost: number): boolean {
   return true;
 }
 
+/** Is there nothing at all between these two? Then nobody needs to work out a way round. */
+export const straight = (a: Pt, b: Pt, things: readonly Thing[]): boolean => {
+  if (hypot(b.x - a.x, b.y - a.y) > 260) return false;
+  clutter = new Set();
+  return clearLine(a, b, 9) && !things.some((t) => t.x > Math.min(a.x, b.x) - 120 && t.x < Math.max(a.x, b.x) + 120 && t.y > Math.min(a.y, b.y) - 30 && t.y < Math.max(a.y, b.y) + 30);
+};
+
 /** Everyone walks the same few routes over and over, so finished ones are kept, along with what stood in the way at the time. */
 const KNOWN = new Map<string, readonly Pt[]>();
 /** The shortest pleasant walk: waypoints after the start, or [] when unreachable. */

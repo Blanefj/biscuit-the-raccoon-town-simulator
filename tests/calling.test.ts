@@ -71,7 +71,8 @@ describe('the thing in the well', () => {
   it('takes people, shuts their shops, and never takes the last of them', () => {
     const sim = fresh();
     const c = well(sim);
-    for (let i = 0; i < DAY * 30 && c.taken.length < 2; i++) { if (i % DAY === 0) { c.wake = Math.min(0.9, Math.max(c.wake, 0.8)); c.plan = null; c.solved = null; } sim.step(); if (c.solved !== null) break; }
+    // It tries again however often he pulls somebody back.
+    for (let i = 0; i < DAY * 30 && c.taken.length < 2; i++) { if (i % DAY === 0) { c.wake = Math.min(0.9, Math.max(c.wake, 0.8)); c.plan = null; c.solved = null; c.patience = 0; } sim.step(); if (c.solved !== null) break; }
     if (c.solved === null) expect(c.taken.length).toBe(2);
     for (const t of c.taken) {
       expect(goneMissing(sim.state, t.who)).toBe(true);
